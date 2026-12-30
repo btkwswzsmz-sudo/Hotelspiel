@@ -9,6 +9,11 @@ const TOWERS = {
   berlin: [[976, -424, 11, 200, 368, 6, 6, 'tv'], [405, -232, 34, 62, 98, 6, 5, 'd'], [660, -595, 11, 55, 84, 8, 5, 's'], [845, 20, 12, 74, 74, 8, 8, 's'], [-156, 282, 17, 44, 70, 6, 5, 'd'], [-156, 452, 17, 44, 70, 6, 5, 'd'], [-1274, -178, 38, 28, 47, 6, 6, 'd']],
   muenchen: [[236, -22, 13, 82, 99, 8, 5, 'd'], [240, 6, 13, 82, 99, 8, 5, 'd'], [418, 226, 11, 70, 91, 6, 7, 's'], [404, 92, 10, 66, 85, 7, 5, 's'], [462, -412, 10, 52, 66, 6, 5, 'd'], [460, -378, 10, 52, 66, 6, 5, 'd']],
   koeln: [[-331, -160, 23, 92, 157, 7, 7, 's'], [-335, -128, 23, 92, 157, 7, 7, 's'], [-262, -140, 7, 50, 109, 7, 7, 's'], [-14, 160, 14, 52, 80, 6, 7, 's'], [-180, 262, 9, 45, 61, 6, 7, 's']],
+  frankfurt: [[924, 208, 15, 52, 95, 8, 7, 's'], [596, 150, 14, 48, 62, 8, 7, 'd'], [468, -83, 9, 36, 54, 8, 5, 's'], [-1410, 33, 40, 190, 256, 8, 8, 's']],
+  duesseldorf: [[-1205, 843, 11, 168, 240, 6, 6, 'tv'], [-436, -317, 11, 42, 72, 8, 7, 's'], [-537, -234, 14, 28, 34, 8, 7, 'd'], [195, 256, 12, 52, 88, 8, 5, 's'], [-342, -122, 10, 40, 50, 6, 5, 'd']],
+  stuttgart: [[271, -534, 12, 56, 56, 7, 7, 's'], [-33, 273, 11, 46, 61, 7, 7, 's'], [15, 267, 9, 40, 56, 7, 7, 's'], [51, 423, 11, 58, 61, 7, 5, 's']],
+  wien: [[256, -150, 14, 72, 136, 7, 7, 's'], [286, -195, 11, 60, 68, 7, 5, 'd'], [178, 980, 26, 38, 70, 6, 5, 'd'], [-901, -429, 13, 64, 98, 6, 7, 's'], [-827, -930, 9, 52, 96, 6, 7, 's'], [-816, -896, 9, 52, 96, 6, 7, 's'], [33, -267, 17, 30, 54, 6, 5, 'd'], [-245, -89, 22, 32, 52, 6, 5, 'd']],
+  salzburg: [[254, 891, 150, 92, 92, 5, 5, 'b'], [90, 935, 120, 76, 76, 5, 5, 'b'], [-112, 824, 110, 62, 62, 5, 5, 'b'], [224, 885, 34, 116, 116, 6, 6, 's'], [269, 902, 24, 126, 126, 6, 6, 's'], [314, 874, 14, 118, 130, 6, 7, 's'], [194, 918, 12, 116, 126, 6, 7, 's'], [224, 579, 24, 46, 71, 6, 5, 'd'], [164, 601, 12, 64, 79, 6, 5, 'd'], [164, 551, 12, 64, 79, 6, 5, 'd'], [75, 523, 9, 50, 76, 7, 7, 's'], [67, 657, 9, 44, 56, 6, 5, 'd'], [-75, 412, 18, 38, 57, 6, 5, 'd']],
 };
 export const sun = { dir: { value: new THREE.Vector3(.5, .8, .4) }, col: { value: new THREE.Color(1, 1, 1) }, amb: { value: new THREE.Color(.5, .6, .7) }, night: { value: 0 }, fog: { value: new THREE.Color(.7, .8, .9) }, fogD: { value: .0009 } };
 export function loadCity(c) {
@@ -20,7 +25,7 @@ export function loadCity(c) {
     H.Wa = H.water.map(r => r.map(take)); H.Gr = H.green.map(take); H.N = take(H.nodes);
     H.E = []; for (let i = 0; i < H.edges.length; i += 4) H.E.push({ a: H.edges[i], b: H.edges[i + 1], p: take(H.edges[i + 2]), s: H.edges[i + 3] < 0 ? '' : H.streets[H.edges[i + 3]] });
     H.adj = Array.from({ length: H.nodes }, () => []); H.E.forEach((e, i) => { e.len = 0; for (let k = 2; k < e.p.length; k += 2) e.len += Math.hypot(e.p[k] - e.p[k - 2], e.p[k + 1] - e.p[k - 1]) / 10; H.adj[e.a].push(i); H.adj[e.b].push(i); });
-    const cap = CAPS[c]; for (const i in cap) H.B[i][1] = cap[i]; H.tw = TOWERS[c]; H.tint = c === "koeln" ? { 8684: -3, 8685: -3 } : {}; return H;
+    const cap = CAPS[c] || {}; for (const i in cap) H.B[i][1] = cap[i]; H.tw = TOWERS[c]; H.tint = c === "koeln" ? { 8684: -3, 8685: -3 } : {}; return H;
   })();
 }
 const V2 = (a, i) => new THREE.Vector2(a[i] / 10, a[i + 1] / 10);
@@ -58,7 +63,7 @@ export function towers(L) {
   for (const [x, z, w, a, b, ca, cb, f] of L) { const q = w * .707;
     if (f === 'tv') { add(ix(cyl(3.2, 8, a, 16)), x, a / 2, z, ca); const s = new THREE.SphereGeometry(16, 20, 12); add(s, x, a + 12, z, 6.9); add(ix(cyl(.5, 2.6, b - a - 26, 8)), x, a + 26 + (b - a - 26) / 2, z, 8); continue; }
     if (f === 'd') { add(ix(cyl(w * .5, w * .5, a, 20)), x, a / 2, z, ca); add(new THREE.SphereGeometry(w * .52, 20, 8, 0, 6.2832, 0, 1.5708).scale(1, (b - a) * .8 / (w * .52), 1), x, a, z, cb); add(ix(cyl(.3, w * .07, (b - a) * .3, 8)), x, b - (b - a) * .1, z, cb); continue; }
-    add(ix(cyl(q, q, a, 4)), x, a / 2, z, ca); if (b > a) { add(ix(cyl(q * .8, q * .86, (b - a) * .16, 8)), x, a + (b - a) * .08, z, cb); add(ix(cyl(.15, q * .84, (b - a) * .85, 8)), x, a + (b - a) * .575, z, cb); if (w > 10) for (const [i, j] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) add(ix(cyl(.1, w * .12, (b - a) * .28, 6)), x + i * w * .42, a + (b - a) * .14, z + j * w * .42, cb); }
+    if (f === 'b') { add(ix(cyl(w * .42, w, a, 18)), x, a / 2, z, ca); continue; } add(ix(cyl(q, q, a, 4)), x, a / 2, z, ca); if (b > a) { add(ix(cyl(q * .8, q * .86, (b - a) * .16, 8)), x, a + (b - a) * .08, z, cb); add(ix(cyl(.15, q * .84, (b - a) * .85, 8)), x, a + (b - a) * .575, z, cb); if (w > 10) for (const [i, j] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) add(ix(cyl(.1, w * .12, (b - a) * .28, 6)), x + i * w * .42, a + (b - a) * .14, z + j * w * .42, cb); }
   }
   const g = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', P, 3], ['normal', N, 3], ['uv', U, 2], ['rn', R, 1]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); g.setIndex(X); return new THREE.Mesh(g, houseMat());
 }

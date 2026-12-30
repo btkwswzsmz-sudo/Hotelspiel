@@ -32,6 +32,11 @@ export const FESTE = {
   hamburg: [[2, 22, 9, 1.4, 'Hamburger Frühlingsdom'], [4, 6, 4, 1.6, 'Hafengeburtstag'], [8, 18, 4, 1.45, 'Reeperbahn-Festival'], [11, 1, 23, 1.3, 'Weihnachtsmärkte']],
   berlin: [[1, 10, 11, 1.6, 'Filmfestspiele'], [6, 20, 3, 1.45, 'Christopher Street Day'], [8, 1, 6, 1.5, 'Funkausstellung'], [11, 1, 23, 1.3, 'Weihnachtsmärkte'], [11, 29, 3, 1.7, 'Silvester am Tor']],
   muenchen: [[8, 16, 17, 2.0, 'Oktoberfest'], [1, 5, 8, 1.3, 'Fasching'], [11, 1, 23, 1.35, 'Christkindlmarkt']],
+  frankfurt: [[2, 12, 6, 1.35, 'Dippemess'], [7, 27, 4, 1.45, 'Museumsuferfest'], [9, 14, 5, 1.9, 'Buchmesse'], [11, 1, 22, 1.35, 'Weihnachtsmarkt am Römer']],
+  duesseldorf: [[1, 8, 7, 1.7, 'Karneval'], [6, 14, 9, 1.5, 'Rheinkirmes'], [8, 6, 5, 1.55, 'Karawanenmesse'], [10, 17, 4, 1.6, 'Medizinmesse'], [11, 1, 23, 1.3, 'Weihnachtsmärkte']],
+  stuttgart: [[3, 19, 20, 1.4, 'Frühlingsfest'], [8, 26, 17, 1.8, 'Cannstatter Volksfest'], [7, 26, 11, 1.4, 'Weindorf'], [11, 1, 23, 1.35, 'Weihnachtsmarkt']],
+  wien: [[0, 20, 25, 1.4, 'Ballsaison'], [4, 10, 28, 1.35, 'Wiener Festwochen'], [8, 24, 14, 1.45, 'Wiener Wiesn'], [10, 14, 36, 1.45, 'Christkindlmarkt'], [11, 29, 3, 1.8, 'Silvesterpfad']],
+  salzburg: [[0, 22, 9, 1.5, 'Mozartwoche'], [6, 19, 41, 1.95, 'Festspiele'], [8, 18, 7, 1.7, 'Rupertikirtag'], [10, 19, 40, 1.5, 'Christkindlmarkt']],
   koeln: [[1, 8, 7, 1.95, 'Karneval'], [7, 20, 5, 1.7, 'Gamescom'], [10, 11, 2, 1.6, 'Elfter im Elften'], [11, 1, 23, 1.35, 'Weihnachtsmärkte']],
 };
 export const NEWS = [['Die Wirtschaft brummt. Geschäftsreisen nehmen zu.', .12], ['Energiepreise steigen, Reisende sparen.', -.10], ['Ein Reisetrend: Städtetrips statt Strand.', .10], ['Konjunkturflaute. Firmen streichen Reisen.', -.13], ['Billigflüge fluten die Stadt mit Wochenendgästen.', .08], ['Bahnstreik. Viele bleiben zu Hause.', -.08], ['Alles wie immer, sagen die Fachleute.', 0]];

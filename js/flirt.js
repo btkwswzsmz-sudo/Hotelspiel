@@ -1,6 +1,7 @@
 import { THEMEN } from './szenen.js';
 import { fresh, heard, neulich } from './frisch.js';
 import * as X2 from './mehr_flirt.js';
+import { NAECHTE, WEGE_N, DANN } from './naechte.js';
 // Begegnungen: Schritt für Schritt gesteuerte Dialoge zwischen Erwachsenen.
 // Regeln: alle Figuren sind mindestens 25, alles ist freiwillig, ein Nein gilt ohne Nachteil, vor dem Sex blendet die Szene ab.
 const F = { er: 'sie', Er: 'Sie', ihn: 'sie', Ihn: 'Sie', ihm: 'ihr', Ihm: 'Ihr', sein: 'ihr', Sein: 'Ihr', seine: 'ihre', Seine: 'Ihre', seinen: 'ihren', seiner: 'ihrer', seinem: 'ihrem', seines: 'ihres' };
@@ -107,10 +108,13 @@ for (const t in LINES) LINES[t].forEach((a, i) => a.push(...X2.LINES2[t][i])); A
 for (const [a, b] of [[PLACES, X2.PLACES2], [FADE, X2.FADE2], [AFTER, X2.AFTER2]]) for (const k in a) a[k].push(...b[k]); TAKEOVER.push(...X2.TAKEOVER2); NOS.push(...X2.NOS2); AGAIN.push(...X2.AGAIN2); JEALOUS.push(...X2.JEALOUS2);
 export function newBond(R, p) { const k = Object.keys(TEMPER); return { id: p.id, name: p.name, sex: p.sex, ch: p.ch, job: p.role, age: p.age && p.age >= 25 ? p.age : 27 + Math.floor(R() * 22), t: k[Math.floor(R() * k.length)], n: 0, love: 0, trust: 45, lie: 0, last: 0 }; }
 export class Scene {
-  constructor(R, bond, place, rival) { this.R = R; this.b = bond; this.place = place; this.ph = 0; this.sub = 0; this.heat = 14 + Math.min(20, bond.n * 5); this.trust = Math.min(80, bond.trust + (place === 'team' ? 5 : 0)); this.used = {}; this.lead = false; this.rival = rival; this.noDone = false; this.lead2 = false; this.log = []; }
+  constructor(R, bond, place, rival, M = {}) {
+    const n = M.n ??= [], w = M.w ??= [], frei = NAECHTE.filter(q => q.o.includes(place) && !n.includes(q.id)); this.nacht = frei.length && R() < .5 ? frei[Math.floor(R() * frei.length)] : null; if (this.nacht) { n.push(this.nacht.id); while (n.length > 7) n.shift(); }
+    let i; do i = Math.floor(R() * WEGE_N.length); while (w.includes(i)); w.push(i); while (w.length > 4) w.shift(); this.O = this.nacht ? [R() < .5 ? 3 : 4] : WEGE_N[i]; this.oi = 0; this.schritt = 0; this.R = R; this.b = bond; this.place = place; this.ph = this.O[0]; this.sub = 0; this.heat = 14 + Math.min(20, bond.n * 5); this.trust = Math.min(80, bond.trust + (place === 'team' ? 5 : 0)); this.used = {}; this.lead = false; this.rival = rival; this.noDone = false; this.lead2 = false; this.log = []; }
   pick(a) { return fresh(a, this.R); }
   tx(t) { return g(t, this.b).replace('{X}', this.rival || ''); }
-  start() { const b = this.b, T = [this.pick(b.n ? AGAIN : PLACES[this.place])]; if (this.rival && b.n && !b.lie) return { text: [...T, this.pick(JEALOUS)].map(t => this.tx(t)), mode: 'eifer', acts: JEALOUS_ACTS.map(a => [a[0], this.tx(a[1]), a[2]]) }; T.push(this.pick(LINES[b.t][0])); return this.ask(T); }
+  start() { const b = this.b, T = [this.pick(b.n ? AGAIN : PLACES[this.place])]; if (this.rival && b.n && !b.lie) return { text: [...T, this.pick(JEALOUS)].map(t => this.tx(t)), mode: 'eifer', acts: JEALOUS_ACTS.map(a => [a[0], this.tx(a[1]), a[2]]) }; if (this.nacht) return this.stueck([]); T.push(this.pick(LINES[b.t][this.ph])); return this.ask(T); }
+  stueck(T) { const q = this.nacht.k[this.schritt++]; this.mode = 'nacht'; return { text: [...T.filter(Boolean), q[0]].map(t => this.tx(t)), mode: 'nacht', acts: q[1].map(o => ['w', this.tx(o[0]), ...o.slice(1)]) }; }
   // Auf dem Handy soll die letzte Zeile ohne Scrollen lesbar sein, darum fallen Zwischentexte weg
   fit(T) { T = T.filter(Boolean); while (T.length > 2 && T.join('').length > 190) T.splice(1, 1); return T.map(t => this.tx(t)); }
   ask(T) {
@@ -120,21 +124,22 @@ export class Scene {
   choose(a) {
     const b = this.b, L = TEMPER[b.t].like, T = [this.mode === 'lead' && X2.LEAD[a[0]] ? this.pick(X2.LEAD[a[0]]) : a[2] && neulich(a[2]) ? '' : a[2]];
     if (a[0] === 'stop') return this.end('stop');
+    if (this.mode === 'nacht') { this.heat = Math.max(0, Math.min(100, this.heat + a[3])); this.trust = Math.max(0, Math.min(100, this.trust + a[4] * .8)); if (a[5]) return { text: [this.tx(a[2])], mode: 'nacht', acts: a[5].map(o => ['w', this.tx(o[0]), ...o.slice(1)]) }; if (this.schritt < this.nacht.k.length) return this.stueck([a[2]]); if (this.heat > 74 && this.R() < .45) return this.end('hot', [a[2]]); return this.ask([a[2], this.pick(DANN)]); }
     if (this.mode === 'nein') { this.trust += 14; if (a[0] === 'ende') return this.end('warm', T); T.push(this.pick(LINES[b.t][this.ph])); return this.ask(T); }
     if (this.mode === 'thema') { this.heat = Math.max(0, Math.min(100, this.heat + a[3])); this.trust = Math.max(0, Math.min(100, this.trust + a[4])); if (a[5]) return { text: this.fit([a[2]]), mode: 'thema', acts: a[5].map(o => ['w', this.tx(o[0]), ...o.slice(1)]) }; T.push(this.pick(LINES[b.t][this.ph])); return this.ask(T); }
     if (this.mode === 'wende') { this.heat += a[3]; this.trust += a[4]; this.heat = Math.max(0, Math.min(100, this.heat)); this.trust = Math.max(0, Math.min(100, this.trust)); T.push(this.pick(LINES[b.t][this.ph])); return this.ask(T); }
     if (this.mode === 'lead') { this.mode = 'akt'; if (a[0] === 'an') { this.heat += L.folgen >= 1 ? 18 : 12; this.trust += 4; T.push(this.pick(REACT[b.t].hi)); } else if (a[0] === 'dreh') { this.heat += L.fuehren >= 1 || L.necken >= 2 ? 17 : 7; T.push(this.pick(L.fuehren >= 1 || L.necken >= 2 ? REACT[b.t].hi : REACT[b.t].mid)); } else { this.trust += 9; this.heat -= 3; T.push(this.pick(X2.LEAD.ok)); } return this.next(T); }
-    if (['ehrlich', 'charme', 'luege'].includes(a[0])) { if (a[0] === 'ehrlich') { this.trust += 12; } if (a[0] === 'charme') this.heat += 8; if (a[0] === 'luege') { b.lie = 1; this.heat += 4; } T.push(this.pick(LINES[b.t][0])); return this.ask(T); }
+    if (['ehrlich', 'charme', 'luege'].includes(a[0])) { if (a[0] === 'ehrlich') { this.trust += 12; } if (a[0] === 'charme') this.heat += 8; if (a[0] === 'luege') { b.lie = 1; this.heat += 4; } if (this.nacht) return this.stueck([a[2], T.at(-1)].slice(0, 1)); T.push(this.pick(LINES[b.t][this.ph])); return this.ask(T); }
     const v = L[a[0]] ?? 0, q = v >= 2 ? 'hi' : v >= 1 ? 'mid' : 'lo', rep = this.lastTag === a[0] ? .5 : 1; this.lastTag = a[0];
     this.heat += ({ hi: 13, mid: 7, lo: -4 })[q] * rep * (.75 + this.trust / 200) + this.ph; this.trust += a[0] === 'fragen' ? 9 : q === 'hi' ? 4 : q === 'lo' ? -5 : 1; this.heat = Math.max(0, Math.min(100, this.heat)); this.trust = Math.max(0, Math.min(100, this.trust));
     T.push(this.pick([...REACT[b.t][q], ...X2.ANY[q]])); return this.next(T);
   }
   next(T) {
     const b = this.b; this.heat = Math.max(0, Math.min(100, this.heat)); this.sub++;
-    if (this.heat < 8 && this.ph > 0) return this.end('cold', T);
+    if (this.heat < 8 && this.oi > 0) return this.end('cold', T);
     if (this.ph > 0 && this.ph < 4 && (this.themen || 0) < 2 && this.sub === 1 && this.R() < .55) { this.themen = (this.themen || 0) + 1; this.mode = 'thema'; const q = this.pick(THEMEN); T.push(q[0]); if (T.length > 2) T.splice(1, T.length - 2); return { text: this.fit(T), mode: 'thema', acts: q[1].map(o => ['w', this.tx(o[0]), ...o.slice(1)]) }; }
     // Wer sich gut versteht, bleibt länger in jedem Abschnitt
-    if (this.sub >= (this.ph && this.heat > 45 && this.trust > 55 ? 3 : 2)) { this.sub = 0; this.ph++; const need = [0, 18, 34, 48, 60][this.ph] ?? 0; if (this.ph === 5) return this.end(this.heat > 62 ? 'hot' : 'warm', T); if (this.heat < need) return this.end(this.ph > 2 ? 'warm' : 'cold', T); }
+    if (this.sub >= (this.ph && this.heat > 45 && this.trust > 55 ? 3 : 2)) { this.sub = 0; this.oi++; const need = [0, 18, 34, 48, 60][Math.round(this.oi / this.O.length * 5)] ?? 0; if (this.oi < this.O.length) this.ph = this.O[this.oi]; if (this.oi >= this.O.length) return this.end(this.heat > 62 ? 'hot' : 'warm', T); if (this.heat < need) return this.end(this.oi > 2 ? 'warm' : 'cold', T); }
     if (this.ph >= 3 && !this.noDone && this.R() < (this.trust < 45 ? .55 : .16)) { this.noDone = true; this.mode = 'nein'; T.push(this.pick(NOS)); return { text: this.fit(T), mode: 'nein', acts: NO_ACTS.map(a => [a[0], this.tx(a[1]), a[2]]) }; }
     if (this.ph >= 2 && !this.lead2 && this.R() < (b.t === 'souveraen' || b.t === 'verspielt' ? .5 : .22)) { this.lead2 = true; this.mode = 'lead'; const [x, y, z, w] = this.pick(TAKEOVER); T.push(x); return { text: this.fit(T), mode: 'lead', acts: [['an', this.tx(y), 'Du lässt dich darauf ein.'], ['dreh', this.tx(z), 'Du drehst den Spieß um.'], ['nein', this.tx(w), 'Du sagst es freundlich und ohne Umweg.']] }; }
     if (this.ph > 0 && this.ph < 4 && !this.wended && this.R() < .3) { this.wended = true; this.mode = 'wende'; const w = this.pick(X2.WENDE); T.push(w[0]); if (T.length > 2) T.splice(1, T.length - 2); return { text: this.fit(T), mode: 'wende', acts: w[1].map(o => ['w', this.tx(o[0]), o[1], o[2], o[3]]) }; }

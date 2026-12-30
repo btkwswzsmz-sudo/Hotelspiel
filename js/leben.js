@@ -7,12 +7,14 @@ import * as HA from './handel.js';
 import * as C from './club.js';
 import { newBond } from './flirt.js';
 import { fresh } from './frisch.js';
+import { regie } from './regie.js';
 import { TIERS } from './data.js';
 let X; export const init = x => { X = x; hooks(); };
 const g = (t, p) => X.g(t, p), bed = f => X.act(f), mini = (b, t, f, dis) => `<button class="btn ${b}" ${dis ? 'disabled' : ''} ${bed(f)}>${t}</button>`, breit = (b, t, f, dis) => mini(b + '" style="width:100%;margin-top:8px', t, f, dis);
 const said = a => a && a[1][0] === '„' ? a[1] : '';
 // Ein Gespräch: D liefert start() und choose(); Knöpfe mit Schlüssel stop beenden
 export async function rede(p, D, o = {}) {
+  if (o.plus) D = regie(D, { S: X.S, wer: o.wer || 'g', plus: v => o.plus(D, v) });
   let T = X.stage(p, o), q = D.start(), s = ''; const bar = () => o.wert && o.wert(D).forEach((v, i) => T.bar(i, v));
   for (;;) {
     if (q.mode === 'vermitteln') { T.close(); const v = await vermittle(q); T = X.stage(p, o); s = ''; q = D.weiter(v, q.wer); continue; }
@@ -45,7 +47,7 @@ export function kontakte() {
     <h3>Deine Akte</h3>${X.bar(Math.min(100, k.akte * 8), k.akte > 6 ? 'var(--bad)' : k.akte > 3 ? '#c98a16' : 'var(--ok)')}<p class="mut">${k.akte > 6 ? 'Jemand sammelt. Eine Ermittlung kann jeden Tag kommen.' : k.akte > 3 ? 'Es gibt Spuren. Lass etwas Gras wachsen.' : 'Nichts, was jemand beweisen könnte.'} Umschläge hinterlassen am meisten Spuren, faire Lösungen gar keine.</p>` + X.allBtn()];
 }
 async function treffen(a) {
-  const { S, H } = X, D = new G.Gunst(S, H, a), p = D.p; X.jetzt = p; const q = await rede(p, D, { role: 'gast', sub: `${p.rang}, ${p.age}`, bars: ['Verhältnis'], kind: H.areas.bar ? 'bar' : 'lobby', stop: 'Gespräch beenden', wert: D => [D.p.rel], nah: D => (D.d.flirt || 0) * .05 });
+  const { S, H } = X, D = new G.Gunst(S, H, a), p = D.p; X.jetzt = p; const q = await rede(p, D, { role: 'gast', sub: `${p.rang}, ${p.age}`, bars: ['Verhältnis'], kind: H.areas.bar ? 'bar' : 'lobby', stop: 'Gespräch beenden', plus: (D, v) => D.p.rel = M.clamp(D.p.rel + v * .7), wert: D => [D.p.rel], nah: D => (D.d.flirt || 0) * .05 });
   if (q.flirt) { await flirt(p, H.areas.lounge ? 'salon' : 'zimmer'); const b = S.bonds[p.id]; if (b && b.love > 10) { p.bis = Math.max(p.bis, S.day) + 8; p.rel = M.clamp(p.rel + 12); X.toast(`${p.name.split(' ')[0]} drückt ab jetzt gern ein Auge zu. Freiwillig.`); } } X.open('kontakte'); X.save();
 }
 
@@ -63,7 +65,7 @@ export function spiel() {
     ${e ? breit('alt bad', `${E(e.name)} entlassen`, () => X.ask(`${e.name} entlassen?`, 'Sie nimmt ihr Adressbuch mit.', [['Entlassen', () => { s.em = null; s.auto = false; draw(); }], ['Behalten', () => {}]])) : ''}`; }
   return [da ? 'Spielzimmer' : 'Veranstaltungen', h + X.allBtn()];
 }
-async function anfrage(q) { const { S, H } = X, D = new Z.Ruecksprache(S, H, q); await rede(q, D, { role: 'gast', sub: 'fragt nach dem Spielzimmer', bars: ['Sympathie'], kind: 'spiel', stop: 'Bitten zu warten', wert: D => [D.t], nah: D => Math.max(0, D.t - 50) / 250 }); X.sel.teil = 'anfragen'; X.open('spiel'); X.save(); }
+async function anfrage(q) { const { S, H } = X, D = new Z.Ruecksprache(S, H, q); await rede(q, D, { role: 'gast', sub: 'fragt nach dem Spielzimmer', bars: ['Sympathie'], kind: 'spiel', stop: 'Bitten zu warten', plus: D.a.ok ? (D, v) => D.t = M.clamp(D.t + v * .7) : null, wert: D => [D.t], nah: D => Math.max(0, D.t - 50) / 250 }); X.sel.teil = 'anfragen'; X.open('spiel'); X.save(); }
 const PLAUDER = [['„Ich habe drei Absagen, zwei Zusagen und eine Schlange.“ {N} sieht vom Handy auf. „Keine Warteschlange, Chef. Eine Schlange.“', [['„Hat sie Referenzen?“', '„Ausgezeichnete. Sie ist nur etwas anhänglich.“', 6], ['„Nein.“', '„Dann nehme ich die Feuerschluckerin. Die ist auch pflegeleichter.“', 2]]], ['„Der Caterer fragt, ob die Erdbeeren einzeln schokoliert werden sollen oder“, {N} liest nach, „gemeinschaftlich.“', [['„Gemeinschaftlich klingt nach Umsatz.“', '„So denkt ein Chef“, sagt {N}. „Ich bestelle Schürzen.“', 6], ['„Einzeln. Mit Würde.“', '„Würde kostet extra“, sagt {N} und schreibt es auf.', 4]]], ['{N} probiert Stühle aus, einen nach dem anderen. „Man muss darin gut aussehen, wenn man die Beine überschlägt. Zeigen Sie mal.“', [['Dich setzen und die Beine überschlagen', '„Erschreckend“, sagt {N} nach einer Pause. „Wir nehmen vierzig davon.“', 8], ['„Ich bin eher der Typ Barhocker.“', '„Das“, sagt {N}, „wollte ich auch noch ansprechen.“', 5]]], ['„Ein Gast hat gefragt, ob wir auch etwas für Schüchterne haben.“ {N} tippt sich ans Kinn. „Ich habe gesagt: Ja, das Licht ist ausschaltbar.“', [['„Wir könnten eine Ecke bauen, in der man nur zuhört.“', '„Zuhören.“ {N} schreibt es groß auf. „Sie haben eine schmutzige Art, höflich zu sein.“', 8], ['„Schüchterne tauen von allein auf.“', '„Bei Ihnen vielleicht“, sagt {N}. Es bleibt offen, wie das gemeint war.', 5]]]];
 async function emRede(e) {
   const { S, H } = X, s = Z.spz(H); e.talk = S.day; const n = e.teil || 0, T = EM[n];
@@ -93,7 +95,7 @@ export function clubView() {
   if (t === 'runde') { const no = !C.aktiv(H) || C.heute(S, H) === 'zu' ? 'Heute Nacht ist der Club geschlossen.' : c.runde === S.day ? 'Für heute bist du durch. Deine Füße auch.' : S.min < 1200 ? 'Die Türen öffnen um 20 Uhr.' : ''; h += `<p>Eine Nacht mit eigenen Augen: Tür, Bar, Bühne, Séparées, Hinterhof. Fünf bis sechs Stationen, überall jemand, der etwas will. Manchmal auch dir etwas zustecken.</p>${no ? `<p class="mut">${no}</p>` : ''}${breit('go', 'Runde beginnen', () => runde(), !!no)}${c.bericht ? `<h3>Letzte Runde</h3><p>${E(c.bericht)}</p>` : ''}`; }
   return ['Club', h + `<button class="btn alt" style="width:100%;margin-top:16px" ${bed(() => X.raum('club'))}>Einrichtung ansehen</button>` + X.allBtn()];
 }
-async function mietRede(q) { const { S, H } = X, D = new C.Miete(S, H, q), r = await rede(q, D, { role: 'gast', sub: 'möchte den Club mieten', bars: ['Einigkeit'], kind: 'club', stop: 'Bitten zu warten', wert: D => [D.t], nah: D => (D.d.flirt || 0) * .05 }); if (r.kind === 'ja') X.toast(`${C.MIET[q.k].n} ist gebucht.`); if (r.flirt) await flirt(q, H.areas.lounge ? 'salon' : 'zimmer'); X.sel.cl = 'miete'; X.open('club'); X.save(); }
+async function mietRede(q) { const { S, H } = X, D = new C.Miete(S, H, q), r = await rede(q, D, { role: 'gast', sub: 'möchte den Club mieten', bars: ['Einigkeit'], kind: 'club', stop: 'Bitten zu warten', plus: D.M.a === 'zwang' ? null : (D, v) => D.t = M.clamp(D.t + v * .7), wert: D => [D.t], nah: D => (D.d.flirt || 0) * .05 }); if (r.kind === 'ja') X.toast(`${C.MIET[q.k].n} ist gebucht.`); if (r.flirt) await flirt(q, H.areas.lounge ? 'salon' : 'zimmer'); X.sel.cl = 'miete'; X.open('club'); X.save(); }
 class Station { constructor(st, h) { this.st = st; this.e = []; this.f = 0; this.z = 50; }
   start() { const r = this.st.r; this.o = r[6]; return { text: r[5], mood: r[4], acts: this.o.map((o, i) => [i, o[0]]) }; }
   choose(a) { const o = this.o[a[0]], e = o[3] || {}; this.e.push(e); this.f += e.f || 0; this.z = M.clamp(this.z + (e.f || 0) * 14 + ((e.r || 0) + (e.i || 0)) * 2); if (o[4]) { this.o = o[4]; return { text: [o[1]], mood: o[2], acts: this.o.map((o, i) => [i, o[0]]) }; } return { mode: 'ende', text: [o[1]], mood: o[2] }; } }

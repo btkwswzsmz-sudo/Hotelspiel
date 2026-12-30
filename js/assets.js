@@ -6,8 +6,8 @@ const tickP = () => { progress.done++; progress.cb?.(progress.done / progress.to
 
 let packs = null; // Ersatzweg, falls ein Hoster .bin nicht ausliefert: tools/pakete.py
 export async function bin(url) {
-  let b; const r = packs ? null : await fetch(url).catch(() => null);
-  if (r?.ok) b = await r.arrayBuffer(); else { packs ??= Promise.all([0, 1, 2, 3].map(i => json(`assets/paket${i}.json`))).then(L => Object.assign({}, ...L)); const t = (await packs)[url]; if (!t) throw new Error(url + ' fehlt'); b = Uint8Array.from(atob(t), c => c.charCodeAt(0)).buffer; } const u = new Uint8Array(b, 0, 2);
+  let b; const r = packs && !url.includes('/cities/') ? null : await fetch(url).catch(() => null);
+  if (r?.ok) b = await r.arrayBuffer(); else if (url.includes('/cities/')) b = Uint8Array.from(atob((await json(url.replace('.bin', '.json')))[url]), c => c.charCodeAt(0)).buffer; else { packs ??= Promise.all([0, 1, 2, 3].map(i => json(`assets/paket${i}.json`))).then(L => Object.assign({}, ...L)); const t = (await packs)[url]; if (!t) throw new Error(url + ' fehlt'); b = Uint8Array.from(atob(t), c => c.charCodeAt(0)).buffer; } const u = new Uint8Array(b, 0, 2);
   if (u[0] === 0x1f && u[1] === 0x8b) b = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   return b;
 }

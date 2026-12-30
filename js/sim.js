@@ -90,7 +90,8 @@ export function refreshPool(S) {
   S.pool = []; for (const r of Object.keys(ROLES)) for (let i = 0; i < 4; i++) S.pool.push(makePerson(S, r));
   for (let i = 0; i < 4; i++) S.pool.push(makePerson(S, 'manager', rr(35, 90)));
 }
-export function hire(S, h, pid) { const i = S.pool.findIndex(p => p.id === pid); if (i < 0) return null; const [p] = S.pool.splice(i, 1); pay(S, h, 'Personal', p.wage); if (p.role === 'manager') h.manager = p; else h.staff.push(p); S.pool.push(makePerson(S, p.role)); return p; }
+// Nimmt eine Person oder ihre Nummer. Wer noch auf dem Bildschirm steht, bleibt einstellbar, auch wenn die Bewerberliste inzwischen gewechselt hat.
+export function hire(S, h, who) { const i = S.pool.findIndex(p => p === who || p.id === who), p = i < 0 ? who : S.pool.splice(i, 1)[0]; if (!p?.role || h.staff.includes(p) || h.manager === p) return null; pay(S, h, 'Personal', p.wage); if (p.role === 'manager') h.manager = p; else h.staff.push(p); S.pool.push(makePerson(S, p.role)); return p; }
 export function fire(S, h, p) { pay(S, h, 'Abfindung', p.wage * 5); if (h.manager === p) h.manager = null; else h.staff = h.staff.filter(x => x !== p); h.staff.forEach(q => q.mood = clamp(q.mood - 3)); }
 export const trainCost = p => Math.round((p.role === 'manager' ? 1100 : 380) + p.skill * 9);
 export function train(S, h, p) { const c = trainCost(p); if (S.cash < c || p.train) return false; pay(S, h, 'Schulung', c); p.train = 2; return true; }

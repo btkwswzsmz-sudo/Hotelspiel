@@ -1,6 +1,13 @@
 # Lizenzen und Quellen
 - Karten: © OpenStreetMap-Mitwirkende (ODbL), Overture Maps Foundation, Release 2026-12-16.0
 - Figuren und Animationen: Microsoft Rocketbox Avatar Library, © Microsoft Corporation, MIT-Lizenz (verkleinert und umgewandelt)
+- Porträts (assets/figuren): mit Blender und MPFB2/MakeHuman berechnet und nachbearbeitet. Körper, Haut, Haare, MakeHuman-Grundkleidung und „T-shirt Basic Tucked“ (MRT): CC0. Verändert (Farben, Rendering) übernommen aus der MakeHuman-Community:
+  - punkduck, CC BY 3.0: Retro top, Denim Jacket, Middle Length Qipao, Winter coat, Uniform jacket train driver
+  - Mindfront, CC BY 4.0: Lusekofta, Knitted Sweater 01, Trousers 02
+  - Elvaerwyn, CC BY: Goddess Dress 8, 50s Blouse and Skirt, Male Boho top
+  - sonicteam998, CC BY 3.0: Maria Skirt
+  - Lizenztexte: https://creativecommons.org/licenses/by/3.0/ und https://creativecommons.org/licenses/by/4.0/
+- Musik und Klänge: entstehen im Programm selbst (js/klang.js), keine fremden Aufnahmen
 - three.js: © three.js authors, MIT-Lizenz
 - Schriften: Josefin Sans, Figtree (SIL Open Font License 1.1)
 

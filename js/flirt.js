@@ -1,4 +1,4 @@
-import { fresh, heard } from './frisch.js';
+import { fresh, heard, neulich } from './frisch.js';
 import * as X2 from './mehr_flirt.js';
 // Begegnungen: Schritt für Schritt gesteuerte Dialoge zwischen Erwachsenen.
 // Regeln: alle Figuren sind mindestens 25, alles ist freiwillig, ein Nein gilt ohne Nachteil, vor dem Sex blendet die Szene ab.
@@ -104,7 +104,7 @@ export const HUSH = ['Blicke', 'Worte', 'Wünsche', 'Nähe', 'Verführung'];
 
 for (const t in LINES) LINES[t].forEach((a, i) => a.push(...X2.LINES2[t][i])); ACTS.forEach((a, i) => a.push(...X2.ACTS2[i])); for (const t in REACT) for (const q in REACT[t]) REACT[t][q].push(...X2.REACT2[t][q]);
 for (const [a, b] of [[PLACES, X2.PLACES2], [FADE, X2.FADE2], [AFTER, X2.AFTER2]]) for (const k in a) a[k].push(...b[k]); TAKEOVER.push(...X2.TAKEOVER2); NOS.push(...X2.NOS2); AGAIN.push(...X2.AGAIN2); JEALOUS.push(...X2.JEALOUS2);
-export function newBond(R, p) { const k = Object.keys(TEMPER); return { id: p.id, name: p.name, sex: p.sex, ch: p.ch, age: p.age && p.age >= 25 ? p.age : 27 + Math.floor(R() * 22), t: k[Math.floor(R() * k.length)], n: 0, love: 0, trust: 45, lie: 0, last: 0 }; }
+export function newBond(R, p) { const k = Object.keys(TEMPER); return { id: p.id, name: p.name, sex: p.sex, ch: p.ch, job: p.role, age: p.age && p.age >= 25 ? p.age : 27 + Math.floor(R() * 22), t: k[Math.floor(R() * k.length)], n: 0, love: 0, trust: 45, lie: 0, last: 0 }; }
 export class Scene {
   constructor(R, bond, place, rival) { this.R = R; this.b = bond; this.place = place; this.ph = 0; this.sub = 0; this.heat = 14 + Math.min(20, bond.n * 5); this.trust = Math.min(80, bond.trust + (place === 'team' ? 5 : 0)); this.used = {}; this.lead = false; this.rival = rival; this.noDone = false; this.lead2 = false; this.log = []; }
   pick(a) { return fresh(a, this.R); }
@@ -117,7 +117,7 @@ export class Scene {
     return { text: this.fit(T), mode: 'akt', acts: [best, ...rest].sort(() => this.R() - .5).map(a => [a[0], this.tx(a[1]), a[2]]) };
   }
   choose(a) {
-    const b = this.b, L = TEMPER[b.t].like, T = [this.mode === 'lead' && X2.LEAD[a[0]] ? this.pick(X2.LEAD[a[0]]) : a[2]];
+    const b = this.b, L = TEMPER[b.t].like, T = [this.mode === 'lead' && X2.LEAD[a[0]] ? this.pick(X2.LEAD[a[0]]) : a[2] && neulich(a[2]) ? '' : a[2]];
     if (a[0] === 'stop') return this.end('stop');
     if (this.mode === 'nein') { this.trust += 14; if (a[0] === 'ende') return this.end('warm', T); T.push(this.pick(LINES[b.t][this.ph])); return this.ask(T); }
     if (this.mode === 'wende') { this.heat += a[3]; this.trust += a[4]; this.heat = Math.max(0, Math.min(100, this.heat)); this.trust = Math.max(0, Math.min(100, this.trust)); T.push(this.pick(LINES[b.t][this.ph])); return this.ask(T); }

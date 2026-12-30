@@ -1,7 +1,7 @@
 // Ton im Gespräch: Musik, Raumgeräusch und kleine Klänge entstehen im Gerät (keine Tondateien, läuft offline).
-// Stimmen: die deutschen Systemstimmen des Geräts lesen die Dialoge vor, je Figur mit eigener Stimmlage.
+// Stimmen: zehn eigene, im Gerät gerechnete Stimmen (js/stimme_werk.js, einmal laden) oder, solange sie fehlen, die deutschen Systemstimmen des Geräts lesen die Dialoge vor, je Figur mit eigener Stimmlage.
 const get = k => { try { return localStorage.getItem('hotel-' + k); } catch { return null; } }, put = (k, v) => { try { localStorage.setItem('hotel-' + k, v); } catch {} };
-export const ton = { musik: get('musik') !== '0', stimme: get('stimme') !== '0' };
+export const ton = { musik: get('musik') !== '0', stimme: get('stimme') !== '0', eigen: get('eigen') === '1' };
 let A, out, bus, room, verb, timer, amb = [], step = 0, next = 0, ort = 'lobby', laune = 'ruhig', on = false, ducked = false;
 const hz = n => 440 * 2 ** ((n - 69) / 12), rnd = Math.random, pick = a => a[Math.floor(rnd() * a.length)];
 
@@ -12,7 +12,7 @@ function ctx() {
   verb = A.createConvolver(); verb.buffer = b; const w = A.createGain(); w.gain.value = .35; verb.connect(w); w.connect(bus); return A;
 }
 // iOS gibt Ton und Stimme erst nach einer Berührung frei.
-globalThis.addEventListener?.('pointerdown', () => { if (ton.musik) { ctx(); if (A?.state !== 'running') A?.resume?.().catch(() => {}); } if (!warm && ton.stimme && window.speechSynthesis) { warm = true; const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } }, { capture: true });
+globalThis.addEventListener?.('pointerdown', () => { if (ton.musik || eigen.z === 'bereit') { ctx(); if (A?.state !== 'running') A?.resume?.().catch(() => {}); } if (!warm && ton.stimme && window.speechSynthesis) { warm = true; const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } }, { capture: true });
 globalThis.document?.addEventListener('visibilitychange', () => { if (document.hidden) { stumm(); A?.suspend?.(); } else if (on && ton.musik) A?.resume?.(); });
 let warm = false;
 
@@ -68,12 +68,40 @@ export function stimmeFuer(p, V = stimmen()) {
   return { voice: v, pitch: Math.max(.5, (p.sex === 'm' ? (S.length ? .94 : .62) : (S.length ? 1.04 : 1.2)) + (h % 9 - 4) * .025 - alt), rate: .97 + (h >> 4) % 5 * .02 - alt * .3 };
 }
 let lauf = 0;
-export function stumm() { lauf++; if (window.speechSynthesis?.speaking || window.speechSynthesis?.pending) speechSynthesis.cancel(); ducked = false; blende(); }
+export function stumm() { lauf++; werk?.postMessage({ k: 'halt' }); spielt.forEach(q => { try { q.onended = null; q.stop(); } catch {} }); spielt = []; offen.clear(); if (window.speechSynthesis?.speaking || window.speechSynthesis?.pending) speechSynthesis.cancel(); ducked = false; blende(); }
 // Gesprochen wird nur, was die Figur sagt. Erzähltext und Sätze des Spielers („…“, sagst du) bleiben stumm.
 const VOM_SPIELER = /^[\s,]*[a-zäöüß]+st du(?![a-zäöüß])/;
 export const teile = text => text.flatMap(x => x.split(/(„[^“]*“)/).filter((s, i, A) => !(s[0] === '„' && VOM_SPIELER.test(A[i + 1] || '')))).map(s => s.trim()).filter(s => /[A-Za-zÄÖÜäöüß]/.test(s)).map(s => ({ rede: s[0] === '„', t: s.replace(/[„“‚‘]/g, '').replace(/\u00ad/g, '').replace(/^[\s,.;:!?…-]+/, '').trim() }));
+// ---------- Eigene Stimmen ----------
+let werk = null, spielt = [], nr = 0, faktor = .8; const offen = new Map(); export const eigen = { z: 'aus', p: 0, t: '' }; let melde = () => {}; export const beiStimme = f => { melde = f; };
+export function eigeneLaden() { // Bleibt die Marke stehen, ist die Seite beim letzten Laden abgestürzt: dann nicht noch einmal von allein versuchen
+  if (werk) return; if (!globalThis.Worker) { eigen.z = 'fehler'; eigen.t = 'Dieses Gerät kann das leider nicht.'; return; } ton.eigen = true; put('eigen', '1'); put('eigen-marke', '1'); eigen.z = 'laedt'; eigen.p = 0; const fehl = t => { werk?.terminate(); werk = null; eigen.z = 'fehler'; eigen.t = t; put('eigen-marke', '0'); melde(); };
+  werk = new Worker(new URL('./stimme_werk.js', import.meta.url), { type: 'module' }); werk.onerror = e => fehl(e.message || 'Laden nicht möglich');
+  werk.onmessage = ({ data: m }) => { if (m.k === 'lade') { eigen.p = m.p; melde(); } else if (m.k === 'bereit') { eigen.z = 'bereit'; put('eigen-marke', '0'); melde(); } else if (m.k === 'fehler' && m.id === undefined) fehl(m.t); else { const f = offen.get(m.id); offen.delete(m.id); if (m.w) faktor = faktor * .6 + m.ms / (m.w.length / 44.1) * .4; f?.(m.w || null); } }; werk.postMessage({ k: 'laden' }); melde();
+}
+export function eigeneAus() { stumm(); werk?.terminate(); werk = null; eigen.z = 'aus'; ton.eigen = false; put('eigen', '0'); melde(); }
+export function eigeneStart() { if (!ton.eigen) return; if (get('eigen-marke') === '1') { ton.eigen = false; put('eigen', '0'); put('eigen-marke', '0'); eigen.z = 'fehler'; eigen.t = 'Beim letzten Laden ist dem Gerät der Speicher ausgegangen.'; return; } eigeneLaden(); }
+// Stimme je Person, immer dieselbe: 0 bis 4 Frauen, 5 bis 9 Männer. Die dunklen, rauchigen kommen häufiger vor.
+export const eigeneStimme = p => { const h = hash(p.name) >> 3, alt = (p.age || 35) > 46, L = p.sex === 'm' ? alt ? [6, 9, 8] : [8, 5, 6, 8, 7, 9, 5] : alt ? [4, 2, 4, 0] : [2, 4, 0, 2, 1, 4, 3]; return L[Math.abs(h) % L.length]; };
+// Zahlen als Wörter, sonst verhaspelt sich das Modell bei Preisen
+const EINER = ['null', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf', 'dreizehn', 'vierzehn', 'fünfzehn', 'sechzehn', 'siebzehn', 'achtzehn', 'neunzehn'], ZEHNER = ['', '', 'zwanzig', 'dreißig', 'vierzig', 'fünfzig', 'sechzig', 'siebzig', 'achtzig', 'neunzig'];
+const klein = n => n < 20 ? EINER[n] : n < 100 ? (n % 10 ? EINER[n % 10] + 'und' : '') + ZEHNER[Math.floor(n / 10)] : EINER[Math.floor(n / 100)] + 'hundert' + (n % 100 ? klein(n % 100) : '');
+export const zahlwort = n => n >= 1e6 ? (Math.floor(n / 1e6) === 1 ? 'eine Million' : klein(Math.floor(n / 1e6)) + ' Millionen') + (n % 1e6 ? ' ' + zahlwort(n % 1e6) : '') : n >= 1000 ? klein(Math.floor(n / 1000)) + 'tausend' + (n % 1000 ? ' ' + zend(n % 1000) : '') : zend(n); const zend = n => klein(n) + (n % 100 === 1 ? 's' : '');
+export const sprechbar = t => t.replace(/(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?(\s*€)?/g, (_, a, k, e) => { const n = +a.replace(/\./g, ''), w = n > 999999999 ? a : e && n === 1 ? 'ein' : zahlwort(n); return w + (k ? ' Komma ' + [...k].map(z => zahlwort(+z)).join(' ') : '') + (e ? ' Euro' : ''); }).replace(/\s*%/g, ' Prozent').replace(/€/g, 'Euro').replace(/m²/g, 'Quadratmeter').replace(/Exposé/g, 'Exposee').replace(/Séparée/g, 'Separee');
+export const haeppchen = t => { const L = []; for (const s of t.match(/[^.!?…]+[.!?…]*["']?\s*/g) || [t]) { const v = L[L.length - 1]; if (v !== undefined && (v.length < 26 || s.trim().length < 9) && v.length + s.length < 170) L[L.length - 1] = v + s; else L.push(s); } return L.map(s => s.trim()).filter(Boolean); };
+// Tempo, Pause danach, Wärme: Flirt klingt langsam, tief und nah
+const ART = { flirt: [.82, .5, 5], warm: [.87, .4, 4], traurig: [.86, .45, 2], muede: [.86, .4, 2], ernst: [.93, .28, 1], skeptisch: [.95, .25, 0], ruhig: [.96, .22, 1], laecheln: [.98, .2, 1], froh: [1.04, .15, 0], staunen: [1.03, .15, 0], sauer: [1.04, .15, 0] };
+function selbst(p, T, mood, reden) {
+  const me = lauf, sid = eigeneStimme(p), [tempo, pause, waerme] = ART[mood] || ART.ruhig, L = T.flatMap(q => haeppchen(sprechbar(q.t))); ctx(); if (!A) return false; A.resume?.().catch(() => {}); let zeit = 0, i = 0; ducked = true; blende();
+  const fertig = () => { if (me !== lauf) return; ducked = false; blende(); reden(false); }, runden = faktor > 1.5 ? 4 : faktor > 1 ? 5 : mood === 'flirt' || mood === 'warm' ? 8 : 6;
+  const hol = () => { if (me !== lauf) return; if (i >= L.length) return; const k = i++, id = ++nr; offen.set(id, w => {
+    if (me !== lauf) return; if (w) { const b = A.createBuffer(1, w.length, 44100); b.copyToChannel(w, 0); const q = A.createBufferSource(), f = A.createBiquadFilter(), g = A.createGain(), n = A.createGain(); q.buffer = b; f.type = 'lowshelf'; f.frequency.value = 230; f.gain.value = waerme; g.gain.value = 1.9; n.gain.value = waerme > 3 ? .1 : .03; q.connect(f); f.connect(g); g.connect(out); g.connect(n); n.connect(stimmRaum()); zeit = Math.max(A.currentTime + .03, zeit); q.start(zeit); setTimeout(() => me === lauf && reden(true), (zeit - A.currentTime) * 1000); zeit += b.duration + pause; spielt.push(q); if (k === L.length - 1) q.onended = fertig; } else if (k === L.length - 1) setTimeout(fertig, Math.max(0, zeit - A.currentTime) * 1000);
+    hol(); }); werk.postMessage({ k: 'sag', id, t: L[k], sid, tempo, runden }); };
+  hol(); return true;
+}
+let sr; const stimmRaum = () => { if (!sr) { sr = A.createConvolver(); sr.buffer = verb.buffer; sr.connect(out); } return sr; };
 export function sprich(p, text, mood, reden = () => {}) {
-  stumm(); if (!ton.stimme || !window.speechSynthesis) return; const V = stimmen(), me = lauf, T = teile(text).filter(q => q.rede), F = stimmeFuer(p, V); if (!T.length) return;
+  stumm(); if (!ton.stimme) return; if (eigen.z === 'bereit') { const T = teile(text).filter(q => q.rede); if (T.length) selbst(p, T, mood, reden); return; } if (!window.speechSynthesis) return; const V = stimmen(), me = lauf, T = teile(text).filter(q => q.rede), F = stimmeFuer(p, V); if (!T.length) return;
   const M = { flirt: [-.05, -.1], warm: [-.03, -.08], froh: [.06, .05], staunen: [.1, .04], sauer: [-.04, .08], ernst: [-.05, -.03], traurig: [-.06, -.12], muede: [-.07, -.14] }[mood] || [0, 0];
   const los = i => { if (me !== lauf) return; if (i >= T.length) { ducked = false; blende(); reden(false); return; } const q = T[i], u = new SpeechSynthesisUtterance(q.t), W = F; u.lang = 'de-DE'; if (W.voice) u.voice = W.voice; u.pitch = Math.max(.5, W.pitch + (q.rede ? M[0] : 0)); u.rate = W.rate + (q.rede ? M[1] : 0); u.volume = q.rede ? 1 : .8; u.onstart = () => me === lauf && reden(q.rede); u.onend = () => los(i + 1); u.onerror = () => { if (me === lauf) { ducked = false; blende(); reden(false); } }; aktiv = u; speechSynthesis.speak(u); };
   ducked = true; blende(); setTimeout(() => los(0), 60);

@@ -61,7 +61,7 @@ export const SEGMENTS = {
 };
 
 export const MARKETING = [['Keine Werbung', 0, 1], ['Buchungsportale', 60, 1.22], ['Stadtkampagne', 170, 1.45], ['Magazine & Influencer', 420, 1.72]];
-export const LEVELS = [0, 0, 300, 900, 2000, 3800, 6500, 10000, 15000, 22000, 32000]; for (let n = 11; n <= 60; n++) LEVELS.push(LEVELS[n - 1] + 10000 + (n - 10) * 2000); // Nach oben ist genug Platz: die Spielzeit endet nicht
+export const LEVELS = [0, 0, 300, 900, 2000, 3800, 6500, 10000, 15000, 22000, 32000]; for (let n = 11; n <= 400; n++) LEVELS.push(LEVELS[n - 1] + 10000 + (n - 10) * 2000); // Nach oben ist genug Platz: die Spielzeit endet nicht
 export const LEVEL_TEXT = { 2: 'Premium-Pakete, Spa, Salon Séparée, Spielzimmer und das erste Bordell', 3: 'Zweites Hotel, Hotelmanager, Schwimmbad und Club', 4: 'Luxus-Pakete, Suiten und drittes Hotel', 5: 'Fünf Hotels in neun Städten', 6: 'Beliebig viele Hotels', 10: 'Man nennt dich in neun Städten beim Vornamen', 15: 'In der Hotelfachschule hängt ein Bild von dir', 20: 'Eine Legende zu Lebzeiten' };
 export const maxHotels = l => l < 3 ? 1 : l === 3 ? 2 : l === 4 ? 3 : l === 5 ? 5 : 40;
 

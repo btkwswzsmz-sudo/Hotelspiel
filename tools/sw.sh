@@ -1,7 +1,7 @@
 #!/bin/sh
 # Erzeugt sw.js mit Dateiliste und Version. Nach jeder Änderung vor dem Commit ausführen.
 cd "$(dirname "$0")/.." || exit 1
-L=$(find index.html style.css manifest.webmanifest js vendor assets icons -type f | LC_ALL=C sort); V=$(cat $L | sha256sum | cut -c1-12)
+L=$(find index.html style.css manifest.webmanifest js vendor assets icons -type f ! -path 'assets/stimme/*' | LC_ALL=C sort); V=$(cat $L | sha256sum | cut -c1-12)
 { echo "const V = 'hotel-$V';"; echo "const F = ["; echo "  './',"; echo "$L" | sed "s/.*/  '&',/"; echo "];"; cat <<'J'
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(V), Q = F.slice();

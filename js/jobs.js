@@ -3,6 +3,9 @@
 import { clamp, pick, rr, ri, rnd, pay, makePerson, hooks } from './sim.js';
 import { ROLES, TRAITS } from './data.js';
 import { g } from './flirt.js';
+import { fresh } from './frisch.js';
+import * as X2 from './mehr_haus.js';
+const any = a => fresh(a, rnd), one = (a, b) => any([a, ...b]);
 
 export const ADS = [
   { n: 'Aushang am Bahnhof', d: '2 bis 3 Bewerbungen noch heute, eher Anfänger', cost: 60, c: [2, 3], q: [18, 52], at: [40, 420] },
@@ -53,7 +56,7 @@ const BODY = {
 const CLOSE = {
   charmant: 'Rufen Sie an. Meine Stimme ist noch besser als meine Handschrift.', fleissig: 'Anfangen kann ich morgen. Heute ginge auch, wenn Sie mir eine Schürze leihen.', zaeh: 'Ich war seit vier Jahren nicht krank. Ich glaube, die Viren haben aufgegeben.', launisch: 'Rufen Sie bitte nicht vor zehn an.', perfekt: 'PS: In Ihrer Anzeige fehlt ein Komma. Ich sage nicht, wo.', plauder: 'Über Ihr Haus erzählt man sich ja so einiges! Mehr dazu im Gespräch, ich habe Zeit.', verschwiegen: 'Alles Weitere lieber persönlich.', flirt: 'Ich trage beim Gespräch mein bestes Oberteil. Nur damit Sie wissen, worauf Sie sich freuen dürfen.', ehrgeizig: 'In zwei Jahren will ich Ihren Stuhl. Bis dahin bin ich sehr nützlich.',
 };
-const letter = (p, tone) => [pick(OPEN[tone]), pick(BODY[p.role]), CLOSE[p.trait]].join(' ');
+const letter = (p, tone) => [any([...OPEN[tone], ...X2.OPEN2[tone]]), any([...BODY[p.role], ...X2.BODY2[p.role]]), one(CLOSE[p.trait], X2.CLOSE2[p.trait])].join(' ');
 
 // ---------- Vorstellungsgespräch ----------
 const ARRIVE = [
@@ -91,13 +94,16 @@ const BREAKS = [
   ['Die Tür geht auf. Ein Gast im Bademantel, barfuß, tropfend. „Wo ist hier der Pool?“ Es gibt in dieser Richtung nur dein Büro.', [['Ihn freundlich hinausbegleiten.', 'Als du zurückkommst, hat {N} die Pfütze aufgewischt und nichts angefasst außer dem Lappen.', 7, 'laecheln'], ['„{N}, was würden Sie jetzt tun?“', '{N} steht auf, bietet dem Mann den Arm an wie zum Ball und führt ihn hinaus. Du hörst beide im Flur lachen.', 10, 'froh'], ['„Raus!“', 'Er geht. {N} notiert sich etwas. Du würdest gern wissen, was.', -8, 'ernst']]],
   ['Das Licht flackert und geht aus. Im Dunkeln hörst du nur {N} atmen, dann ein leises Lachen. „Machen Sie das bei allen Gesprächen?“', [['„Nur bei den guten.“', '„Dann bleibe ich sitzen.“ Als das Licht wiederkommt, seht ihr beide gleichzeitig weg.', 7, 'flirt'], ['Nach der Taschenlampe tasten und den Sicherungskasten erklären.', '„Sie wissen, wo er ist. Das ist mehr, als mein letzter Chef wusste.“', 6, 'laecheln'], ['„Bleiben Sie ruhig!“, rufen, viel zu laut.', '„Ich bin ruhig“, sagt {N}. „Sind Sie es?“', -3, 'skeptisch']]],
 ];
+const MACKE = [['„Ich rede mit Pflanzen. Sie antworten nicht, aber sie wachsen in meine Richtung.“', 'laecheln'], ['„Ich kann nicht lügen. Außer jetzt gerade.“', 'froh'], ['„Pünktlichkeit. Ich bin immer zu früh, und dann stehe ich herum und räume fremde Sachen auf.“', 'ruhig'], ['{N} denkt nach, sehr lange. „Entscheidungen“, heißt es schließlich. „Oder Ungeduld. Eins von beiden.“', 'skeptisch'], ['„Schokolade. Ich möchte nicht darüber sprechen, was in der Adventszeit passiert ist.“', 'traurig'], ['„Ich lache auf Beerdigungen. Aus Nervosität. Meine Familie setzt mich inzwischen nach hinten.“', 'froh'], ['„Ich verliebe mich schnell. In Städte, meistens.“ Ein Blick zum Fenster. „Meistens.“', 'warm'], ['„Ich summe bei der Arbeit. Immer dasselbe Lied. Meine letzten Kollegen kennen jetzt alle vier Strophen und hassen jede davon.“', 'laecheln']];
+const EXTRA = [['„Ich habe einmal einen Schwan aus einem Whirlpool gerettet. Er hat es mir nie verziehen.“ {N} krempelt den Ärmel hoch und zeigt die Narbe.', 'froh'], ['„Ich war zwei Tage lang verheiratet. Mit dem Falschen, am richtigen Ort. Das Hotel war übrigens fantastisch.“', 'laecheln'], ['„Ich kann rückwärts sprechen.“ {N} beweist es. Es klingt wie eine Beschwerde auf Finnisch.', 'froh'], ['„Ich habe Höhenangst, und ich habe trotzdem im neunzehnten Stock gearbeitet. Jeden Tag. Weil die Aussicht es wert war.“', 'warm'], ['„In meiner Handschrift hat mal jemand einen Heiratsantrag bekommen. Ich habe für einen Kollegen geschrieben. Sie hat Ja gesagt, zum Brief.“', 'warm'], ['„Mein Vorstrafenregister“, sagt {N}. Stille. „Leer. Ich wollte nur Ihr Gesicht sehen.“', 'laecheln'], ['„Ich habe geübt, was ich auf diese Frage antworte. Es war sehr witzig.“ {N} sieht dich hilflos an. „Es ist weg.“', 'staunen'], ['„Ich träume in Hotelzimmern anders. Mutiger.“ {N} sieht kurz auf den Schlüsselkasten. „Vielleicht will ich deshalb in einem arbeiten.“', 'warm']];
+const questions = p => [['erf', ['Erzählen Sie von Ihrer letzten Stelle.', 'Was können Sie, was andere nicht können?', 'Warum sind Sie dort weggegangen?']], ['druck', [PRESS[p.role], ...X2.PRESS2[p.role]]], ['warum', ['Warum gerade wir?', 'Und warum ein Hotel?', 'Warum sollte ich Sie nehmen?']], ['disk', ['Wie halten Sie es mit Geheimnissen?', 'Was erzählen Sie zu Hause von der Arbeit?', 'Können Sie schweigen?']], ['probe', ['Ich bin ein wütender Gast. Überzeugen Sie mich.', 'Kleines Rollenspiel: Mir gefällt hier gar nichts.']], ['feier', ['Und was machen Sie nach Feierabend?', 'Was macht Sie außerhalb der Arbeit glücklich?', 'Wie sieht bei Ihnen ein guter Samstagabend aus?']], ['macke', ['Und Ihre größte Schwäche?', 'Welche Macke werde ich als Erstes bemerken?']], ['extra', ['Was steht nicht in Ihren Unterlagen?', 'Erzählen Sie mir etwas, das ich nie vergesse.']]].map(([k, L]) => [k, `„${any(L)}“`]).sort(() => rnd() - .5);
 const band = (v, a, b) => v < a ? 0 : v < b ? 1 : 2;
 export class Interview {
-  constructor(S, h, p) { this.S = S; this.h = h; this.p = p; this.t = 50; this.round = 0; this.done = {}; this.know = {}; this.brk = ri(1, 2); this.wage = p.wage; }
+  constructor(S, h, p) { this.S = S; this.h = h; this.p = p; this.t = 50; this.round = 0; this.done = {}; this.know = {}; this.brk = ri(1, 2); this.wage = p.wage; this.q = questions(p); }
   x(t) { return g(t, this.p); }
-  start() { return { text: [this.x(pick(ARRIVE)), HELLO[this.p.trait]], mood: this.p.trait === 'flirt' || this.p.trait === 'charmant' ? 'flirt' : 'ruhig', acts: this.acts() }; }
+  start() { return { text: [this.x(any([...ARRIVE, ...X2.ARRIVE2])), this.x(one(HELLO[this.p.trait], X2.HELLO2[this.p.trait]))], mood: this.p.trait === 'flirt' || this.p.trait === 'charmant' ? 'flirt' : 'ruhig', acts: this.acts() }; }
   acts() {
-    if (this.round >= 5) return this.offer(); const d = this.done, r = this.p.role, A = [['erf', '„Erzählen Sie von Ihrer letzten Stelle.“'], ['druck', `„${PRESS[r]}“`], ['warum', '„Warum gerade wir?“'], ['disk', '„Wie halten Sie es mit Geheimnissen?“'], ['probe', '„Ich bin ein wütender Gast. Überzeugen Sie mich.“'], ['feier', '„Und was machen Sie nach Feierabend?“']].filter(a => !d[a[0]]).slice(0, 4);
+    if (this.round >= 5) return this.offer(); const d = this.done, A = this.q.filter(a => !d[a[0]]).slice(0, 4);
     if (this.round >= 2) A.push(['fertig', '„Ich habe genug gehört.“']); return A;
   }
   offer() { const w = this.p.wage; return [['ja', `Einstellen für ${w} € am Tag`], ['mehr', `Mehr bieten: ${Math.round(w * 1.08)} €`], ['wenig', `Handeln: ${Math.round(w * .9)} €`], ['spaeter', '„Ich denke darüber nach.“'], ['nein', 'Absagen']]; }
@@ -106,7 +112,7 @@ export class Interview {
   close(T, mood) { return { text: [...T.map(t => this.x(t)), this.sum(), this.x('{N} legt die Hände auf die Knie. „Und? Wie sieht es aus?“')], mood, acts: this.offer() }; }
   hired(first) {
     const p = this.p; p.wage = this.wage; p.mood = Math.round(clamp(p.mood + (this.t - 50) * .35)); drop(this.S, p); for (const k of ['h', 'letter', 'got', 'est', 'tone']) delete p[k];
-    return this.end('ja', [first, pick([`Zehn Minuten später hängt ein neuer Name am Dienstplan. {N} fotografiert ihn heimlich.`, 'An der Tür dreht {N} sich um. „Wo ist die Umkleide?“ Du zeigst nach links. {Er} geht nach rechts und kommt lachend zurück.', 'Das Team steht zufällig vollzählig im Flur. „Und?“ {N} hebt den Schlüsselbund. Jemand pfeift.'])], 'froh');
+    return this.end('ja', [first, any([...X2.HIRED2, 'Zehn Minuten später hängt ein neuer Name am Dienstplan. {N} fotografiert ihn heimlich.', 'An der Tür dreht {N} sich um. „Wo ist die Umkleide?“ Du zeigst nach links. {Er} geht nach rechts und kommt lachend zurück.', 'Das Team steht zufällig vollzählig im Flur. „Und?“ {N} hebt den Schlüsselbund. Jemand pfeift.'])], 'froh');
   }
   choose(a) {
     const p = this.p, k = a[0], T = [];
@@ -118,13 +124,14 @@ export class Interview {
     if (k === 'wenig') { if (this.t > 52 + (p.trait === 'ehrgeizig' ? 12 : 0) || this.t > 42 && rnd() < .4) { this.wage = Math.round(p.wage * .9); this.t -= 14; return this.hired('{N} rechnet, man sieht es an den Augen. „Gut. Aber in drei Monaten reden wir noch einmal.“'); } this.t -= 10; if (this.low) { drop(this.S, p); return this.end('nein', ['„Zweimal dieselbe Zahl?“ {N} steht auf. „Dann suchen Sie jemanden, der zweimal so verzweifelt ist.“'], 'sauer'); } this.low = 1; return { text: [this.x('„Für das Geld bekommen Sie die Hälfte von mir“, sagt {N}. „Und zwar die Hälfte, die noch schläft.“')], mood: 'skeptisch', acts: this.offer() }; }
     if (this.mode === 'pause' || this.mode === 'flirt') { this.mode = 0; this.t = clamp(this.t + a[3]); T.push(a[2]); return this.round >= 5 ? this.close(T, a[4]) : { text: T.map(t => this.x(t)), mood: a[4], acts: this.acts() }; }
     this.done[k] = 1; this.round++; let r;
-    if (k === 'erf') { this.know.skill = 1; r = EXP[band(p.skill, 40, 65)]; this.t += 5; }
-    if (k === 'druck') { this.know.stamina = 1; r = p.role === 'wellness' ? WELL : STAM[band(p.stamina, 46, 70)]; this.t += p.stamina > 45 ? 4 : -3; }
-    if (k === 'warum') { this.know.trait = 1; r = WHY[p.trait]; this.t += 6; }
-    if (k === 'disk') { this.know.disc = 1; r = DISC[band(p.disc, 46, 70)]; this.t += 2; }
-    if (k === 'probe') { this.know.skill = 1; r = TRY[band(p.charm, 42, 70)]; this.t += 7; }
-    if (k === 'feier') { const i = p.trait === 'flirt' || p.tone === 'frech' && p.charm > 45 ? 2 : band(p.charm, 40, 72) ? 1 : 0; r = AFTERWORK[i]; this.t += 3; if (i === 2) { this.mode = 'flirt'; return { text: [this.x(r[0])], mood: 'flirt', acts: FLIRT.map(f => [f[0], this.x(f[1]), f[2], f[3], f[4]]) }; } }
-    T.push(r[0]); if (this.round === this.brk + 1 && !this.had) { this.had = 1; this.mode = 'pause'; const b = pick(BREAKS); T.push(b[0]); return { text: T.map(t => this.x(t)), mood: r[1], acts: b[1].map(o => ['p', this.x(o[0]), o[1], o[2], o[3]]) }; }
+    if (k === 'erf') { this.know.skill = 1; const i = band(p.skill, 40, 65); r = one(EXP[i], X2.EXP2[i]); this.t += 5; }
+    if (k === 'druck') { this.know.stamina = 1; const i = band(p.stamina, 46, 70); r = this.q.find(q => q[0] === 'druck')[1].includes(PRESS.wellness) ? WELL : one(STAM[i], X2.STAM2[i]); this.t += p.stamina > 45 ? 4 : -3; }
+    if (k === 'warum') { this.know.trait = 1; r = one(WHY[p.trait], [X2.WHY2[p.trait]]); this.t += 6; }
+    if (k === 'disk') { this.know.disc = 1; const i = band(p.disc, 46, 70); r = one(DISC[i], X2.DISC2[i]); this.t += 2; }
+    if (k === 'probe') { this.know.skill = 1; const i = band(p.charm, 42, 70); r = one(TRY[i], X2.TRY2[i]); this.t += 7; }
+    if (k === 'feier') { const i = p.trait === 'flirt' || p.tone === 'frech' && p.charm > 45 ? 2 : band(p.charm, 40, 72) ? 1 : 0; r = one(AFTERWORK[i], X2.AFTERWORK2[i]); this.t += 3; if (i === 2) { this.mode = 'flirt'; return { text: [this.x(r[0])], mood: 'flirt', acts: ['klar', 'spiel', 'ueber'].map(k => any([...FLIRT, ...X2.FLIRT2].filter(f => f[0] === k))).map(f => [f[0], this.x(f[1]), f[2], f[3], f[4]]) }; } }
+    if (k === 'macke') { r = any(MACKE); this.t += 6; } if (k === 'extra') { r = any(EXTRA); this.t += 6; }
+    T.push(r[0]); if (this.round === this.brk + 1 && !this.had) { this.had = 1; this.mode = 'pause'; const b = any([...BREAKS, ...X2.BREAKS2]); T.push(b[0]); return { text: T.map(t => this.x(t)), mood: r[1], acts: b[1].map(o => ['p', this.x(o[0]), o[1], o[2], o[3]]) }; }
     return this.round >= 5 ? this.close(T, r[1]) : { text: T.map(t => this.x(t)), mood: r[1], acts: this.acts() };
   }
 }

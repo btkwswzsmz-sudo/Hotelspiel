@@ -9,4 +9,6 @@ Hotelsimulator für iPhone und iPad mit echten Karten von Hamburg, Berlin, Münc
 - Quellen und Lizenzen: `LIZENZEN.md`
 
 - `js/face.js`: gezeichnete Comic-Porträts (Frisur, Mimik, Kleidung je Rolle und Hotelstufe)
+- `js/frisch.js`: Gedächtnis gegen Wiederholungen, alle Dialoge wählen ihre Texte darüber
+- `js/mehr.js`, `js/mehr_flirt.js`, `js/mehr_haus.js`: zusätzliche Texte (unseriöse Angebote, Personal, Begegnungen, Bewerbungen, Stundenhotel; Test: `tests/vielfalt.test.mjs`)
 - `js/jobs.js`: Stellenanzeigen, Bewerbungen, Vorstellungsgespräche (Test: `tests/jobs.test.mjs`)

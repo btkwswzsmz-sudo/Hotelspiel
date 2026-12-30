@@ -1,6 +1,8 @@
 // Spiellogik ohne Grafik. Läuft auch in node (tests/sim.test.mjs).
 import { reserved, extraClean, shTick, shDay, annoy, active as shActive, SH_EVENTS, shText, shApply } from './stunden.js';
 import { jobTick } from './jobs.js';
+import { fresh } from './frisch.js';
+import { OFFERS, LATE, EVENTS2, REVIEWS2 } from './mehr.js';
 import { STORIES, FESTE, NEWS, dateOf, MONTHS } from './stories.js';
 import { AREAS, ROOMS, ROLES, TRAITS, NAMES, CHAR_SEX, SEGMENTS, MARKETING, LEVELS, EVENTS, REVIEWS, TIER_NEED, maxHotels } from './data.js';
 
@@ -189,7 +191,7 @@ function leave(S, h, g) {
   g.sat -= annoy(h, g);
   g.sat = clamp(g.sat); const st = clamp(Math.round(g.sat / 20 + rr(-.35, .35)), 1, 5); h.nrev++;
   h.rating += (clamp(g.sat / 19.5, 1, 5) - h.rating) * clamp(2.2 / (18 + h.nrev * .1), .03, .11);
-  if (rnd() < .4) { h.reviews.unshift({ n: g.name, st, t: pick(REVIEWS[st]), d: S.day }); h.reviews.length = Math.min(h.reviews.length, 14); }
+  if (rnd() < .4) { h.reviews.unshift({ n: g.name, st, t: fresh(REVIEWS[st], rnd), d: S.day }); h.reviews.length = Math.min(h.reviews.length, 14); }
   const tip = st >= 4 ? Math.round(rr(3, 14) * (h.staff.some(p => p.trait === 'charmant') ? 1.5 : 1)) : 0; if (tip) earn(S, h, 'Trinkgeld', tip); addXp(S, st >= 4 ? 4 : st === 3 ? 2 : 0);
 }
 function endDay(S, h) {
@@ -243,9 +245,10 @@ export function audit(S, h) {
 }
 
 // ---------- Ereignisse ----------
+EVENTS.push(...EVENTS2); Object.assign(STORIES, LATE); for (const k in REVIEWS2) REVIEWS[k].push(...REVIEWS2[k]);
 export function rollEvent(S, h) {
-  if (shActive(h) && h.sh.partners.length && rnd() < .45) { const e = pick(SH_EVENTS.filter(e => e.id !== h.lastEv)); return { ...e, t: shText(h, e.t), d: shText(h, e.d), o: e.o.map(o => [o[0], o[1], shText(h, o[2])]) }; }
-  const L = EVENTS.filter(e => (!e.need || h.areas[e.need]) && (!e.team || h.staff.length > 3) && h.lastEv !== e.id); return pick(L);
+  if (shActive(h) && h.sh.partners.length && rnd() < .45) { const e = fresh(SH_EVENTS, rnd); return { ...e, t: shText(h, e.t), d: shText(h, e.d), o: e.o.map(o => [o[0], o[1], shText(h, o[2])]) }; }
+  const L = EVENTS.filter(e => (!e.need || h.areas[e.need]) && (!e.team || h.staff.length > 3) && h.lastEv !== e.id); if (S.day > 5 && rnd() < .32) { const sex = pick(['f', 'm']); return { ...fresh(OFFERS, rnd), offer: 1, who: { id: id(S), name: pick(NAMES[sex]) + ' ' + pick(NAMES.l), sex, age: ri(29, 58), ch: pick(Object.keys(CHAR_SEX).filter(c => CHAR_SEX[c] === sex)) } }; } return fresh(L, rnd);
 }
 export function applyChoice(S, h, e, i) {
   const [label, x, txt] = e.o[i]; let out = txt;
@@ -287,7 +290,7 @@ export function step(S) {
       else if (S.day % 6 === 0 && rnd() < .5) { const k = Object.keys(STORIES).find(k => STORIES[k].first && !S.told[k] && S.day >= STORIES[k].first * (S.order?.[k] ?? ((S.order ??= {})[k] = rr(.6, 2.2)))); if (k && (!STORIES[k].team || h.staff.length > 4)) { S.told[k] = S.day; hooks.event(h, { id: k, ...STORIES[k], story: 1 }); } } }
     if (h.open && S.min === 600 && --h.ev <= 0) {
       h.ev = ri(3, 5); const e = rollEvent(S, h); h.lastEv = e.id;
-      if (h.manager && !h.manager.train) { const ok = e.o.findIndex(o => !o[1].mini && !(o[1].mood < -5) && !(o[1].rate < -4)), i = rnd() * 100 < h.manager.skill ? Math.max(0, ok) : e.o.length - 1, r = applyChoice(S, h, e, i); h.evNote = `${e.t}: „${e.o[i][0]}“. ${r}`; }
+      if (h.manager && !h.manager.train) { const ok = e.offer ? (h.manager.honest < 45 ? 0 : 1) : e.o.findIndex(o => !o[1].mini && !(o[1].mood < -5) && !(o[1].rate < -4)), i = rnd() * 100 < h.manager.skill ? Math.max(0, ok) : e.o.length - 1, r = applyChoice(S, h, e, i); h.evNote = `${e.t}: ${e.o[i][0]}. ${e.offer ? '' : r}`; }
       else hooks.event(h, e);
     }
   }

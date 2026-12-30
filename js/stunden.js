@@ -2,6 +2,9 @@
 // Alle Partner sind erwachsen (25+), arbeiten auf eigene Rechnung und können jederzeit absagen oder gehen.
 import { clamp, pick, rr, ri, rnd, pay, sum, addXp, rooms, occupied, roomPrice, hooks, S_earn as earn } from './sim.js';
 import { CHAR_SEX, NAMES } from './data.js';
+import { fresh } from './frisch.js';
+import * as X2 from './mehr_haus.js';
+const any = a => fresh(a, rnd);
 
 export const PERMIT = 6500, PERMIT_DAYS = 6, ENTRY = 3500, ALARM = 900;
 export const blankSh = () => ({ on: false, share: 2, rate: 35, permit: 0, entry: false, alarm: false, partners: [], pool: [], poolDay: 0, heat: 0, raids: 0, closed: 0, seen: 0, uses: 0, total: 0, last: null });
@@ -82,13 +85,13 @@ const BANTER = [
   [['„Bei Ihnen vergesse ich gleich, wer hier wem etwas vermietet.“'], { charme: ['„Dann erinnere ich Sie: Sie mir das Zimmer.“ {N} zieht den Vertrag langsam über den Tisch, und deine Hand liegt noch darauf. „Und Ihre Gedanken bekomme ich gerade gratis dazu.“', 9, 'flirt'], profi: ['„So fängt es an, und am Ende tragen Sie mir die Koffer.“ {N} klopft dir auf die Schulter, fast zärtlich. „Unterschreiben Sie, bevor Sie sich noch blamieren.“', 7, 'laecheln'], klar: ['Ein Seufzen. Dann, sehr trocken: „Sie sind nicht mein Typ. Aber Sie sind der erste Vermieter, der mich zum Lachen bringt. Fast.“', 6, 'laecheln'], vorsicht: ['„Das war das dritte Mal.“ Mehr sagt {N} nicht.', -22, 'sauer'] }],
 ];
 export class Deal {
-  constructor(S, h, p) { this.S = S; this.h = h; this.p = p; this.fee = null; this.t = 45; this.round = 0; this.done = {}; this.reg = false; this.ban = 0; this.order = Object.keys(TALK).filter(k => k !== 'klar').sort(() => rnd() - .5); }
-  start() { return { mood: { klar: 'ernst', charme: 'flirt', vorsicht: 'skeptisch', profi: 'laecheln' }[this.p.style], text: [nm(pick(STYLE[this.p.style].hi), this.p), this.p.type === 'escort' ? '„Wenige Termine, gute Kundschaft, niemand bleibt länger als nötig. Ich brauche ein ordentliches Zimmer und Leute, die nicht glotzen.“' : '„Ich brauche ein Zimmer, wenn ich es brauche. Sauber, abschließbar, frische Wäsche. Meine Gäste und meine Preise gehen niemanden etwas an.“'], acts: this.acts() }; }
+  constructor(S, h, p) { this.S = S; this.h = h; this.p = p; this.fee = null; this.t = 45; this.round = 0; this.done = {}; this.reg = false; this.ban = 0; this.q = Object.fromEntries(Object.keys(TALK).map(k => [k, any([...TALK[k].q, ...X2.TALK2[k].q])])); this.bt = [0, 1, 2].map(i => any([...BANTER[i][0].map(q => [i, 0, q]), ...X2.BANTER2[i][0].map(q => [i, 1, q])])); this.order = Object.keys(TALK).filter(k => k !== 'klar').sort(() => rnd() - .5); }
+  start() { return { mood: { klar: 'ernst', charme: 'flirt', vorsicht: 'skeptisch', profi: 'laecheln' }[this.p.style], text: [nm(any([...STYLE[this.p.style].hi, ...X2.HI2.start[this.p.style]]), this.p), this.p.type === 'escort' ? '„Wenige Termine, gute Kundschaft, niemand bleibt länger als nötig. Ich brauche ein ordentliches Zimmer und Leute, die nicht glotzen.“' : '„Ich brauche ein Zimmer, wenn ich es brauche. Sauber, abschließbar, frische Wäsche. Meine Gäste und meine Preise gehen niemanden etwas an.“'], acts: this.acts() }; }
   limit() { const p = this.p; return Math.round(p.want * (.85 + this.t / 180)); }
   acts() {
-    const p = this.p, d = this.done, s = sh(this.h), A = [], w = p.want, ask = k => A.push(['talk', pick(TALK[k].q), k]);
+    const p = this.p, d = this.done, s = sh(this.h), A = [], w = p.want, ask = k => A.push(['talk', this.q[k], k]);
     if (!d.klar) ask('klar'); const rest = this.order.filter(k => !d[k]); for (const k of rest.slice(0, d.klar ? 2 : 1)) ask(k);
-    if (this.ban < 3 && !(p.style === 'vorsicht' && this.ban > 1)) A.push(['charm', pick(BANTER[this.ban][0])]);
+    if (this.ban < 3 && !(p.style === 'vorsicht' && this.ban > 1)) A.push(['charm', this.bt[this.ban][2]]);
     if (!d.papers) { if (this.round) A.push(['papers', '„Ihre Anmeldung würde ich gern sehen.“']); } else if (!papers(p) && !this.reg) A.push(['reg', '„Melden Sie sich an, ich übernehme die Gebühr.“ (120 €)']);
     if (!d.safe && this.round) A.push(['safe', s.alarm ? '„In jedem Zimmer gibt es einen Notrufknopf.“' : `„Ich lasse Notrufknöpfe einbauen.“ (${ALARM} €)`]);
     const X = this.round ? [...A.slice(0, 2), A[2 + this.round % Math.max(1, A.length - 2)]].filter(Boolean) : A.slice(0, 4); if (this.fee === null && this.round) X.push(this.no ? ['fee', `„${Math.round(w * .8)} €, wenn Sie bleiben.“`, Math.round(w * .8)] : ['fee', `„Zur Miete: ${Math.round(w * 1.35)} € pro Nutzung.“`, Math.round(w * 1.35)], ['fee', `„Zur Miete: ${w} €, fair für beide.“`, w]);
@@ -99,16 +102,16 @@ export class Deal {
     const p = this.p, s = sh(this.h), st = p.style; let x = [], mood = 'ruhig'; this.round++;
     if (a[0] === 'stop') return this.end('nein', ['„Dann nicht“, sagt {N}, ohne beleidigt zu sein. „Die Karte lasse ich trotzdem da.“'], 'ruhig');
     if (a[0] === 'deal') { s.pool = s.pool.filter(q => q !== p); Object.assign(p, { fee: this.fee, trust: clamp(this.t), days: 0 }); s.partners.push(p); addXp(this.S, 15); return this.end('ja', [pick(['{N} schlägt ein, fest und kurz. „Auf gute Nachbarschaft, Chef.“', '„Abgemacht.“ {N} nimmt sich einen Kugelschreiber aus deinem Becher und behält ihn. „Den Rest sehen wir.“', '{N} probiert den Schlüssel gleich aus, hinein, hinaus, noch einmal. „Klemmt ein bisschen. Mit Gefühl geht es.“ Die Pause danach ist volle Absicht.']), st === 'charme' && this.t > 65 ? 'An der Tür noch ein Blick über die Schulter. „Schade, dass wir jetzt Geschäftspartner sind. Privat wäre es auch interessant geworden.“' : 'Der Vertrag gilt, bis einer von euch absagt.'], st === 'charme' ? 'flirt' : 'froh'); }
-    if (a[0] === 'talk') { this.done[a[2]] = 1; const [t, v, m] = TALK[a[2]].a[st]; this.t += v * .6; x = [t]; mood = m; }
+    if (a[0] === 'talk') { this.done[a[2]] = 1; const [t, v, m] = any([TALK[a[2]].a[st], X2.TALK2[a[2]].a[st]]); this.t += v * .6; x = [t]; mood = m; }
     if (a[0] === 'fee') {
       const v = a[2], lim = this.limit();
-      if (v <= lim) { this.t += v < p.want ? 12 : v === p.want ? 5 : 0; this.fee = v; mood = 'froh'; x = [v < p.want ? pick(['Eine Augenbraue geht nach oben. „So günstig? Wo ist der Haken?“ Es gibt keinen, und das spricht sich herum.', '„Damit kann ich arbeiten.“ Die Schultern sinken ein Stück.']) : pick(['„Einverstanden“, nach einer Kunstpause, die nur Show ist.', '„Das ist der Preis, den ich mir aufgeschrieben hatte.“ Ein Zettel wird umgedreht. Es stimmt.', '„Dafür muss ich mich eine Viertelstunde lang sehr interessiert zeigen. Machbar.“'])]; }
-      else { this.no = (this.no || 0) + 1; this.t -= st === 'profi' ? 9 : 16; mood = 'skeptisch'; x = [pick(['„Dafür bekomme ich nebenan ein Zimmer mit Fenster.“', '„Für das Geld müsste ich ja mit dem Haus schlafen.“', st === 'profi' ? 'Lachen, laut und echt. „Der war gut. Und jetzt den richtigen Preis.“' : 'Kopfschütteln. „Das verdiene ich an einem Dienstag nicht.“'])]; }
+      if (v <= lim) { this.t += v < p.want ? 12 : v === p.want ? 5 : 0; this.fee = v; mood = 'froh'; x = [v < p.want ? any([...X2.FEE2.hi, 'Eine Augenbraue geht nach oben. „So günstig? Wo ist der Haken?“ Es gibt keinen, und das spricht sich herum.', '„Damit kann ich arbeiten.“ Die Schultern sinken ein Stück.']) : any([...X2.FEE2.ok, '„Einverstanden“, nach einer Kunstpause, die nur Show ist.', '„Das ist der Preis, den ich mir aufgeschrieben hatte.“ Ein Zettel wird umgedreht. Es stimmt.', '„Dafür muss ich mich eine Viertelstunde lang sehr interessiert zeigen. Machbar.“'])]; }
+      else { this.no = (this.no || 0) + 1; this.t -= st === 'profi' ? 9 : 16; mood = 'skeptisch'; x = [any([...X2.FEE2.no, '„Dafür bekomme ich nebenan ein Zimmer mit Fenster.“', '„Für das Geld müsste ich ja mit dem Haus schlafen.“', st === 'profi' ? 'Lachen, laut und echt. „Der war gut. Und jetzt den richtigen Preis.“' : 'Kopfschütteln. „Das verdiene ich an einem Dienstag nicht.“'])]; }
     }
     if (a[0] === 'papers') { this.done.papers = 1; p.known = true; if (papers(p)) { this.t += 5; mood = 'laecheln'; x = ['Der Ausweis liegt schneller auf dem Tisch, als du die Hand ausstrecken kannst. „Beruf: genau das, was Sie denken. Gültig bis nächstes Jahr. Gut, dass Sie fragen. Die anderen fragen nie.“']; } else { this.t -= 6; mood = 'traurig'; x = [pick(['Schweigen. „Ist abgelaufen.“ Noch mehr Schweigen. „Gut. Es gab nie eine.“', '„Sagen wir so: Das Amt und ich haben uns noch nicht kennengelernt.“'])]; } }
     if (a[0] === 'reg') { const ok = this.t > 38; this.reg = true; if (ok) { pay(this.S, this.h, 'Stundenzimmer', 120); p.papers = this.S.day + 4; this.t += 6; mood = 'warm'; x = ['„Sie zahlen das? Wirklich?“ Ein Nicken. „Dann gehe ich am Montag hin. In vier Tagen haben Sie es schriftlich.“']; } else { this.t -= 6; mood = 'skeptisch'; x = ['„Ich kenne Sie seit fünf Minuten. Meinen Namen bekommt so schnell keine Behörde.“']; } }
     if (a[0] === 'safe') { this.done.safe = 1; if (!s.alarm) { s.alarm = true; pay(this.S, this.h, 'Stundenzimmer', ALARM); } this.t += st === 'vorsicht' ? 24 : 12; mood = 'warm'; x = [st === 'vorsicht' ? '{N} atmet aus, zum ersten Mal, seit die Tür offen steht. „Das hat mir noch keiner angeboten. Meistens fragt man mich, warum ich so kompliziert bin.“' : '„Und es kommt dann auch jemand? Gut. Das ist mehr wert als eine Minibar.“']; }
-    if (a[0] === 'charm') { const [t, v, m] = BANTER[this.ban++][1][st]; this.t += v; x = [t]; mood = m; }
+    if (a[0] === 'charm') { const [i, z] = this.bt[this.ban++], [t, v, m] = (z ? X2.BANTER2 : BANTER)[i][1][st]; this.t += v; x = [t]; mood = m; }
     if (a[0] === 'press') { this.done.press = 1; this.t -= st === 'profi' ? 4 : 26; mood = st === 'profi' ? 'froh' : 'sauer'; x = [st === 'profi' ? '„Oh, jetzt wird es dramatisch.“ {N} applaudiert mit zwei Fingern. „Und ohne mich steht Ihr Haus heute Nacht leer. Unentschieden.“' : '„Ich stand schon an schlimmeren Orten als am Bahnhof. Und an besseren als hier.“ Die Jacke wird zugeknöpft.']; }
     this.t = clamp(this.t); const bye = () => { s.pool = s.pool.filter(q => q !== p); };
     if (this.t < 22 || this.no > 2) { bye(); return this.end('nein', [...x, '{N} steht auf. „Das wird nichts mit uns.“ Die Tür fällt leise zu. Leise ist schlimmer als laut.'], 'sauer'); }
@@ -132,7 +135,8 @@ export const NIGHTS = [
   ['„Die Wände. Zimmer zwölf hört mich, ich höre Zimmer zwölf. Gestern haben wir uns gegenseitig applaudiert.“', 'froh', [['Lachen und Schaumstoff versprechen.', '„Nehmen Sie den dicken. Zimmer zwölf hat Ausdauer.“', 7, 'froh'], ['„Vielleicht spielen Sie mir etwas vor, damit ich es beurteilen kann.“', '„Vielleicht spielen Sie mir erst einen Kontoauszug vor.“', 4, 'skeptisch']]],
   ['„Eine Frau, Ende fünfzig, erstes Mal in ihrem Leben, dass sie dafür bezahlt. Sie hat vor Aufregung meine Schuhe geputzt.“ {N} sieht aus dem Fenster. „Am Ende hat sie gelacht wie ein Mädchen und gesagt, sie hätte das vor dreißig Jahren tun sollen.“', 'warm', [['„Sie machen das gern.“', '„An solchen Tagen, ja. An anderen ist es Arbeit. Wie bei Ihnen.“', 9, 'warm'], ['„Und die Schuhe?“', '„Glänzen. Sie darf wiederkommen.“', 6, 'froh']]],
 ];
-export const night = p => { let i, n = 0; do i = Math.floor(rnd() * NIGHTS.length); while ((p.told ??= []).includes(i) && n++ < 20); p.told.push(i); if (p.told.length > 5) p.told.shift(); return NIGHTS[i]; };
+NIGHTS.push(...X2.NIGHTS2); for (const k of ['gut', 'ok', 'schlecht']) HI[k].push(...X2.HI2[k]);
+export const night = () => any(NIGHTS);
 export const nmOf = nm;
 
 // ---------- Betrieb ----------
@@ -178,6 +182,7 @@ export const SH_EVENTS = [
   { id: 'sh_presse', sh: 1, t: 'Bekanntes Gesicht im Hinterausgang', d: 'Ein Stadtrat mit Sonnenbrille, bei Regen. Ein Reporter hat ein Foto und fragt nach einer Bestätigung.', o: [['„Kein Kommentar. Zu niemandem.“', { trust: 14, heat: 3 }, 'Diskretion ist in diesem Geschäft die härteste Währung.'], ['Bestätigen und kassieren (2.000 €)', { cash: 2000, trust: -28, heat: 16, rep: -.05 }, 'Seite drei. Deine Partner lesen auch Zeitung.'], ['Den Stadtrat warnen', { heat: -14, trust: 5 }, 'Er vergisst dir das nicht. Das Ordnungsamt hat plötzlich andere Schwerpunkte.']] },
   { id: 'sh_kollege', sh: 1, t: '{P} bringt jemanden mit', d: '„Zuverlässig, angemeldet, gute Kundschaft. Ich lege die Hand ins Feuer.“', o: [['Zur gleichen Miete aufnehmen', { partner: 1, xp: 10 }, 'Ein Händedruck mehr, eine Schublade mehr im Schlüsselschrank.'], ['Erst mal keine weiteren', { heat: -4 }, '„Verstehe ich. Klein ist unauffällig.“']] },
 ];
+SH_EVENTS.push(...X2.SH_EVENTS2);
 export const shText = (h, t) => t.replaceAll('{P}', h.sh?.partners[0]?.name.split(' ')[0] || 'Jemand');
 export function shApply(S, h, x) { const s = h.sh; if (!s) return; if (x.heat) s.heat = clamp(s.heat + x.heat); if (x.trust) s.partners.forEach(p => p.trust = clamp(p.trust + x.trust)); if (x.partner) { const p = makePartner(S); Object.assign(p, { papers: true, known: true, fee: s.partners[0]?.fee || p.want, trust: 60 }); s.partners.push(p); } }
 export function askPermit(S, h) { const s = sh(h); if (s.permit || restricted(h) || S.cash < PERMIT) return false; pay(S, h, 'Erlaubnis', PERMIT); s.permit = S.day + PERMIT_DAYS; return true; }

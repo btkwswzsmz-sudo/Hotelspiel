@@ -34,7 +34,7 @@ function sharedMat(n) {
   else if (n === 'glow') { m = new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1.7, 1.7, 1.7) }); m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb = pow( vColor.rgb, vec3( 1.6 ) );'); }; m.customProgramCacheKey = () => 'glow'; }
   else if (n === 'glass' || n === 'glass2') m = patch(new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: n === 'glass' ? .16 : .32, roughness: .04, depthWrite: false, side: THREE.DoubleSide }));
   else if (n === 'water') {
-    m = patch(new THREE.MeshStandardMaterial({ color: 0x4fb7c4, transparent: true, opacity: .55, roughness: .03, metalness: .1, depthWrite: false })); const o = m.onBeforeCompile;
+    m = patch(new THREE.MeshStandardMaterial({ color: 0x18a3bd, emissive: 0x0b7f9c, emissiveIntensity: .55, transparent: true, opacity: .93, roughness: .3, envMapIntensity: .2, depthWrite: false })); const o = m.onBeforeCompile;
     m.onBeforeCompile = s => { o(s); s.uniforms.T = waterT; s.vertexShader = 'varying vec3 vW;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvW = ( modelMatrix * vec4( transformed, 1. ) ).xyz;'); s.fragmentShader = 'varying vec3 vW; uniform float T;\n' + s.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n vec2 q = vW.xz * 2.2; normal = normalize( normal + ( viewMatrix * vec4( .05 * sin( q.x * 2.1 + T * 1.3 + sin( q.y * 1.7 + T ) * 1.6 ), 0., .05 * cos( q.y * 2.4 - T * 1.1 + sin( q.x * 1.9 - T * .7 ) * 1.7 ), 0. ) ).xyz );'); }; m.customProgramCacheKey = () => 'water';
   }
   return shared[n] = m;
@@ -54,6 +54,7 @@ export function loadRoom(k) {
     const h = MAN[k], b = await bin(`assets/rooms/${k}.bin`), n = h.nv, g = new THREE.BufferGeometry(); let o = 0;
     const A = (T, c, norm) => { const a = new THREE.BufferAttribute(new T(b, o, n * c), c, norm); o += n * c * T.BYTES_PER_ELEMENT; return a; };
     g.setAttribute('position', A(Int16Array, 4, false)); g.setAttribute('normal', A(Int8Array, 4, true)); g.setAttribute('uv', A(Int16Array, 2, true)); g.setAttribute('uv1', A(Uint16Array, 2, true)); g.setAttribute('color', A(Uint8Array, 4, true));
+    if (h.name === 'pool') { const P = g.attributes.position; for (let i = 0; i < P.count; i++) if (P.getY(i) < -240) P.setY(i, -240); }
     g.setIndex(new THREE.BufferAttribute(new (h.big ? Uint32Array : Uint16Array)(b, o, h.ni), 1));
     h.groups.forEach(([, s, c], i) => g.addGroup(s, c, i));
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(h.W * 1000, 3300, -7000), Math.hypot(h.W, 4, 7) * 1000);

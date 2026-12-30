@@ -1,6 +1,6 @@
 // Begegnungen: Schritt für Schritt gesteuerte Dialoge zwischen Erwachsenen.
 // Regeln: alle Figuren sind mindestens 25, alles ist freiwillig, ein Nein gilt ohne Nachteil, vor dem Sex blendet die Szene ab.
-const F = { er: 'sie', Er: 'Sie', ihn: 'sie', ihm: 'ihr', Ihm: 'Ihr', sein: 'ihr', Sein: 'Ihr', seine: 'ihre', Seine: 'Ihre', seinen: 'ihren', seiner: 'ihrer', seinem: 'ihrem', seines: 'ihres' };
+const F = { er: 'sie', Er: 'Sie', ihn: 'sie', Ihn: 'Sie', ihm: 'ihr', Ihm: 'Ihr', sein: 'ihr', Sein: 'Ihr', seine: 'ihre', Seine: 'Ihre', seinen: 'ihren', seiner: 'ihrer', seinem: 'ihrem', seines: 'ihres' };
 export const g = (t, p) => t.replace(/\{(\w+)\}/g, (_, k) => k === 'N' ? p.name.split(' ')[0] : p.sex === 'f' ? (F[k] ?? k) : k);
 
 export const TEMPER = {

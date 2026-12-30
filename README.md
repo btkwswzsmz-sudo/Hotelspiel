@@ -1,1 +1,9 @@
 # Hotelspiel
+Hotelsimulator für iPhone und iPad mit echten Karten von Hamburg, Berlin, München und Köln. Läuft im Browser, ohne Build-Schritt.
+
+- Start lokal: `python3 -m http.server` im Ordner, dann `http://localhost:8000`
+- Offline: `sw.js` speichert beim ersten Öffnen alle Dateien. Nach jeder Änderung `sh tools/sw.sh` ausführen.
+- Test der Wirtschaft: `node tests/sim.test.mjs`
+- `js/sim.js` Wirtschaft, `js/stories.js` Langzeitgeschichten, `js/flirt.js` Dialoge, `js/mini.js` Minispiele, `js/hotel3d.js` und `js/city3d.js` Grafik, `js/main.js` Oberfläche
+- `tools/` enthält die Skripte, mit denen Räume, Figuren und Karten erzeugt wurden (Arbeitsstand).
+- Quellen und Lizenzen: `LIZENZEN.md`

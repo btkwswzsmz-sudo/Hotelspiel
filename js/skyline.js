@@ -2,6 +2,14 @@
 import * as THREE from 'three';
 import { bin } from './assets.js';
 const C = {};
+// Wahrzeichen: Kirchenschiffe niedriger, Türme als eigene Körper [x, z, Breite, Schaft, Spitze, Farbe Schaft, Farbe Spitze, Form]
+const CAPS = { hamburg: {}, berlin: { 3363: 7, 3403: 38, 1480: 24, 3380: 27 }, muenchen: { 6082: 26, 5500: 34 }, koeln: { 8685: 45, 8684: 45 } };
+const TOWERS = {
+  hamburg: [[-1088, 456, 15, 84, 132, 8, 5, 's'], [-198, 245, 12, 62, 112, 6, 5, 's'], [122, 245, 13, 62, 132, 8, 5, 's'], [290, 222, 12, 60, 125, 8, 5, 's'], [-292, 552, 11, 75, 147, 7, 7, 's'], [-18, 640, 12, 58, 115, 8, 5, 's']],
+  berlin: [[976, -424, 11, 200, 368, 6, 6, 'tv'], [405, -232, 34, 62, 98, 6, 5, 'd'], [660, -595, 11, 55, 84, 8, 5, 's'], [845, 20, 12, 74, 74, 8, 8, 's'], [-156, 282, 17, 44, 70, 6, 5, 'd'], [-156, 452, 17, 44, 70, 6, 5, 'd'], [-1274, -178, 38, 28, 47, 6, 6, 'd']],
+  muenchen: [[236, -22, 13, 82, 99, 8, 5, 'd'], [240, 6, 13, 82, 99, 8, 5, 'd'], [418, 226, 11, 70, 91, 6, 7, 's'], [404, 92, 10, 66, 85, 7, 5, 's'], [462, -412, 10, 52, 66, 6, 5, 'd'], [460, -378, 10, 52, 66, 6, 5, 'd']],
+  koeln: [[-331, -160, 23, 92, 157, 7, 7, 's'], [-335, -128, 23, 92, 157, 7, 7, 's'], [-262, -140, 7, 50, 109, 7, 7, 's'], [-14, 160, 14, 52, 80, 6, 7, 's'], [-180, 262, 9, 45, 61, 6, 7, 's']],
+};
 export const sun = { dir: { value: new THREE.Vector3(.5, .8, .4) }, col: { value: new THREE.Color(1, 1, 1) }, amb: { value: new THREE.Color(.5, .6, .7) }, night: { value: 0 }, fog: { value: new THREE.Color(.7, .8, .9) }, fogD: { value: .0009 } };
 export function loadCity(c) {
   return C[c] ??= (async () => {
@@ -12,7 +20,7 @@ export function loadCity(c) {
     H.Wa = H.water.map(r => r.map(take)); H.Gr = H.green.map(take); H.N = take(H.nodes);
     H.E = []; for (let i = 0; i < H.edges.length; i += 4) H.E.push({ a: H.edges[i], b: H.edges[i + 1], p: take(H.edges[i + 2]), s: H.edges[i + 3] < 0 ? '' : H.streets[H.edges[i + 3]] });
     H.adj = Array.from({ length: H.nodes }, () => []); H.E.forEach((e, i) => { e.len = 0; for (let k = 2; k < e.p.length; k += 2) e.len += Math.hypot(e.p[k] - e.p[k - 2], e.p[k + 1] - e.p[k - 1]) / 10; H.adj[e.a].push(i); H.adj[e.b].push(i); });
-    return H;
+    const cap = CAPS[c]; for (const i in cap) H.B[i][1] = cap[i]; H.tw = TOWERS[c]; H.tint = c === "koeln" ? { 8684: -3, 8685: -3 } : {}; return H;
   })();
 }
 const V2 = (a, i) => new THREE.Vector2(a[i] / 10, a[i + 1] / 10);
@@ -44,6 +52,16 @@ export function buildings(L, { special = {}, small = 0 } = {}) {
   });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('rn', new THREE.Float32BufferAttribute(rn, 1)); g.setIndex(ix); return new THREE.Mesh(g, houseMat());
 }
+export function towers(L) {
+  const P = [], N = [], U = [], R = [], X = []; const add = (g, x, y, z, r) => { g.translate(x, y, z); const o = P.length / 3; P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); for (let i = 0; i < g.attributes.position.count; i++) { U.push(0, -1); R.push(r); } for (const i of g.index.array) X.push(o + i); };
+  const cyl = (a, b, h, n) => new THREE.CylinderGeometry(a, b, h, n, 1).rotateY(n === 4 ? Math.PI / 4 : 0).toNonIndexed(), ix = g => { g.computeVertexNormals(); g.setIndex([...Array(g.attributes.position.count).keys()]); return g; };
+  for (const [x, z, w, a, b, ca, cb, f] of L) { const q = w * .707;
+    if (f === 'tv') { add(ix(cyl(3.2, 8, a, 16)), x, a / 2, z, ca); const s = new THREE.SphereGeometry(16, 20, 12); add(s, x, a + 12, z, 6.9); add(ix(cyl(.5, 2.6, b - a - 26, 8)), x, a + 26 + (b - a - 26) / 2, z, 8); continue; }
+    if (f === 'd') { add(ix(cyl(w * .5, w * .5, a, 20)), x, a / 2, z, ca); add(new THREE.SphereGeometry(w * .52, 20, 8, 0, 6.2832, 0, 1.5708).scale(1, (b - a) * .8 / (w * .52), 1), x, a, z, cb); add(ix(cyl(.3, w * .07, (b - a) * .3, 8)), x, b - (b - a) * .1, z, cb); continue; }
+    add(ix(cyl(q, q, a, 4)), x, a / 2, z, ca); if (b > a) { add(ix(cyl(q * .8, q * .86, (b - a) * .16, 8)), x, a + (b - a) * .08, z, cb); add(ix(cyl(.15, q * .84, (b - a) * .85, 8)), x, a + (b - a) * .575, z, cb); if (w > 10) for (const [i, j] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) add(ix(cyl(.1, w * .12, (b - a) * .28, 6)), x + i * w * .42, a + (b - a) * .14, z + j * w * .42, cb); }
+  }
+  const g = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', P, 3], ['normal', N, 3], ['uv', U, 2], ['rn', R, 1]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); g.setIndex(X); return new THREE.Mesh(g, houseMat());
+}
 let hm; export function houseMat() {
   return hm ??= new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { sd: sun.dir, sc: sun.col, amb: sun.amb, night: sun.night, fogC: sun.fog, fogD: sun.fogD },
     vertexShader: 'attribute float rn; varying vec3 n; varying vec2 u; varying float r,d; varying float hh; void main(){ n=normal; u=uv; r=rn; hh=position.y; vec4 q=modelViewMatrix*vec4(position,1.); d=-q.z; gl_Position=projectionMatrix*q; }',
@@ -53,11 +71,12 @@ let hm; export function houseMat() {
         vec3 wall = R<.22?vec3(.80,.72,.60):R<.42?vec3(.72,.64,.56):R<.58?vec3(.62,.36,.27):R<.74?vec3(.86,.82,.75):R<.88?vec3(.60,.60,.60):vec3(.74,.58,.45); wall*=.82+.3*fract(r*13.7);
         vec3 rf = fract(r*3.7)<.45?vec3(.46,.25,.19):fract(r*3.7)<.8?vec3(.34,.33,.34):vec3(.50,.49,.47);
         vec3 emi=vec3(0.);
+        if(r>4.5&&r<9.){ wall=rf=r<5.5?vec3(.36,.55,.47):r<6.5?vec3(.74,.74,.72):r<7.5?vec3(.40,.38,.35):vec3(.60,.34,.26); }
         if(r>11.5){ wall=vec3(.80,.10,.20); rf=vec3(.86,.14,.24); } else if(r>10.5){ wall=vec3(.88,.70,.42); rf=vec3(.95,.76,.44); }
         vec3 c=mix(wall,rf,roof);
         float dl=max(dot(N,sd),0.); c*= .55+.45*smoothstep(0.,9.,hh+roof*9.);
         float far=smoothstep(900.,250.,d);
-        if(roof<.5&&u.y>0.){ vec2 g=vec2(u.x/2.7,(u.y-.6)/3.3); vec2 f=fract(g); vec2 a=smoothstep(vec2(0.),fwidth(g)*1.2+.02,f-vec2(.26,.24))*smoothstep(vec2(0.),fwidth(g)*1.2+.02,vec2(.74,.80)-f); vec2 fw=fwidth(g); float w=a.x*a.y*far*clamp(1.4-max(fw.x,fw.y)*2.2,0.,1.); float o=h(floor(g)+r*91.);
+        if(roof<.5&&u.y>0.){ vec2 g=vec2(u.x/2.7,(u.y-.6)/3.3); vec2 f=fract(g); vec2 a=smoothstep(vec2(0.),fwidth(g)*1.2+.02,f-vec2(.26,.24))*smoothstep(vec2(0.),fwidth(g)*1.2+.02,vec2(.74,.80)-f); vec2 fw=fwidth(g); float w=a.x*a.y*far*clamp(1.4-max(fw.x,fw.y)*2.2,0.,1.); float o=h(floor(g)+floor(r*1000.+.5)*.091);
           c=mix(c,vec3(.16,.19,.23)+.25*sc*pow(o,4.),w*.8); emi=vec3(1.,.70,.36)*w*step(.55,o)*night*(.5+o); }
         vec3 k=c*(amb+sc*dl)+emi; if(r>10.5) k+=wall*(.25+.5*night);
         k=mix(k,fogC,1.-exp(-d*fogD)); gl_FragColor=vec4(k,1.);

@@ -42,7 +42,7 @@ export class Person {
   sample(c, t, w) {
     const L = c.n - (c.speed ? 1 : 0), f = (t * c.fps) % L, a = Math.floor(f), b = c.speed ? a + 1 : (a + 1) % c.n, k = f - a, q = c.Q;
     for (let i = 0; i < 22; i++) { let o = (a * 22 + i) * 4, p = (b * 22 + i) * 4; Q.set(q[o], q[o + 1], q[o + 2], q[o + 3]).normalize(); Q2.set(q[p], q[p + 1], q[p + 2], q[p + 3]).normalize(); Q.slerp(Q2, k); w >= 1 ? this.bones[i].quaternion.copy(Q) : this.bones[i].quaternion.slerp(Q, w); }
-    const s = this.h.rest[0][1] / c.hip, P = c.P, B0 = this.bones[0].position, x = (P[a * 3] + (P[b * 3] - P[a * 3]) * k) * s, y = (P[a * 3 + 1] + (P[b * 3 + 1] - P[a * 3 + 1]) * k) * s, z = (P[a * 3 + 2] + (P[b * 3 + 2] - P[a * 3 + 2]) * k) * s;
+    const s = this.h.rest[0][1] / (c.name[0] === 'm' ? .8955 : .9189), P = c.P, B0 = this.bones[0].position, x = (P[a * 3] + (P[b * 3] - P[a * 3]) * k) * s, y = (P[a * 3 + 1] + (P[b * 3 + 1] - P[a * 3 + 1]) * k) * s, z = (P[a * 3 + 2] + (P[b * 3 + 2] - P[a * 3 + 2]) * k) * s;
     w >= 1 ? B0.set(x, y, z) : B0.set(B0.x + (x - B0.x) * w, B0.y + (y - B0.y) * w, B0.z + (z - B0.z) * w);
   }
   update(dt) {

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from '../vendor/RoomEnvironment.js';
 import { loadRoom, roomMesh, setDark, paintSky, waterT, roomInfo } from './assets.js';
 import { Person } from './people.js';
-import { loadCity, buildings, flat, roads, daylight, sun, flatMat } from './skyline.js';
+import { loadCity, buildings, towers, flat, roads, daylight, sun, flatMat } from './skyline.js';
 import { SEGMENTS, ROLES } from './data.js';
 import { guestFloors, wingFloor } from './sim.js';
 export const FH = 3.5, W = 33, D = 7;
@@ -45,7 +45,7 @@ export class Hotel3D {
     box(W / 2, top + .12, -D / 2, W + 1.4, .3, D + 1.1, this.stone); box(W / 2, top + .42, -D / 2, W + .9, .34, D + .6, this.dark);
     // Untergeschoss im Erdreich
     const bx0 = Math.min(...L.filter(m => m.y < 0).map(m => m.x)), bx1 = Math.max(...L.filter(m => m.y < 0).map(m => m.x + m.w)); 
-    box((bx0 - 200) / 2, -FH / 2 - 3, -D / 2 - 40, bx0 + 200, FH + 5.8, D + 80, this.soil); box((bx1 + 235) / 2, -FH / 2 - 3, -D / 2 - 40, 235 - bx1, FH + 5.8, D + 80, this.soil); box((bx0 + bx1) / 2, -FH - 3.2, -D / 2 - 40, bx1 - bx0 + .1, 6, D + 80, this.soil); box((bx0 + bx1) / 2, -FH / 2 - .1, -D - 20.2, bx1 - bx0, FH, 40, this.soil); box(bx1 + .1, -FH / 2, 0, .3, FH, .3, this.stone);
+    box((bx0 - 200) / 2, -FH / 2 - 18, -D / 2 - 40, bx0 + 200, FH + 35.8, D + 80, this.soil); box((bx1 + 235) / 2, -FH / 2 - 18, -D / 2 - 40, 235 - bx1, FH + 35.8, D + 80, this.soil); box((bx0 + bx1) / 2, -FH - 18.2, -D / 2 - 40, bx1 - bx0 + .1, 36, D + 80, this.soil); box((bx0 + bx1) / 2, -FH / 2 - .1, -D - 20.2, bx1 - bx0, FH, 40, this.soil); box(bx1 + .1, -FH / 2, 0, .3, FH, .3, this.stone);
     for (const [x, w] of [[-100.4, 200], [W + 100.4, 200]]) { box(x, -.03, -D / 2 - 1, w, .12, D + 2, this.stone); }
     // Schriftzug
     const c = document.createElement('canvas'); c.width = 1024; c.height = 160; const g = c.getContext('2d'); g.font = '600 118px "Josefin Sans", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#ff9a3d'; g.shadowBlur = 22; g.fillStyle = '#ffe3b0'; g.fillText(h.name, 512, 88, 990); g.shadowBlur = 0; g.fillStyle = '#fff3da'; g.fillText(h.name, 512, 88, 990);
@@ -55,7 +55,7 @@ export class Hotel3D {
   async surround(h) {
     const C = await loadCity(h.city); if (this.h !== h) return; this.env.clear(); const { x, z } = h.site, near = a => Math.hypot(a[0] / 10 - x, a[1] / 10 - z);
     const L = C.B.filter(([a]) => { const n = near(a); if (n > 520) return false; for (let i = 0; i < a.length; i += 2) { const u = a[i] / 10 - x + W / 2, v = a[i + 1] / 10 - z; if (u > -14 && u < W + 14 && v > -26) return false; if (v > -9) return false; } return true; }).map(([a, H], i) => [a, H, i]);
-    const g = new THREE.Group(); g.add(buildings(L)); const gr = new THREE.Mesh(new THREE.PlaneGeometry(1400, 700).rotateX(-Math.PI / 2), flatMat(0x8f8a84)); gr.position.set(x, 0, z - 358 - D); g.add(gr); const f = a => near(a) < 600 && a.every((v, i) => i % 2 === 0 || v / 10 - z < -D - 1);
+    const g = new THREE.Group(); g.add(buildings(L)); g.add(towers(C.tw)); const gr = new THREE.Mesh(new THREE.PlaneGeometry(1400, 700).rotateX(-Math.PI / 2), flatMat(0x8f8a84)); gr.position.set(x, 0, z - 358 - D); g.add(gr); const f = a => near(a) < 600 && a.every((v, i) => i % 2 === 0 || v / 10 - z < -D - 1);
     g.add(roads(C.Rd, .02, f)); const wa = C.Wa.filter(r => r[0].every((v, i) => i % 2 === 0 || v / 10 - z < -10)); if (wa.length) g.add(flat(wa, .12, 0x3f6f86)); const gg = C.Gr.filter(a => near(a) < 600 && a.every((v, i) => i % 2 === 0 || v / 10 - z < -10)); if (gg.length) g.add(flat(gg.map(a => [a]), .1, 0x6f8f55));
     g.position.set(-x + W / 2, 0, -z); this.env.add(g);
   }

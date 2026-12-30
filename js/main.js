@@ -249,6 +249,8 @@ function stage(p, { role = p.role, sub = '', bars = [], kind = 'lobby', near = 1
       const e = P.querySelector('.t'); e.innerHTML = (me ? `<p class="me">${E(me)}</p>` : '') + text.map(x => `<p class="${x[0] === '„' ? 'bub' : 'cap'}">${E(x)}</p>`).join(''); e.scrollTop = 0;
       const o = P.querySelector('.o'); o.innerHTML = acts ? acts.map((a, i) => `<button data-i="${i}" class="${a[0] === 'stop' ? 'q' : a[0] === 'ja' || a[0] === 'deal' ? 'yes' : ''}">${TAGNAME[a[0]] ? `<small>${TAGNAME[a[0]]}</small>` : ''}${E(a[1])}</button>`).join('') : '<button data-i="0">Weiter</button>';
       const x = P.querySelector('.bye'), B = [...o.querySelectorAll('button')]; x.innerHTML = ''; x.append(...B.filter(b => b.className === 'q'));
+      // Lange Texte dürfen das Gesicht nicht verdecken: dann rückt die Figur etwas zurück
+      if (cw < 800) { const H0 = fig.offsetHeight, frei = e.getBoundingClientRect().top - fig.offsetTop - (me ? 0 : 6), k = frei / (H0 * .6); fig.style.setProperty('--k', Math.max(.6, Math.min(1, k)).toFixed(3)); }
       return new Promise(r => B.forEach(b => b.onclick = () => { K.stumm(); K.tipp(); r(acts ? acts[+b.dataset.i] : null); })); },
     close() { K.ende(); hv.lift = lift; hv.frozen = false; inPlay(false); hv.home(); },
   };

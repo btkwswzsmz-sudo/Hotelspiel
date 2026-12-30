@@ -69,12 +69,13 @@ export function stimmeFuer(p, V = stimmen()) {
 }
 let lauf = 0;
 export function stumm() { lauf++; if (window.speechSynthesis?.speaking || window.speechSynthesis?.pending) speechSynthesis.cancel(); ducked = false; blende(); }
-// Wörtliche Rede spricht die Figur, alles andere eine ruhige Erzählstimme.
-export const teile = text => text.flatMap(x => x.split(/(„[^“]*“)/)).map(s => s.trim()).filter(s => /[A-Za-zÄÖÜäöüß]/.test(s)).map(s => ({ rede: s[0] === '„', t: s.replace(/[„“‚‘]/g, '').replace(/\u00ad/g, '').replace(/^[\s,.;:!?…-]+/, '').trim() }));
+// Gesprochen wird nur, was die Figur sagt. Erzähltext und Sätze des Spielers („…“, sagst du) bleiben stumm.
+const VOM_SPIELER = /^[\s,]*[a-zäöüß]+st du(?![a-zäöüß])/;
+export const teile = text => text.flatMap(x => x.split(/(„[^“]*“)/).filter((s, i, A) => !(s[0] === '„' && VOM_SPIELER.test(A[i + 1] || '')))).map(s => s.trim()).filter(s => /[A-Za-zÄÖÜäöüß]/.test(s)).map(s => ({ rede: s[0] === '„', t: s.replace(/[„“‚‘]/g, '').replace(/\u00ad/g, '').replace(/^[\s,.;:!?…-]+/, '').trim() }));
 export function sprich(p, text, mood, reden = () => {}) {
-  stumm(); if (!ton.stimme || !window.speechSynthesis) return; const V = stimmen(), me = lauf, T = teile(text), F = stimmeFuer(p, V), E = stimmeFuer({ name: 'Erzähler', sex: p.sex === 'm' ? 'f' : 'm', age: 38 }, V); if (!T.length) return;
+  stumm(); if (!ton.stimme || !window.speechSynthesis) return; const V = stimmen(), me = lauf, T = teile(text).filter(q => q.rede), F = stimmeFuer(p, V); if (!T.length) return;
   const M = { flirt: [-.05, -.1], warm: [-.03, -.08], froh: [.06, .05], staunen: [.1, .04], sauer: [-.04, .08], ernst: [-.05, -.03], traurig: [-.06, -.12], muede: [-.07, -.14] }[mood] || [0, 0];
-  const los = i => { if (me !== lauf) return; if (i >= T.length) { ducked = false; blende(); reden(false); return; } const q = T[i], u = new SpeechSynthesisUtterance(q.t), W = q.rede ? F : E; u.lang = 'de-DE'; if (W.voice) u.voice = W.voice; u.pitch = Math.max(.5, W.pitch + (q.rede ? M[0] : 0)); u.rate = W.rate + (q.rede ? M[1] : 0); u.volume = q.rede ? 1 : .8; u.onstart = () => me === lauf && reden(q.rede); u.onend = () => los(i + 1); u.onerror = () => { if (me === lauf) { ducked = false; blende(); reden(false); } }; aktiv = u; speechSynthesis.speak(u); };
+  const los = i => { if (me !== lauf) return; if (i >= T.length) { ducked = false; blende(); reden(false); return; } const q = T[i], u = new SpeechSynthesisUtterance(q.t), W = F; u.lang = 'de-DE'; if (W.voice) u.voice = W.voice; u.pitch = Math.max(.5, W.pitch + (q.rede ? M[0] : 0)); u.rate = W.rate + (q.rede ? M[1] : 0); u.volume = q.rede ? 1 : .8; u.onstart = () => me === lauf && reden(q.rede); u.onend = () => los(i + 1); u.onerror = () => { if (me === lauf) { ducked = false; blende(); reden(false); } }; aktiv = u; speechSynthesis.speak(u); };
   ducked = true; blende(); setTimeout(() => los(0), 60);
 }
 let aktiv; // hält die laufende Ansage fest, sonst verwirft Safari sie

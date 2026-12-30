@@ -1,4 +1,4 @@
-const V = 'hotel-397c729465b8';
+const V = 'hotel-b36f8ba1343e';
 const F = [
   './',
   'assets/cities/berlin.bin',

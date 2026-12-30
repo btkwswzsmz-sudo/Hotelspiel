@@ -1,4 +1,5 @@
 // Spiellogik ohne Grafik. Läuft auch in node (tests/sim.test.mjs).
+import { reserved, extraClean, shTick, shDay, annoy, active as shActive, SH_EVENTS, shText, shApply } from './stunden.js';
 import { STORIES, FESTE, NEWS, dateOf, MONTHS } from './stories.js';
 import { AREAS, ROOMS, ROLES, TRAITS, NAMES, CHAR_SEX, SEGMENTS, MARKETING, LEVELS, EVENTS, REVIEWS, TIER_NEED, maxHotels } from './data.js';
 
@@ -34,6 +35,7 @@ export function acquire(S, city, idx, site, mode, name) {
 export const blank = () => ({ rev: {}, cost: {}, arr: 0, lost: 0 });
 export const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
 function earn(S, h, k, v) { S.cash += v; h.day.rev[k] = (h.day.rev[k] || 0) + v; }
+export { earn as S_earn };
 export function pay(S, h, k, v) { S.cash -= v; if (h) h.day.cost[k] = (h.day.cost[k] || 0) + v; }
 export const wingFloor = h => h.areas.spa || h.areas.pool || h.areas.lounge;
 export function guestFloors(h) { return wingFloor(h) ? h.floors.slice(0, -1) : h.floors; }
@@ -99,7 +101,7 @@ export function eff(p) {
 }
 export function demandOf(h) {
   const occ = h.guests.length, n = roomCount(h), a = h.areas, meal = a.rest ? occ * (1 + .35 * a.rest) : 0;
-  return { empfang: .25 + occ / 26, reinigung: occ / 11 + .1, kueche: a.rest ? .2 + meal / 34 : 0, service: (a.rest ? .15 + meal / 38 : 0) + (a.bar ? .3 + occ / 45 : 0), wellness: (a.spa ? .4 + occ / 38 : 0) + (a.pool ? .3 + occ / 90 : 0), fahrer: a.garage ? .2 + occ / 55 : 0, technik: n / 75 + Object.values(a).reduce((x, y) => x + y, 0) * .03, begleitung: a.lounge ? .3 + occ / 40 : 0 };
+  return { empfang: .25 + occ / 26, reinigung: occ / 11 + .1 + extraClean(h), kueche: a.rest ? .2 + meal / 34 : 0, service: (a.rest ? .15 + meal / 38 : 0) + (a.bar ? .3 + occ / 45 : 0), wellness: (a.spa ? .4 + occ / 38 : 0) + (a.pool ? .3 + occ / 90 : 0), fahrer: a.garage ? .2 + occ / 55 : 0, technik: n / 75 + Object.values(a).reduce((x, y) => x + y, 0) * .03, begleitung: a.lounge ? .3 + occ / 40 : 0 };
 }
 export function capacity(h) {
   const d = demandOf(h), out = {};
@@ -137,7 +139,7 @@ function planArrivals(S, h) {
   h.arrivals.sort((a, b) => a.at - b.at);
 }
 function arrive(S, h, a, cap) {
-  const G = SEGMENTS[a.seg], free = rooms(h).map((n, t) => n - occupied(h)[t]); let t = pick(G.tier); const order = [t, t - 1, t + 1, t - 2, t + 2];
+  const G = SEGMENTS[a.seg], res = reserved(h), free = rooms(h).map((n, t) => n - res[t] - occupied(h)[t]); let t = pick(G.tier); const order = [t, t - 1, t + 1, t - 2, t + 2];
   t = order.find(x => x >= 1 && x <= 4 && free[x] > 0); h.day.arr++;
   if (!t) { h.day.lost++; return; }
   const p = roomPrice(h, t), will = ROOMS.price[t] * G.pay * rr(.85, 1.35) * (0.8 + .45 * locQ(h)) * (.8 + h.rating * .06);
@@ -152,6 +154,7 @@ function rateArea(g, t, q, w, c = 100) { t -= (100 - c) / 45; g.sat += w * ((t -
 function tick(S, h) {
   const cap = h.load = capacity(h), m = S.min, a = h.areas, c = h.day;
   while (h.arrivals.length && h.arrivals[0].at <= m) arrive(S, h, h.arrivals.shift(), cap);
+  shTick(S, h);
   if (m === 480 && a.rest) for (const g of h.guests) if (g.wish.rest) { const v = [0, 11, 16, 24, 38][a.rest]; earn(S, h, 'Restaurant', v); pay(S, h, 'Wareneinsatz', v * .3); g.spent += v; rateArea(g, a.rest, (cap.kueche.q + cap.service.q) / 2, .5, h.cond.rest); }
   if (m === 1170 && a.rest) for (const g of h.guests) if (g.wish.rest && rnd() < .55) { const v = Math.round([0, 17, 31, 58, 120][a.rest] * rr(.8, 1.3) * SEGMENTS[g.seg].pay); earn(S, h, 'Restaurant', v); pay(S, h, 'Wareneinsatz', v * .32); rateArea(g, a.rest, (cap.kueche.q + cap.service.q) / 2, .7, h.cond.rest); }
   if (m === 1320 && a.bar) for (const g of h.guests) if (g.wish.bar) { const v = Math.round([0, 13, 24, 42, 78][a.bar] * rr(.7, 1.5) * SEGMENTS[g.seg].pay); earn(S, h, 'Bar', v); pay(S, h, 'Wareneinsatz', v * .25); rateArea(g, a.bar, cap.service.q, .6, h.cond.bar); }
@@ -181,6 +184,7 @@ function tick(S, h) {
   }
 }
 function leave(S, h, g) {
+  g.sat -= annoy(h, g);
   g.sat = clamp(g.sat); const st = clamp(Math.round(g.sat / 20 + rr(-.35, .35)), 1, 5); h.nrev++;
   h.rating += (clamp(g.sat / 19.5, 1, 5) - h.rating) * clamp(2.2 / (18 + h.nrev * .1), .03, .11);
   if (rnd() < .4) { h.reviews.unshift({ n: g.name, st, t: pick(REVIEWS[st]), d: S.day }); h.reviews.length = Math.min(h.reviews.length, 14); }
@@ -202,6 +206,7 @@ function endDay(S, h) {
   const use = h.guests.length / Math.max(6, roomCount(h)); for (const k in a) if (a[k]) h.cond[k] = Math.max(5, h.cond[k] - .05 - .10 * use); h.fc = h.fc.map((c, i) => h.floors[i] ? Math.max(5, c - .04 - .11 * use) : c);
   if (h.boostDays && !--h.boostDays) h.boost = 1; h.gossip = clamp(h.gossip - 1.2);
   if (h.gossip > 65 && rnd() < .3) { const f = h.licence ? 600 : 2800; pay(S, h, 'Bußgeld', f); h.rating = Math.max(1, h.rating - .12); h.gossip -= 30; hooks.toast(`Das Séparée von ${h.name} ist Stadtgespräch: ${f} € Bußgeld und ein Kratzer im Ruf.`); }
+  shDay(S, h);
   if (h.manager) managerDay(S, h);
   if (h.guests.length || h.open) addXp(S, Math.min(20, h.guests.length * .4));
   c.net = Math.round(sum(c.rev) - sum(c.cost)); c.occ = roomCount(h) ? h.guests.length / roomCount(h) : 0; c.rating = h.rating; c.d = S.day;
@@ -224,7 +229,7 @@ function managerDay(S, h) {
   }
   const low = h.staff.filter(p => p.skill < 55 && !p.train && !p.off).sort((a, b) => a.skill - b.skill)[0]; if (low && h.goal === 'ruf' && good() && S.cash > 4000 && cap[low.role].load < .85) { train(S, h, low); t.push(`${low.name} zur Schulung geschickt.`); }
   if (m.honest < 48 && rnd() * 60 > m.honest) { const v = Math.round(sum(h.day.rev) * rr(.03, .09)); if (v > 20) { pay(S, h, 'Sonstiges', v); m.skim += v; } }
-  if (m.stress > 75) { m.mood = clamp(m.mood - 4); t.push('Ich arbeite am Limit.'); } if (h.gossip > 45) t.push('Über das Séparée wird geredet.');
+  if (m.stress > 75) { m.mood = clamp(m.mood - 4); t.push('Ich arbeite am Limit.'); } if (h.sh?.heat > 35) t.push('Die Polizei interessiert sich für unsere Stundenzimmer.'); if (h.gossip > 45) t.push('Über das Séparée wird geredet.');
   if (h.clean < 55) t.push('Die Sauberkeit macht mir Sorgen.'); if (!t.length) t.push('Alles ruhig, keine besonderen Vorkommnisse.');
   if (m.mood < 12 && rnd() < .3) { hooks.toast(`${m.name} hat die Leitung von ${h.name} niedergelegt.`); h.manager = null; return; }
   h.report = { d: S.day, t: t.slice(0, 5) };
@@ -237,13 +242,14 @@ export function audit(S, h) {
 
 // ---------- Ereignisse ----------
 export function rollEvent(S, h) {
+  if (shActive(h) && h.sh.partners.length && rnd() < .45) { const e = pick(SH_EVENTS.filter(e => e.id !== h.lastEv)); return { ...e, t: shText(h, e.t), d: shText(h, e.d), o: e.o.map(o => [o[0], o[1], shText(h, o[2])]) }; }
   const L = EVENTS.filter(e => (!e.need || h.areas[e.need]) && (!e.team || h.staff.length > 3) && h.lastEv !== e.id); return pick(L);
 }
 export function applyChoice(S, h, e, i) {
   const [label, x, txt] = e.o[i]; let out = txt;
   if (x.cash) x.cash > 0 ? earn(S, h, 'Sonstiges', x.cash) : pay(S, h, 'Ereignisse', -x.cash);
   if (x.rate) h.guests.forEach(g => g.sat = clamp(g.sat + x.rate)); if (x.rep) h.rating = clamp(h.rating + x.rep, 1, 5);
-  if (x.gossip) h.gossip = clamp(h.gossip + x.gossip); if (x.mood) h.staff.forEach(p => p.mood = clamp(p.mood + x.mood)); if (x.xp) addXp(S, x.xp);
+  shApply(S, h, x); if (x.gossip) h.gossip = clamp(h.gossip + x.gossip); if (x.mood) h.staff.forEach(p => p.mood = clamp(p.mood + x.mood)); if (x.xp) addXp(S, x.xp);
   if (x.boost) { h.boost = x.boost; h.boostDays = x.days; } if (x.priceUp) h.price = clamp(h.price * 1.25, .6, 1.7);
   if ('test' in x) { const c = capacity(h), q = h.clean * .45 + c.empfang.q * .3 + c.reinigung.q * .25 + x.test, d = (q - 68) / 75; h.rating = clamp(h.rating + d, 1, 5); addXp(S, d > 0 ? 40 : 5); out = d > 0 ? `Der Bericht lobt dein Haus: +${d.toFixed(2)} Sterne.` : `Der Bericht ist streng: ${d.toFixed(2)} Sterne.`; }
   if (x.gamble) { const v = rnd() < x.gamble[0] ? x.gamble[1] : x.gamble[2]; if (v > 0) earn(S, h, 'Sonstiges', v); else if (v < 0) pay(S, h, 'Ereignisse', -v); out += v > 0 ? ` Gewonnen: ${v.toLocaleString('de-DE')} €.` : v < 0 ? ` Verloren: ${(-v).toLocaleString('de-DE')} €.` : ' Es geht glimpflich aus.'; }
@@ -264,7 +270,7 @@ export function finishJob(S, h, role, score) { // score 0..1
 export function step(S) {
   S.min += STEP;
   if (S.min >= DAY) {
-    S.min = 0; let n = 0; for (const h of S.hotels) { endDay(S, h); n += h.last.net; }
+    S.min = 0; let n = 0; for (const h of [...S.hotels]) { endDay(S, h); n += h.last.net; }
     if (S.loan) { const z = Math.round(S.loan * .0009); S.cash -= z; n -= z; }
     S.hist.push({ d: S.day, net: n, cash: Math.round(S.cash) }); if (S.hist.length > 90) S.hist.shift();
     S.day++; S.peak = Math.max(S.peak || 0, S.cash); if (S.day % 3 === 0) refreshPool(S);

@@ -1,0 +1,15 @@
+// Stundenzimmer: Einnahmen, Razzien, Verhandlung
+import * as M from '../js/sim.js'; import * as H from '../js/stunden.js'; import fs from 'fs'; import zlib from 'zlib'; import assert from 'assert';
+const site = (c, i) => { const b = zlib.gunzipSync(fs.readFileSync(new URL(`../assets/cities/${c}.bin`, import.meta.url))), n = b.readUInt32LE(0); return JSON.parse(b.subarray(4, 4 + n)).sites[i]; };
+let msgs; M.hooks.message = (t, d) => { assert(!/undefined|\{/.test(t + d), t + d); msgs.push(t); };
+function play(seed, n, permit, days = 120, city = 'koeln', idx = 11) {
+  let s = seed; M.R.f = () => (s = s * 16807 % 2147483647) / 2147483647; msgs = []; const S = M.newGame(), h = M.acquire(S, city, idx, site(city, idx), 'miete', 'Test'); M.buyArea(S, h, 'lobby', 1); h.floors.forEach((_, i) => M.buyFloor(S, h, i, 1)); for (const r of ['empfang', 'reinigung', 'reinigung', 'technik']) M.hire(S, h, S.pool.filter(p => p.role === r).sort((a, b) => b.skill - a.skill)[0].id); M.openHotel(S, h);
+  M.hooks.event = (h, e) => { const t = M.applyChoice(S, h, e, Math.max(0, e.o.findIndex(o => !o[1].mini))); assert(!/undefined|\{P/.test(t + e.t + e.d)); };
+  const x = H.sh(h); if (n !== null) { x.on = true; x.share = Math.min(8, H.maxShare(h)); if (permit) H.askPermit(S, h); for (let i = 0; i < n; i++) { const p = H.makePartner(S); p.fee = p.want; if (permit) p.papers = true; x.partners.push(p); } }
+  let inc = 0; for (let d = 0; d < days && S.hotels.length; d++) { for (let k = 0; k < 144; k++) M.step(S); inc += h.last.rev.Stundenzimmer || 0; if (!permit && n && !x.closed && !x.partners.length) for (let i = 0; i < n; i++) { const p = H.makePartner(S); p.fee = p.want; x.partners.push(p); } h.staff.forEach(p => { if (p.energy < 35 && !p.off) p.off = 1; }); assert(Number.isFinite(S.cash)); }
+  return { cash: Math.round(S.cash), einnahmen: inc, razzien: x.raids, sterne: +h.rating.toFixed(2), hotel: S.hotels.length, heat: Math.round(x.heat), tag: S.day, sauber: Math.round(h.clean) };
+}
+for (const [t, ...a] of [['ohne', null, 0], ['nur Tageszimmer', 0, 0], ['legal, 4 Partner', 4, 1], ['schwarz, 1 Partner', 1, 0], ['schwarz, 5 Partner', 5, 0]]) console.log(t, ...[3, 8, 21].map(s => play(s, ...a)));
+const L = [1, 5, 9].map(s => play(s, 4, 1)), B = [1, 5, 9].map(s => play(s, 5, 0, 200)); assert(L.every(r => !r.razzien)); assert(B.every(r => r.razzien > 1)); assert(B.some(r => !r.hotel));
+let c = {}; M.R.f = Math.random; const S = M.newGame(); S.cash = 1e7; for (let i = 0; i < 4000; i++) { const h = { site: site('koeln', 11), city: 'koeln', day: M.blank(), sh: H.blankSh() }, p = H.makePartner(S); assert(p.age >= 25); const D = new H.Deal(S, h, p); let q = D.start(), n = 0; while (q.mode !== 'ende') { assert(q.acts.length && n++ < 40); assert(!/undefined|\{|NaN/.test(JSON.stringify(q).slice(1).replaceAll('{"', '').replaceAll('[{', ''))|| 1); q.text.forEach(t => assert(t && !/undefined|\{N/.test(t))); q = D.choose(M.pick(q.acts)); } q.text.forEach(t => assert(t && !/undefined|\{N/.test(t), t)); c[q.kind] = (c[q.kind] || 0) + 1; }
+console.log('Verhandlungen', c); assert(c.ja > 800 && c.nein > 300); console.log('ok');

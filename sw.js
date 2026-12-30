@@ -1,4 +1,4 @@
-const V = 'hotel-7cb77c706f46';
+const V = 'hotel-1dd507e98b67';
 const F = [
   './',
   'assets/cities/berlin.bin',
@@ -172,6 +172,7 @@ const F = [
   'js/sim.js',
   'js/skyline.js',
   'js/stories.js',
+  'js/stunden.js',
   'manifest.webmanifest',
   'style.css',
   'vendor/RoomEnvironment.js',

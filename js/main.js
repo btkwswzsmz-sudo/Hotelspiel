@@ -11,7 +11,7 @@ import { dateOf, MONTHS, SEASON } from './stories.js';
 import { JOBS, play } from './mini.js';
 import * as SH from './stunden.js';
 import * as J2 from './jobs.js';
-import { face, setBook, datei } from './face.js';
+import { face, setBook, datei, gewand } from './face.js';
 import * as K from './klang.js';
 import * as EIN from './einrichten.js';
 import * as LEB from './leben.js';
@@ -52,7 +52,7 @@ let lt = performance.now(), dn = 0;
 function frame(n) {
   requestAnimationFrame(frame); const dt = Math.min(.1, (n - lt) / 1000); lt = n; const run = S && !paused && !busy && speed;
   if (run) { acc += dt * speed * 20; while (acc >= M.STEP) { acc -= M.STEP; M.step(S); if (paused) { acc = 0; break; } } }
-  const min = S ? S.min + acc : 1150; hv.min = min; if (view === 'hotel') { if (hv.h) { hv.step(dt, min, run ? speed : 0); hv.render(); } } else { cv.step(dt, cv.drive ? Math.max(500, Math.min(1130, min)) : min); cv.render(); }
+  const min = S ? S.min + acc : 1150; hv.min = min; if (view === 'hotel') { if (hv.h) { hv.step(dt, hv.uhr ?? min, run ? speed : 0); hv.render(); } } else { cv.step(dt, cv.drive ? Math.max(500, Math.min(1130, min)) : min); cv.render(); }
   uiT += dt; if (uiT > .25) { uiT = 0; if (S) { top(); hint(); if (tab && !document.activeElement?.matches('input')) live(); } } labels();
   dn = dn * .97 + dt * .03; if (dn > .045 && ren.getPixelRatio() > 1 && n > 15000) { ren.setPixelRatio(Math.max(1, ren.getPixelRatio() - .25)); size(); dn = .02; }
 }
@@ -252,24 +252,24 @@ function romance() {
   queue(async () => { const i = await modal(`<div class="row">${pic(b, "abend", "flirt")}<h2>Eine Einladung</h2></div><p>${E(t)}</p>`, [['Hingehen'], ['Freundlich ablehnen']]); if (i === 0) await encounter(b, pl); else if (b.n) b.love = Math.max(0, b.love - 3); });
 }
 // Gespräch von Angesicht zu Angesicht: Figur groß im Bild, Mimik je Antwort, Sprechblasen für Gesagtes, Kasten für Erzähltes
-function stage(p, { role = p.role, sub = '', bars = [], kind = 'lobby', near = 1 }) {
-  const P = $('#play'); inPlay(true); P.className = 'enc' + (bars.length > 1 ? ' zwei' : ''); const ms = hv.mods.filter(m => m.kind === kind && m.t).sort((a, b) => b.t - a.t), m = ms[0] || hv.mods.find(m => m.t), lift = hv.lift; hv.lift = cw < 800 ? 1.3 : .3; if (m) { hv.look(m, .8); if (cw < ch * .8) hv.view.td = 15; } hv.frozen = true; hv.clearPeople(); const t = tierOf(H);
+function stage(p, { role = p.role, sub = '', bars = [], kind = 'lobby', near = 1, uhr = null }) {
+  const P = $('#play'); inPlay(true); P.className = 'enc' + (bars.length > 1 ? ' zwei' : ''); const ms = hv.mods.filter(m => m.kind === kind && m.t).sort((a, b) => b.t - a.t), m = ms[0] || hv.mods.find(m => m.t), lift = hv.lift; hv.lift = cw < 800 ? 1.3 : .3; if (m) { hv.look(m, .8); if (cw < ch * .8) hv.view.td = 15; } hv.frozen = true; hv.uhr = uhr; hv.fr = 0; hv.clearPeople(); const t = tierOf(H);
   P.innerHTML = `<div class="dots"></div><div class="fig"></div><div class="me2"></div><div class="ph"><h2>${E(p.name)}<br><span>${E(sub)}</span></h2><div class="mt">${bars.map((b, i) => `<div>${b}<div class="mbar"><i id="h${i}"></i></div></div>`).join('')}</div><div class="bye"></div></div><div class="say"><div class="t"></div><div class="o"></div></div>`;
   const fig = P.querySelector('.fig'); let cur = '', wie = 0, tok = 0;
   setBook(S, view === 'city' ? city : null); K.beginn(kind); const ts = document.createElement('div'); ts.className = 'ton'; P.append(ts);
   const knopf = () => { ts.innerHTML = [['musik', 'Musik', '<path d="M9 18V6l10-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/>'], ['stimme', 'Stimme', '<path d="M4 9.500v5h3.500L12 18V6L7.500 9.500z"/><path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>']].map(([k, t, i]) => `<button data-k="${k}" aria-pressed="${K.ton[k]}" aria-label="${t} ${K.ton[k] ? 'ausschalten' : 'einschalten'}"><svg viewBox="0 0 24 24">${i}</svg></button>`).join(''); ts.querySelectorAll('button').forEach(b => b.onclick = () => { K.schalte(b.dataset.k); knopf(); if (b.dataset.k === 'stimme' && K.ton.stimme) T.lies?.(); }); }; knopf();
   const zeig = async (mood, neu) => { const me = ++tok; wie = neu ? 0 : wie + 1; const im = new Image(); im.src = datei(p, role); try { await im.decode(); } catch {} if (me !== tok) return; const d = document.createElement('div'); d.className = 'bild' + (wie % 4 > 1 ? ' um' : ''); d.innerHTML = face(p, { role, tier: t, mood, n: wie }); fig.append(d); d.offsetWidth; d.classList.add('da'); const alt = [...fig.children].slice(0, -1); setTimeout(() => alt.forEach(x => x.remove()), 380); };
-  const T = {
+  const basis = role, T = {
     dress(r) { role = r; cur = ''; }, mood(k) { zeig(k, k !== cur); if (k !== cur) K.stimmung(k); cur = k; }, near(v) { fig.style.setProperty('--z', v); }, bar(i, v) { const e = $('#h' + i); if (e) e.style.width = v + '%'; },
     note(html) { P.querySelector('.mt').insertAdjacentHTML('beforeend', html); },
-    show(text, acts, mood = 'ruhig', me = '') { T.mood(mood); T.lies = () => K.sprich(p, text, mood, an => fig.classList.toggle('talk', an)); fig.classList.remove('talk'); fig.offsetWidth; T.lies();
+    show(text, acts, mood = 'ruhig', me = '') { const kl = gewand(text.join(' '), role, basis); if (kl !== role) T.dress(kl); T.mood(mood); T.lies = () => K.sprich(p, text, mood, an => fig.classList.toggle('talk', an)); fig.classList.remove('talk'); fig.offsetWidth; T.lies();
       const e = P.querySelector('.t'); e.innerHTML = (me ? `<p class="me">${E(me)}</p>` : '') + text.map(x => `<p class="${x[0] === '„' ? 'bub' : 'cap'}">${E(x)}</p>`).join(''); e.scrollTop = 0;
       const o = P.querySelector('.o'); o.innerHTML = acts ? acts.map((a, i) => `<button data-i="${i}" class="${a[0] === 'stop' ? 'q' : a[0] === 'ja' || a[0] === 'deal' ? 'yes' : ''}">${TAGNAME[a[0]] ? `<small>${TAGNAME[a[0]]}</small>` : ''}${E(a[1])}</button>`).join('') : '<button data-i="0">Weiter</button>';
       const x = P.querySelector('.bye'), B = [...o.querySelectorAll('button')]; x.innerHTML = ''; x.append(...B.filter(b => b.className === 'q'));
       // Lange Texte dürfen das Gesicht nicht verdecken: dann rückt die Figur etwas zurück
       if (cw < 800) { const H0 = fig.offsetHeight, frei = e.getBoundingClientRect().top - fig.offsetTop - (me ? 0 : 6), k = frei / (H0 * .6); fig.style.setProperty('--k', Math.max(.6, Math.min(1, k)).toFixed(3)); }
       return new Promise(r => B.forEach(b => b.onclick = () => { K.stumm(); K.tipp(); r(acts ? acts[+b.dataset.i] : null); })); },
-    close() { K.ende(); hv.lift = lift; hv.frozen = false; inPlay(false); hv.home(); },
+    close() { K.ende(); hv.lift = lift; hv.frozen = false; hv.uhr = null; hv.fr = 0; inPlay(false); hv.home(); },
   };
   T.near(near); return T;
 }

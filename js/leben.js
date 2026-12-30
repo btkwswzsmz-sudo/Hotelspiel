@@ -66,8 +66,8 @@ export async function date(b) {
   const { S } = X, N = b.name.split(' ')[0]; if (!S.hotels.length) return X.encounter(b, 'zimmer');
   const alt = b.rz ??= [], A = NA.mische(raeume(S)), neu = A.filter(r => !alt.includes(r.k)), L = []; for (const r of [...neu, ...A]) if (L.length < 5 && !L.some(x => x.k === r.k)) L.push(r); if (!L.length) L.push({ k: 'suite', h: X.H, n: RAEUME.suite.n, d: RAEUME.suite.d });
   const i = await X.modal(`<h2>Wohin mit ${X.E(N)}?</h2><p class="mut">Heute Abend gehört das Zimmer nur euch beiden.</p>`, L.map(r => [`${r.n}. ${r.d}${S.hotels.length > 1 ? ` (${r.h.name})` : ''}`])), r = L[i]; alt.push(r.k); while (alt.length > 4) alt.shift();
-  if (X.H !== r.h || X.view !== 'hotel') await X.go(r.h); const D = new Rendezvous(S, b, r.k), q = await rede(b, D, { role: 'abend', sub: r.n, bars: ['Knistern', 'Vertrauen'], kind: RAEUME[r.k].kind, stop: 'Den Abend beenden', wert: D => [D.w, D.v], nah: D => D.w / 420 });
-  b.last = S.day; b.kon = S.day; S.stats.dates = (S.stats.dates || 0) + 1; if (q.kind === 'hot') await X.encounter(b, 'zimmer', { art: 'date', tief: 1, hitze: D.w }); else { b.n ||= 1; M.addXp(S, 25); } X.save(); X.open('telefon');
+  if (X.H !== r.h || X.view !== 'hotel') await X.go(r.h); const D = new Rendezvous(S, b, r.k), q = await rede(b, D, { role: { pool: 'bad', spa: 'mantel' }[r.k] || 'abend', sub: r.n, bars: ['Knistern', 'Vertrauen'], kind: RAEUME[r.k].kind, uhr: 1410, stop: 'Den Abend beenden', wert: D => [D.w, D.v], nah: D => D.w / 420 });
+  b.last = S.day; b.kon = S.day; S.stats.dates = (S.stats.dates || 0) + 1; if (q.kind === 'hot') await X.encounter(b, 'zimmer', { art: D.nass ? 'nass' : 'date', tief: 1, hitze: D.w }); else { b.n ||= 1; M.addXp(S, 25); } X.save(); X.open('telefon');
 }
 
 // ---------- Szenen und Geschichten ----------
@@ -76,9 +76,9 @@ export async function szene(h) {
   if (z.w && z.w.kap) z.p = z.w.p; await spiele(z.p, z.T, { t: z.t, w: z.w, sub: z.T.sub, role: z.T.wer === 'team' ? z.p.role : 'gast', folge: z.w ? z.w.kap + 1 + '. Kapitel' : '' }); if (z.w) { if (S.bonds[z.p.id]) z.w.p = { ...z.p, id: z.p.id }; wegWeiter(S, z.w, z.weg); } X.save();
 }
 export async function spiele(p, T, { w = null, sub = '', role, folge = '', t = '' } = {}) {
-  const { S, H } = X, B = new Baum(S, H, p, T, w), q = await rede(p, B, { role, sub: [t || T.t, folge].filter(Boolean).join(', ') + (sub ? `. ${p.name.split(' ')[0]} ${sub}` : ''), bars: ['Sympathie'], kind: T.kind, wert: D => [D.sym], nah: D => Math.max(0, D.sym - 50) / 260 });
+  const { S, H } = X, B = new Baum(S, H, p, T, w), q = await rede(p, B, { role: T.kl || role, sub: [t || T.t, folge].filter(Boolean).join(', ') + (sub ? `. ${p.name.split(' ')[0]} ${sub}` : ''), bars: ['Sympathie'], kind: T.kind, uhr: T.uhr ?? null, wert: D => [D.sym], nah: D => Math.max(0, D.sym - 50) / 260 });
   const r = wirkung(S, H, q.e, B); if (B.love) { const b = S.bonds[p.id] ||= newBond(M.rnd, p); b.love = M.clamp(b.love + B.love); b.trust = M.clamp(b.trust + 15); b.n ||= 1; b.last = S.day; } if (r) X.toast(r.trim()); const c = q.e.cash; if (c) X.toast(`${c > 0 ? '+' : '−'}${X.eur(Math.abs(c))}`);
-  if (q.flirt && mag(p)) await flirt(p, q.flirt, { bund: p.role && p.wage ? 'team' : 'gast', hitze: 40 }); return q;
+  if (q.flirt && mag(p)) await flirt(p, q.flirt, { bund: p.role && p.wage ? 'team' : 'gast', hitze: 40, ...(T.kl ? { art: 'nass' } : {}) }); return q;
 }
 const mag = p => X.S.likes === 'alle' || X.S.likes === p.sex;
 export function geschichten() { const { S, E } = X, L = Object.entries(S.wege || {}); return L.length ? `<h3>Geschichten</h3>${L.map(([k, w]) => `<div class="per">${X.pic(w.p, 'gast', 'laecheln')}<span style="color:inherit"><b>${WEGE[k].t}</b><span>${E(w.p.name)}, ${w.ende ? 'abgeschlossen' : `Kapitel ${w.kap} von ${WEGE[k].kap.length} erlebt`}</span></span></div>`).join('')}` : ''; }

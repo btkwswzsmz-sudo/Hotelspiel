@@ -47,6 +47,8 @@ function lmMat(n, lm, k) {
   else if (n.startsWith('tx_')) { o.map = tex(`assets/tex/${n.slice(3)}.webp`, { rep: 1 }); o.roughness = ROUGH[n.slice(3)] ?? .9; }
   return patch(new THREE.MeshStandardMaterial(o));
 }
+export const roomMat = (r, n, f) => ['sky', 'glow', 'glass', 'glass2', 'water'].includes(n) ? sharedMat(n) : lmMat(n, r.lm, r.h.lm * f);
+export const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1.5, 1.5, 1.5) });
 let MAN; const rooms = {};
 export async function loadManifest() { MAN = await json('assets/rooms/rooms.json'); return MAN; }
 export const roomInfo = k => MAN[k];
@@ -61,7 +63,7 @@ export function loadRoom(k) {
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(h.W * 1000, 3300, -7000), Math.hypot(h.W, 4, 7) * 1000);
     const lm = await new Promise((ok, no) => TL.load(`assets/rooms/${k}.webp`, ok, undefined, no)); lm.flipY = false; lm.colorSpace = THREE.SRGBColorSpace; lm.channel = 1; 
     const mk = f => h.groups.map(([m]) => ['sky', 'glow', 'glass', 'glass2', 'water'].includes(m) ? sharedMat(m) : lmMat(m, lm, h.lm * f));
-    tickP(); return { k, h, g, on: mk(1.12 * (h.name === 'kitchen' ? .68 : h.name === 'pool' ? .8 : ['bar', 'lounge', 'spa'].includes(h.name) ? 1.35 : 1)), dark: null, mk };
+    const f = 1.12 * (h.name === 'kitchen' ? .68 : h.name === 'pool' ? .8 : ['bar', 'lounge', 'spa'].includes(h.name) ? 1.35 : 1); tickP(); return { k, h, g, lm, f, on: mk(f), dark: null, mk };
   })();
 }
 export function roomMesh(r, dark) { const m = new THREE.Mesh(r.g, dark ? (r.dark ??= r.mk(.13).map((x, i) => r.h.groups[i][0] === 'glow' ? darkGlow : x)) : r.on); m.scale.setScalar(1 / 2000); m.userData.room = r; return m; }

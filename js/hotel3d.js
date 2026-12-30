@@ -1,0 +1,133 @@
+// Hotel im Querschnitt: Räume, Umgebung, Menschen
+import * as THREE from 'three';
+import { RoomEnvironment } from '../vendor/RoomEnvironment.js';
+import { loadRoom, roomMesh, setDark, paintSky, waterT, roomInfo } from './assets.js';
+import { Person } from './people.js';
+import { loadCity, buildings, flat, roads, daylight, sun, flatMat } from './skyline.js';
+import { SEGMENTS, ROLES } from './data.js';
+import { guestFloors, wingFloor } from './sim.js';
+export const FH = 3.5, W = 33, D = 7;
+const AMB = { bar: [0, .85, .7, .62, .6], lounge: [0, .7, .65, .6, .55], spa: [0, .95, .8, .75, .7], garage: [0, .7, .75, .75, .75] };
+const LANE = { lobby: .7, bar: 3.0, rest: 2.95, kitchen: 5.0, room: 1.9, spa: 1.0, pool: .5, garage: .9, lounge: 2.6, rohbau: 1 };
+const ENTRY = { lobby: ['lift'], room: ['in'] };
+
+export class Hotel3D {
+  constructor(renderer) {
+    this.r = renderer; this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(26, 1, .5, 2600);
+    const pm = new THREE.PMREMGenerator(renderer); this.scene.environment = pm.fromScene(new RoomEnvironment(), .03).texture; this.scene.environmentIntensity = 1;
+    this.sky = new THREE.Mesh(new THREE.SphereGeometry(2000, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { a: { value: new THREE.Color() }, b: { value: new THREE.Color() }, c: { value: new THREE.Color() }, n: sun.night },
+      vertexShader: 'varying vec3 p; void main(){ p=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      fragmentShader: 'varying vec3 p; uniform vec3 a,b,c; uniform float n; float h(vec3 q){ return fract(sin(dot(q,vec3(12.98,78.2,37.7)))*43758.5); } void main(){ float y=p.y; vec3 k=mix(c,b,smoothstep(-.02,.13,y)); k=mix(k,a,smoothstep(.1,.55,y)); vec3 q=floor(p*220.); k+=step(.9975,h(q))*n*smoothstep(.08,.3,y)*.7; gl_FragColor=vec4(k,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' })); this.sky.renderOrder = -10; this.scene.add(this.sky);
+    this.root = new THREE.Group(); this.scene.add(this.root); this.env = new THREE.Group(); this.scene.add(this.env); this.mods = []; this.people = []; this.view = { x: W / 2, y: 7, d: 70, tx: W / 2, ty: 7, td: 70, yaw: 0 }; this.focus = null; this.time = 0; this.sig = '';
+    this.stone = new THREE.MeshStandardMaterial({ color: 0xbfb4a6, roughness: .85, envMapIntensity: .62 }); this.dark = new THREE.MeshStandardMaterial({ color: 0x3a2a26, roughness: .7 }); this.brass = new THREE.MeshStandardMaterial({ color: 0xc89b52, roughness: .3, metalness: 1 }); this.soil = new THREE.MeshStandardMaterial({ color: 0x2a1f1a, roughness: 1, envMapIntensity: .5 });
+  }
+  async setHotel(h) { this.h = h; this.clearPeople(); this.sig = ''; await this.refresh(true); this.surround(h); }
+  layout(h) {
+    const L = [], a = h.areas, nf = h.floors.length, wing = wingFloor(h);
+    const put = (k, area, t, x, y, w, kind) => L.push({ key: t ? k + t : 'rohbau1', area, kind: kind || k, t, x, y, w });
+    put('lobby', 'lobby', a.lobby, 0, 0, 12); put('rest', 'rest', a.rest, 12, 0, 12); put('bar', 'bar', a.bar, 24, 0, 9);
+    if (a.rest) put('kitchen', 'rest', a.rest, 3.5, -FH, 7); if (a.garage) put('garage', 'garage', a.garage, a.rest ? 10.8 : 9.5, -FH, 14); else put('garage', 'garage', 0, 10.8, -FH, 14);
+    for (let i = 0; i < nf - (wing ? 1 : 0); i++) for (let k = 0; k < 5; k++) L.push({ key: h.floors[i] ? 'room' + h.floors[i] : 'rohbau1', area: 'room', kind: 'room', t: h.floors[i], x: k * 6.6, y: FH * (i + 1), w: 6.6, floor: i, no: `${i + 1}0${k + 1}` });
+    if (wing) { const y = FH * nf; put('spa', 'spa', a.spa, 0, y, 9); put('pool', 'pool', a.pool, 9, y, 14); put('lounge', 'lounge', a.lounge, 23, y, 6.6); L.push({ key: 'rohbau1', area: 'terrasse', kind: 'terrasse', t: 0, x: 29.6, y, w: 3.4 }); }
+    return L;
+  }
+  async refresh(force) {
+    const h = this.h, L = this.layout(h), sig = JSON.stringify(L) + h.name + h.id; if (sig === this.sig && !force) return; this.sig = sig; const tok = this.tok = Symbol();
+    const R = Object.fromEntries(await Promise.all([...new Set(L.map(m => m.key))].map(async k => [k, await loadRoom(k)]))); if (tok !== this.tok) return;
+    this.root.clear(); this.mods = L;
+    for (const m of L) {
+      m.mesh = roomMesh(R[m.key]); m.mesh.position.set(m.x, m.y, 0); if (m.t === 0) { const s = m.w / 6.6; m.mesh.scale.x *= s; } m.spots = m.t ? R[m.key].h.spots.map((s, i) => ({ ...s, i })) : []; m.used = {}; this.root.add(m.mesh);
+      const wall = new THREE.Mesh(BX, this.stone); wall.scale.set(.26, FH, .16); wall.position.set(m.x, m.y + FH / 2 - .08, .06); this.root.add(wall);
+    }
+    const top = FH * (h.floors.length + 1), box = (x, y, z, w, hh, d, mat) => { const b = new THREE.Mesh(BX, mat); b.position.set(x, y, z); b.scale.set(w, hh, d); this.root.add(b); return b; };
+    for (let i = 0; i <= h.floors.length + 1; i++) { box(W / 2, FH * i - .07, .1, W + .7, .2, .26, this.stone); }
+    for (const x of [-.2, W + .2]) box(x, top / 2 - .07, -D / 2, .42, top, D + .3, this.stone); box(W / 2, top / 2, -D - .12, W + .8, top, .16, this.stone);
+    box(W / 2, top + .12, -D / 2, W + 1.4, .3, D + 1.1, this.stone); box(W / 2, top + .42, -D / 2, W + .9, .34, D + .6, this.dark);
+    // Untergeschoss im Erdreich
+    const bx0 = Math.min(...L.filter(m => m.y < 0).map(m => m.x)), bx1 = Math.max(...L.filter(m => m.y < 0).map(m => m.x + m.w)); 
+    box((bx0 - 200) / 2, -FH / 2 - 3, -D / 2 - 40, bx0 + 200, FH + 5.8, D + 80, this.soil); box((bx1 + 235) / 2, -FH / 2 - 3, -D / 2 - 40, 235 - bx1, FH + 5.8, D + 80, this.soil); box((bx0 + bx1) / 2, -FH - 3.2, -D / 2 - 40, bx1 - bx0 + .1, 6, D + 80, this.soil); box((bx0 + bx1) / 2, -FH / 2 - .1, -D - 20.2, bx1 - bx0, FH, 40, this.soil); box(bx1 + .1, -FH / 2, 0, .3, FH, .3, this.stone);
+    for (const [x, w] of [[-100.4, 200], [W + 100.4, 200]]) { box(x, -.03, -D / 2 - 1, w, .12, D + 2, this.stone); }
+    // Schriftzug
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 160; const g = c.getContext('2d'); g.font = '600 118px "Josefin Sans", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#ff9a3d'; g.shadowBlur = 22; g.fillStyle = '#ffe3b0'; g.fillText(h.name, 512, 88, 990); g.shadowBlur = 0; g.fillStyle = '#fff3da'; g.fillText(h.name, 512, 88, 990);
+    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Mesh(new THREE.PlaneGeometry(16, 2.5), new THREE.MeshBasicMaterial({ map: tx, transparent: true, color: new THREE.Color(1.3, 1.3, 1.3) })); s.position.set(W / 2, top + 1.95, -.4); this.root.add(s); for (const x of [-6, -2, 2, 6]) box(W / 2 + x, top + .9, -.7, .07, 1.2, .07, this.dark);
+    this.top = top; this.people.forEach(p => { p.mod = null; }); this.clearPeople();
+  }
+  async surround(h) {
+    const C = await loadCity(h.city); if (this.h !== h) return; this.env.clear(); const { x, z } = h.site, near = a => Math.hypot(a[0] / 10 - x, a[1] / 10 - z);
+    const L = C.B.filter(([a]) => { const n = near(a); if (n > 520) return false; for (let i = 0; i < a.length; i += 2) { const u = a[i] / 10 - x + W / 2, v = a[i + 1] / 10 - z; if (u > -14 && u < W + 14 && v > -26) return false; if (v > -9) return false; } return true; }).map(([a, H], i) => [a, H, i]);
+    const g = new THREE.Group(); g.add(buildings(L)); const gr = new THREE.Mesh(new THREE.PlaneGeometry(1400, 700).rotateX(-Math.PI / 2), flatMat(0x8f8a84)); gr.position.set(x, 0, z - 358 - D); g.add(gr); const f = a => near(a) < 600 && a.every((v, i) => i % 2 === 0 || v / 10 - z < -D - 1);
+    g.add(roads(C.Rd, .02, f)); const wa = C.Wa.filter(r => r[0].every((v, i) => i % 2 === 0 || v / 10 - z < -10)); if (wa.length) g.add(flat(wa, .12, 0x3f6f86)); const gg = C.Gr.filter(a => near(a) < 600 && a.every((v, i) => i % 2 === 0 || v / 10 - z < -10)); if (gg.length) g.add(flat(gg.map(a => [a]), .1, 0x6f8f55));
+    g.position.set(-x + W / 2, 0, -z); this.env.add(g);
+  }
+  clearPeople() { for (const p of this.people) { this.root.remove(p.P.root); p.P.dispose(); } this.people = []; for (const m of this.mods) m.used = {}; }
+
+  // ---- Menschen ----
+  spotsOf(m, kinds) { return m.spots.filter(s => kinds.includes(s.k) && !m.used[s.i]); }
+  place(p, m, s, clip) {
+    if (p.mod && p.spot) delete p.mod.used[p.spot.i]; const old = p.mod; p.mod = m; p.spot = s; p.want = clip; if (s) m.used[s.i] = p;
+    const tgt = [m.x + s.x, s.z]; const amb = AMB[m.kind]?.[m.t] ?? 1;
+    if (old === m) p.path = this.route(m, p.P.root.position, tgt);
+    else { const go = () => { p.P.setAmb(amb); const e = m.spots.find(q => (ENTRY[m.kind] || []).includes(q.k)), ex = e ? [m.x + e.x, e.z] : [m.x + (tgt[0] - m.x < m.w / 2 ? .35 : m.w - .35), -LANE[m.kind] - .4]; p.P.root.position.set(ex[0], m.y, ex[1]); p.P.root.visible = true; p.path = this.route(m, p.P.root.position, tgt); };
+      if (!old || !p.P.root.visible) go(); else { const e = old.spots.find(q => (ENTRY[old.kind] || []).includes(q.k)); p.path = this.route(old, p.P.root.position, e ? [old.x + e.x, e.z] : [old.x + (p.P.root.position.x - old.x < old.w / 2 ? .3 : old.w - .3), -LANE[old.kind]]); p.then = go; } }
+    p.sat = false;
+  }
+  route(m, from, to) { const l = -LANE[m.kind], P = []; if (Math.abs(from.x - to[0]) > 1.2) { if (Math.abs(from.z - l) > .4) P.push([from.x, l]); P.push([to[0], l]); } P.push(to); return P; }
+  add(id, ch, sex, role) { const P = new Person(ch, sex); P.root.visible = false; this.root.add(P.root); const p = { id, P, role, path: null, wait: 0 }; this.people.push(p); return p; }
+  drop(p) { if (p.mod && p.spot) delete p.mod.used[p.spot.i]; this.root.remove(p.P.root); p.P.dispose(); this.people = this.people.filter(q => q !== p); }
+  plan(min) { // wer soll gerade wo sein
+    const h = this.h, H = min / 60, M = k => this.mods.filter(m => m.kind === k && m.t), W0 = [];
+    const say = (id, ch, sex, role, k, spots, clip, hold = 14) => W0.push({ id, ch, sex, role, k, spots, clip, hold });
+    const n = {}; for (const s of h.staff) { if (s.off || s.train) continue; n[s.role] = (n[s.role] || 0) + 1; if (n[s.role] > 3) continue;
+      const on = H >= 6 && H < 24; if (!on && s.role !== 'empfang') continue; const i = n[s.role];
+      if (s.role === 'empfang') { if (i < 3) say(s.id, s.ch, s.sex, s.role, 'lobby', ['desk'], i % 2 ? 'worktable' : 'idle', 1e9); }
+      else if (s.role === 'kueche') { if (H < 23) say(s.id, s.ch, s.sex, s.role, 'kitchen', ['cook', 'pass'], 'worktable', 18); }
+      else if (s.role === 'service') { if (h.areas.bar && i === 1 && H > 11) say(s.id, s.ch, s.sex, s.role, 'bar', ['barkeep'], 'worktable', 16); else if (h.areas.rest) say(s.id, s.ch, s.sex, s.role, 'rest', ['serve', 'pass'], 'docs', 9); }
+      else if (s.role === 'wellness') h.areas.spa ? say(s.id, s.ch, s.sex, s.role, 'spa', ['massage', 'stand'], 'worktable', 25) : say(s.id, s.ch, s.sex, s.role, 'pool', ['stand'], 'idle', 25);
+      else if (s.role === 'fahrer') say(s.id, s.ch, s.sex, s.role, i % 2 ? 'garage' : 'lobby', ['car', 'stand'], 'idle', 30); else if (s.role === 'technik') say(s.id, s.ch, s.sex, s.role, H < 14 ? 'garage' : 'room', ['stand', 'dirt'], 'work', 20);
+      else if (s.role === 'reinigung') { if (H > 8 && H < 18) say(s.id, s.ch, s.sex, s.role, 'room', ['dirt', 'bedL', 'bedR'], 'work', 8); else if (H < 21) say(s.id, s.ch, s.sex, s.role, 'lobby', ['stand'], 'work', 12); }
+      else if (s.role === 'begleitung') { if (H > 17 || H < 2) say(s.id, s.ch, s.sex, s.role, H > 21 || H < 2 ? 'lounge' : 'bar', ['sit', 'bar', 'stand'], 'sit', 40); } }
+    if (h.manager && H > 7 && H < 20 && !h.manager.train) say(h.manager.id, h.manager.ch, h.manager.sex, 'manager', ['lobby', 'rest', 'bar'][Math.floor(H / 2) % 3], ['stand', 'queue', 'serve'], 'docs', 20);
+    let c = 0; for (const g of h.guests) { if (c >= 15) break; const q = (g.id * 37) % 100; let k = null, sp, cl = 'idle', hold = 30;
+      if (H >= 7 && H < 10.5 && q < 70 && h.areas.rest) { k = 'rest'; sp = ['dine']; cl = 'dine'; hold = 60; } else if (H >= 10.5 && H < 18) { if (g.wish.pool && h.areas.pool && q < 60) { k = 'pool'; sp = ['stand', 'lounge']; cl = 'idle'; } else if (g.wish.spa && h.areas.spa) { k = 'spa'; sp = ['sauna', 'lounge', 'stand']; cl = 'sit'; hold = 60; } else if (q < 26) { k = 'lobby'; sp = ['sit', 'stand', 'queue']; cl = 'talk'; } else if (q < 50) { k = 'room'; sp = ['stand', 'sit']; cl = 'phone'; } }
+      else if (H >= 18 && H < 21.5) { k = q < 55 && h.areas.rest ? 'rest' : h.areas.bar && q < 85 ? 'bar' : 'lobby'; sp = k === 'rest' ? ['dine'] : ['bar', 'sit', 'stand', 'queue']; cl = k === 'rest' ? 'dine' : 'talk'; hold = 60; } else if (H >= 21.5 || H < 1) { if (h.areas.bar && g.wish.bar) { k = 'bar'; sp = ['bar', 'stand', 'sit']; cl = ['drink', 'laugh', 'talk', 'dance'][q % 4]; hold = 25; } else if (H < 23.3 && H > 2) { k = 'room'; sp = ['stand', 'sit']; cl = 'idle'; } }
+      if (k) { c++; say('g' + g.id, g.ch, g.sex, 'gast', k, sp, cl, hold); } }
+    return W0;
+  }
+  sync(min) {
+    const want = this.plan(min), by = Object.fromEntries(want.map(w => [w.id, w]));
+    for (const p of [...this.people]) if (!by[p.id]) { if (p.leaving) continue; p.leaving = 1; if (p.mod && p.P.root.visible && !p.path) { const m = p.mod; p.P.play('walk'); p.path = this.route(m, p.P.root.position, [m.x + (p.P.root.position.x - m.x < m.w / 2 ? .3 : m.w - .3), -LANE[m.kind]]); p.then = () => this.drop(p); } else this.drop(p); }
+    for (const w of want) {
+      let p = this.people.find(q => q.id === w.id); if (p?.leaving) continue; if (!p) { if (this.people.length > 26) continue; p = this.add(w.id, w.ch, w.sex, w.role); }
+      p.hold -= .5; if (p.mod && p.mod.kind === w.k && (p.hold > 0 || p.path)) continue; if (p.path) continue;
+      const ms = this.mods.filter(m => m.kind === w.k && m.t); if (!ms.length) { continue; } const m = w.k === 'room' ? ms[Math.floor(Math.random() * ms.length)] : ms[0]; let s = null; for (const k of w.spots) { const S = this.spotsOf(m, [k]); if (S.length) { s = S[Math.floor(Math.random() * S.length)]; break; } }
+      p.hold = w.hold * (.7 + Math.random() * .6); if (s) this.place(p, m, s, w.clip); else if (p.mod && p.mod.kind !== w.k) this.drop(p);
+    }
+  }
+  step(dt, min, speed) {
+    this.time += dt; waterT.value = this.time; const d = daylight(min), f = this.fr = (this.fr || 0) + 1;
+    this.sky.material.uniforms.a.value.copy(d.top); this.sky.material.uniforms.b.value.copy(d.mid); this.sky.material.uniforms.c.value.copy(d.low);
+    if (f % 40 === 1) { paintSky('#' + d.top.getHexString(), '#' + d.mid.getHexString(), '#' + d.low.getHexString(), d.night > .5); this.stone.envMapIntensity = .62 - .36 * d.night; this.soil.envMapIntensity = .5 - .2 * d.night; this.lights(min); }
+    this.syncT = (this.syncT || 0) + dt; if (this.syncT > .5 && this.mods.length && !this.frozen) { this.syncT = 0; this.sync(min); }
+    const k = Math.min(2.4, 1 + speed * .25);
+    for (const p of this.people) {
+      if (!p.P.root.visible && !p.path) continue; const o = p.P.root.position;
+      if (p.path?.length) { const [x, z] = p.path[0], dx = x - o.x, dz = z - o.z, l = Math.hypot(dx, dz), v = 1.15 * k * dt; p.P.play('walk'); p.P.speedK = k; const a = Math.atan2(dx, dz), da = ((a - p.P.root.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI; p.P.root.rotation.y += da * Math.min(1, dt * 10); o.y = p.mod ? this.baseY(p) : o.y;
+        if (l <= v) { o.x = x; o.z = z; p.path.shift(); if (!p.path.length) { p.path = null; if (p.then) { const t = p.then; p.then = null; t(); } else this.arrive(p); } } else { o.x += dx / l * v; o.z += dz / l * v; } }
+      p.P.update(dt);
+    }
+    const v = this.view, e = 1 - Math.exp(-dt * 6); v.x += (v.tx - v.x) * e; v.y += (v.ty - v.y) * e; v.d += (v.td - v.d) * e; const wide = Math.min(1, v.d / 60), yaw = (v.x - W / 2) / W * .5 * wide; this.cam.position.set(v.x + Math.sin(yaw) * v.d * .55, v.y + v.d * .075 + .3, v.d); this.cam.lookAt(v.x, v.y, -2.2);
+  }
+  baseY(p) { return p.then ? p.P.root.position.y : p.mod.y; }
+  arrive(p) { const s = p.spot; p.P.speedK = 1; const fw = SITF[p.mod.kind + s.k] || 0; if (fw) { o2(p, s, fw); } p.P.root.rotation.y = s.r * Math.PI / 180; p.P.root.position.y = p.mod.y + (s.y || 0); const sit = { sit: 'sit', dine: 'dine', bar: 'sit', lounge: 'sit', sauna: 'sit' }[s.k]; p.P.play(sit || (p.want === 'sit' || p.want === 'dine' ? 'idle' : p.want) || 'idle'); p.P.shadow.visible = !s.y; }
+  lights(min) { const H = min / 60, h = this.h; if (!h) return; for (const m of this.mods) { if (!m.t) { setDark(m.mesh, H < 6.5 || H > 20); continue; } let d = false; if (m.kind === 'room') { const i = Number(m.no) % 7, occ = h.guests.length / 20; if (H < 6.2 || H > 23) d = !(H > 23 && i === 3); else if (H > 18.5) d = i / 7 > .25 + occ; } else if (m.kind === 'rest' || m.kind === 'kitchen' || m.kind === 'spa' || m.kind === 'pool') d = H < 5.8 || H > 23.4; else if (m.kind === 'bar') d = H > 2 && H < 9; else if (m.kind === 'lounge') d = H > 4 && H < 15; if (m === this.focus) d = false; setDark(m.mesh, d); } }
+  fit(w, hgt, pad = [0, 0]) { this.cam.aspect = w / hgt; this.cam.updateProjectionMatrix(); this.asp = w / hgt; this.pad = pad; }
+  home() { this.focus = null; const v = this.view, H = this.top || 14; const th = Math.tan(13 * Math.PI / 180) * 2; v.tx = W / 2; v.ty = H / 2 - 1.3; v.td = Math.max((W + 2.5) / (th * this.asp), (H + 9) / th); this.maxD = v.td * 1.25; if (this.asp < .8) { v.td *= .8; } this.lights(this.min || 720); }
+  look(m, k = 1) { this.focus = m; const v = this.view, th = Math.tan(13 * Math.PI / 180) * 2; v.tx = m.x + m.w / 2; v.ty = m.y + 1.55 - (this.lift || 0); v.td = Math.max(m.w * .95 / (th * this.asp), 3.7 / th) * k + 1; if (this.asp < .8) v.td = Math.min(v.td, 22); setDark(m.mesh, false); }
+  pan(dx, dy, hgt) { const v = this.view, s = v.d * Math.tan(13 * Math.PI / 180) * 2 / hgt; v.tx = v.x = Math.max(-2, Math.min(W + 2, v.tx - dx * s)); v.ty = v.y = Math.max(-2, Math.min((this.top || 14) + 2, v.ty + dy * s)); this.focus = null; }
+  zoom(f) { const v = this.view; v.td = Math.max(7, Math.min(this.maxD || 120, v.td * f)); }
+  hit(nx, ny) { const r = new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2(nx, ny), this.cam); for (const z of [0, -3, -6.9]) { const t = (z - r.ray.origin.z) / r.ray.direction.z, x = r.ray.origin.x + r.ray.direction.x * t, y = r.ray.origin.y + r.ray.direction.y * t, m = this.mods.find(m => x >= m.x && x < m.x + m.w && y >= m.y && y < m.y + FH); if (m) return m; } return null; }
+  project(x, y, z, w, h) { const p = new THREE.Vector3(x, y, z).project(this.cam); return [(p.x + 1) / 2 * w, (1 - p.y) / 2 * h, p.z < 1]; }
+  render() { this.r.render(this.scene, this.cam); }
+}
+const SITF = { lobbysit: .22, loungesit: .22, barsit: .15, roomsit: .1, spalounge: -.1 }, o2 = (p, s, f) => { const a = s.r * Math.PI / 180; p.P.root.position.x += Math.sin(a) * f; p.P.root.position.z += Math.cos(a) * f; };
+const BX = new THREE.BoxGeometry(1, 1, 1);

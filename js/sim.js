@@ -1,6 +1,8 @@
 // Spiellogik ohne Grafik. Läuft auch in node (tests/sim.test.mjs).
 import { reserved, extraClean, shTick, shDay, annoy, active as shActive, SH_EVENTS, shText, shApply } from './stunden.js';
 import { jobTick } from './jobs.js';
+import { spzTick, spzDay, festHeute, festErgebnis } from './spielzimmer.js';
+import { gunstDay, schutz } from './gunst.js';
 import { fresh } from './frisch.js';
 import { stil, passt } from './look.js';
 import { OFFERS, LATE, EVENTS2, REVIEWS2 } from './mehr.js';
@@ -170,7 +172,7 @@ function rateArea(g, t, q, w, c = 100, m = 0) { t -= (100 - c) / 45; g.sat += w 
 function tick(S, h) {
   const cap = h.load = capacity(h), m = S.min, a = h.areas, c = h.day;
   while (h.arrivals.length && h.arrivals[0].at <= m) arrive(S, h, h.arrivals.shift(), cap);
-  shTick(S, h);
+  shTick(S, h); spzTick(S, h);
   if (m === 480 && a.rest) for (const g of h.guests) if (g.wish.rest) { const v = [0, 11, 16, 24, 38][a.rest]; earn(S, h, 'Restaurant', v); pay(S, h, 'Wareneinsatz', v * .3); g.spent += v; rateArea(g, a.rest, (cap.kueche.q + cap.service.q) / 2, .5, h.cond.rest, mag(h, 'rest', a.rest, g.seg)); }
   if (m === 1170 && a.rest) for (const g of h.guests) if (g.wish.rest && rnd() < .55) { const v = Math.round([0, 17, 31, 58, 120][a.rest] * rr(.8, 1.3) * SEGMENTS[g.seg].pay); earn(S, h, 'Restaurant', v); pay(S, h, 'Wareneinsatz', v * .32); rateArea(g, a.rest, (cap.kueche.q + cap.service.q) / 2, .7, h.cond.rest, mag(h, 'rest', a.rest, g.seg)); }
   if (m === 1320 && a.bar) for (const g of h.guests) if (g.wish.bar) { const v = Math.round([0, 13, 24, 42, 78][a.bar] * rr(.7, 1.5) * SEGMENTS[g.seg].pay); earn(S, h, 'Bar', v); pay(S, h, 'Wareneinsatz', v * .25); rateArea(g, a.bar, cap.service.q, .6, h.cond.bar, mag(h, 'bar', a.bar, g.seg)); }
@@ -221,8 +223,9 @@ function endDay(S, h) {
   for (const p of h.staff.filter(p => p.mood < 14 && rnd() < .35)) { h.staff = h.staff.filter(q => q !== p); hooks.toast(`${p.name} hat in ${h.name} gekündigt.`); }
   const use = h.guests.length / Math.max(6, roomCount(h)); for (const k in a) if (a[k]) h.cond[k] = Math.max(5, h.cond[k] - .05 - .10 * use); h.fc = h.fc.map((c, i) => h.floors[i] ? Math.max(5, c - .04 - .11 * use) : c);
   if (h.boostDays && !--h.boostDays) h.boost = 1; h.gossip = clamp(h.gossip - 1.2);
+  if (h.gossip > 65 && schutz(S, h, 'presse')) { h.gossip -= 22; hooks.toast(`Über ${h.name} hätte etwas in der Zeitung gestanden. ${h.gunst.presse.name} hat es im Papierkorb vergessen.`); }
   if (h.gossip > 65 && rnd() < .3) { const f = h.licence ? 600 : 2800; pay(S, h, 'Bußgeld', f); h.rating = Math.max(1, h.rating - .12); h.gossip -= 30; hooks.toast(`Das Séparée von ${h.name} ist Stadtgespräch: ${f} € Bußgeld und ein Kratzer im Ruf.`); }
-  shDay(S, h);
+  shDay(S, h); spzDay(S, h); gunstDay(S, h);
   if (h.manager) managerDay(S, h);
   if (h.guests.length || h.open) addXp(S, Math.min(20, h.guests.length * .4));
   c.net = Math.round(sum(c.rev) - sum(c.cost)); c.occ = roomCount(h) ? h.guests.length / roomCount(h) : 0; c.rating = h.rating; c.d = S.day;
@@ -300,6 +303,8 @@ export function step(S) {
     h.isWe = weekday(S) >= 4 && weekday(S) <= 5; if (h.open || h.guests.length) tick(S, h);
     if (h.open && S.min === 840) { const q = S.queue.find(q => q.h === h.id && q.day <= S.day); if (q) { S.queue = S.queue.filter(x => x !== q); const e = { id: q.id, ...STORIES[q.id], story: 1 }; if (!e.team || h.staff.length > 2) hooks.event(h, e); }
       else if (S.day % 6 === 0 && rnd() < .5) { const k = Object.keys(STORIES).find(k => STORIES[k].first && !S.told[k] && S.day >= STORIES[k].first * (S.order?.[k] ?? ((S.order ??= {})[k] = rr(.6, 2.2)))); if (k && (!STORIES[k].team || h.staff.length > 4)) { S.told[k] = S.day; hooks.event(h, { id: k, ...STORIES[k], story: 1 }); } } }
+    if (S.min === 1200 && festHeute(S, h)) hooks.fest ? hooks.fest(h) : festErgebnis(S, h, 0);
+    if (h.open && S.min === 900 && S.day > 3 && S.day % 3 === 2 && h === S.hotels[S.day % S.hotels.length] && rnd() < .75) hooks.szene?.(h);
     if (h.open && S.min === 600 && --h.ev <= 0) {
       h.ev = ri(3, 5); const e = rollEvent(S, h); h.lastEv = e.id;
       if (h.manager && !h.manager.train) { const ok = e.offer ? (h.manager.honest < 45 ? 0 : 1) : e.o.findIndex(o => !o[1].mini && !(o[1].mood < -5) && !(o[1].rate < -4)), i = rnd() * 100 < h.manager.skill ? Math.max(0, ok) : e.o.length - 1, r = applyChoice(S, h, e, i); h.evNote = `${e.t}: ${e.o[i][0]}. ${e.offer ? '' : r}`; }

@@ -1,5 +1,6 @@
 // Bahnhofshotel: Stundenzimmer, selbstständige Escorts als Vertragspartner, Behörden.
 // Alle Partner sind erwachsen (25+), arbeiten auf eigene Rechnung und können jederzeit absagen oder gehen.
+import { schutz } from './gunst.js';
 import { clamp, pick, rr, ri, rnd, pay, sum, addXp, rooms, occupied, roomPrice, hooks, S_earn as earn } from './sim.js';
 import { CHAR_SEX, NAMES } from './data.js';
 import { fresh } from './frisch.js';
@@ -154,12 +155,13 @@ export function shDay(S, h) {
   const u = s.uses; s.total += u; s.last = { uses: u, rev: h.day.rev.Stundenzimmer || 0 }; if (u) pay(S, h, 'Wäsche', u * 6);
   let bad = 0; for (const p of s.partners) { p.days++; if (typeof p.papers === 'number' && S.day >= p.papers) { p.papers = true; hooks.toast(`${p.name} ist jetzt angemeldet.`); } if (!papers(p)) bad++; }
   const black = s.partners.length && !legal(h), crowd = Math.max(0, u - 14);
-  s.heat = clamp(s.heat - 2.6 + (black ? 1.8 + s.partners.length * 1.1 : 0) + bad * (legal(h) ? 1.3 : .7) + crowd * (black ? .28 : .1) + (black && restricted(h) ? 1.5 : 0));
+  const alt = s.heat, ruhe = schutz(S, h, 'polizei'); s.heat = clamp(s.heat - 2.6 + (black ? 1.8 + s.partners.length * 1.1 : 0) + bad * (legal(h) ? 1.3 : .7) + crowd * (black ? .28 : .1) + (black && restricted(h) ? 1.5 : 0));
+  if (ruhe && s.heat > alt) s.heat = alt + (s.heat - alt) * .4;
   h.rating = Math.max(1, h.rating - (s.entry ? .0012 : .003) * Math.min(u, 20)); if (h.manager) h.manager.stress = clamp(h.manager.stress + (black ? 2 : .5));
   for (const p of s.partners.filter(p => p.trust < 15)) { s.partners = s.partners.filter(q => q !== p); hooks.toast(`${p.name} zieht weiter: „Sauber und sicher war abgemacht.“`); }
   if (!black && !bad) { s.seen = 0; return; }
   if (s.heat > 32 && !s.seen) { s.seen = 1; hooks.message('Streife vor der Tür', `Zwei Beamte trinken Kaffee gegenüber von ${h.name} und schreiben Kennzeichen auf. ${legal(h) ? 'Lass dir Anmeldungen zeigen.' : restricted(h) ? 'Hier im Sperrbezirk gibt es keine Erlaubnis. Weniger Partner, weniger Aufsehen.' : 'Beantrage die Erlaubnis oder nimm Tempo raus.'}`); }
-  if (s.heat > 50 && rnd() < (s.heat - 45) / 220) raid(S, h);
+  if (s.heat > 50 && rnd() < (s.heat - 45) / 220) { if (ruhe && rnd() < .7) { s.heat = 30; const N = h.gunst.polizei.name; hooks.message('Ein Anruf um Mitternacht', `${N} nennt keinen Namen und legt nach vier Worten wieder auf: „Morgen früh. Aufräumen. Tschüss.“ Als am Morgen geklingelt wird, findet niemand etwas, nur sehr frische Bettwäsche.`); } else raid(S, h); }
 }
 export function raid(S, h) {
   const s = h.sh, L = legal(h); s.raids++; s.heat = 28; s.seen = 0; const bad = s.partners.filter(p => !papers(p));

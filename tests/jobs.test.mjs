@@ -1,0 +1,9 @@
+// Anzeigen, Bewerbungen, Vorstellungsgespräche und Porträts
+import * as M from '../js/sim.js'; import * as J from '../js/jobs.js'; import { face, MOODS } from '../js/face.js'; import { ROLES } from '../js/data.js'; import assert from 'assert';
+const bad = /undefined|NaN|\{[A-Za-z]/; let got = 0; M.hooks.application = () => got++;
+const S = M.newGame(), h = { id: 1, day: M.blank(), staff: [], open: false, name: 'Test' }; S.hotels = [h]; S.cash = 1e8;
+for (const r of Object.keys(ROLES)) for (const a of [0, 1, 2]) for (const t of Object.keys(J.TONES)) assert(J.post(S, h, r, a, t));
+const n = S.posts.reduce((a, x) => a + x.at.length, 0); for (let i = 0; i < 3 * 144; i++) { S.min += 10; if (S.min >= 1440) { S.min = 0; S.day++; } J.jobTick(S); } assert.equal(got, n); assert.equal(S.posts.length, 0); assert(S.apps.length > n * .9);
+for (const p of S.apps) { assert(p.age >= 25 && p.letter && !bad.test(p.letter)); for (const m of Object.keys(MOODS)) assert(!bad.test(face(p, { mood: m, tier: 1 + p.id % 4 }).replace(/style="[^"]*"/g, '')), m); }
+const c = {}; for (let i = 0; i < 6000; i++) { const p = J.applicant(S, { h: 1, role: M.pick(Object.keys(ROLES)), ad: i % 3, tone: M.pick(Object.keys(J.TONES)) }); S.apps.push(p); const w = p.wage, I = new J.Interview(S, h, p); let q = I.start(), k = 0; for (;;) { q.text.forEach(t => assert(t && !bad.test(t), t)); assert(MOODS[q.mood], q.mood); if (q.mode === 'ende') break; assert(k++ < 20 && q.acts.length > 1); q.acts.forEach(a => assert(a[1] && !bad.test(a[1]), a[1])); q = I.choose(M.pick(q.acts)); } c[q.kind] = (c[q.kind] || 0) + 1; if (q.kind === 'ja') { assert(p.wage > w * .85 && p.wage < w * 1.1); assert(!S.apps.includes(p)); } S.apps = []; }
+console.log('Bewerbungen', n, 'Gespräche', c); assert(c.ja > 500 && c.nein > 500); console.log('ok');

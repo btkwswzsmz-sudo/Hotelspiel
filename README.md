@@ -7,3 +7,6 @@ Hotelsimulator für iPhone und iPad mit echten Karten von Hamburg, Berlin, Münc
 - `js/sim.js` Wirtschaft, `js/stories.js` Langzeitgeschichten, `js/flirt.js` Dialoge, `js/mini.js` Minispiele, `js/hotel3d.js` und `js/city3d.js` Grafik, `js/main.js` Oberfläche
 - `tools/` enthält die Skripte, mit denen Räume, Figuren und Karten erzeugt wurden (Arbeitsstand).
 - Quellen und Lizenzen: `LIZENZEN.md`
+
+- `js/face.js`: gezeichnete Comic-Porträts (Frisur, Mimik, Kleidung je Rolle und Hotelstufe)
+- `js/jobs.js`: Stellenanzeigen, Bewerbungen, Vorstellungsgespräche (Test: `tests/jobs.test.mjs`)

@@ -1,5 +1,6 @@
 // Spiellogik ohne Grafik. Läuft auch in node (tests/sim.test.mjs).
 import { reserved, extraClean, shTick, shDay, annoy, active as shActive, SH_EVENTS, shText, shApply } from './stunden.js';
+import { jobTick } from './jobs.js';
 import { STORIES, FESTE, NEWS, dateOf, MONTHS } from './stories.js';
 import { AREAS, ROOMS, ROLES, TRAITS, NAMES, CHAR_SEX, SEGMENTS, MARKETING, LEVELS, EVENTS, REVIEWS, TIER_NEED, maxHotels } from './data.js';
 
@@ -11,7 +12,7 @@ export const DAY = 1440, STEP = 10;
 export const hooks = { event() {}, toast() {}, level() {}, day() {}, broke() {}, message() {} };
 
 export function newGame({ player = 'Du', likes = 'alle', cash = 280000, legacy = 0 } = {}) {
-  const S = { v: 2, day: 1, min: 7 * 60, cash, xp: legacy, level: 1, eco: 1, ecoT: 1, queue: [], told: {}, msgs: [], red: 0, peak: cash, player, likes, hotels: [], pool: [], loan: 0, nid: 1, hist: [], log: [], bonds: {}, seen: {}, stats: { guests: 0, minis: 0, nights: 0 } };
+  const S = { v: 2, day: 1, min: 7 * 60, cash, xp: legacy, level: 1, eco: 1, ecoT: 1, queue: [], told: {}, msgs: [], red: 0, peak: cash, player, likes, hotels: [], pool: [], posts: [], apps: [], loan: 0, nid: 1, hist: [], log: [], bonds: {}, seen: {}, stats: { guests: 0, minis: 0, nights: 0 } };
   while (S.level < 4 && S.xp >= LEVELS[S.level + 1]) S.level++; refreshPool(S); return S;
 }
 const id = S => S.nid++;
@@ -79,7 +80,7 @@ export function sellHotel(S, h) { const v = h.own === 'kauf' ? Math.round(h.valu
 export function makePerson(S, role, q) {
   q = q ?? rr(20, 78); const ch = role === 'manager' ? pick(['Business_Female_03', 'Business_Male_02', 'Business_Female_04', 'Business_Male_03', 'Male_Adult_03', 'Female_Adult_14']) : pick(ROLES[role].chars);
   const sex = CHAR_SEX[ch], skill = Math.round(clamp(q + rr(-12, 12), 8, 98)), stamina = Math.round(rr(30, 95)), tr = Object.keys(TRAITS);
-  const p = { id: id(S), name: pick(NAMES[sex]) + ' ' + pick(NAMES.l), sex, age: ri(23, 58), ch, role, skill, stamina, charm: Math.round(rr(20, 95)), disc: Math.round(rr(25, 95)), energy: 100, mood: Math.round(rr(65, 90)), trait: pick(tr), days: 0, off: 0, train: 0 };
+  const p = { id: id(S), name: pick(NAMES[sex]) + ' ' + pick(NAMES.l), sex, age: ri(25, 58), ch, role, skill, stamina, charm: Math.round(rr(20, 95)), disc: Math.round(rr(25, 95)), energy: 100, mood: Math.round(rr(65, 90)), trait: pick(tr), days: 0, off: 0, train: 0 };
   p.fair = wageOf(p); p.wage = Math.round(p.fair * rr(.94, 1.1));
   if (role === 'manager') Object.assign(p, { lead: Math.round(clamp(q + rr(-20, 20), 10, 98)), honest: Math.round(rr(15, 99)), stress: 0, skim: 0, talks: 0, known: false });
   if (role === 'begleitung') { p.age = ri(25, 48); p.charm = Math.round(rr(60, 98)); }
@@ -91,7 +92,7 @@ export function refreshPool(S) {
   for (let i = 0; i < 4; i++) S.pool.push(makePerson(S, 'manager', rr(35, 90)));
 }
 // Nimmt eine Person oder ihre Nummer. Wer noch auf dem Bildschirm steht, bleibt einstellbar, auch wenn die Bewerberliste inzwischen gewechselt hat.
-export function hire(S, h, who) { const i = S.pool.findIndex(p => p === who || p.id === who), p = i < 0 ? who : S.pool.splice(i, 1)[0]; if (!p?.role || h.staff.includes(p) || h.manager === p) return null; pay(S, h, 'Personal', p.wage); if (p.role === 'manager') h.manager = p; else h.staff.push(p); S.pool.push(makePerson(S, p.role)); return p; }
+export function hire(S, h, who) { const i = S.pool.findIndex(p => p === who || p.id === who), p = i < 0 ? who : S.pool.splice(i, 1)[0]; if (!p?.role || h.staff.includes(p) || h.manager === p) return null; pay(S, h, 'Personal', p.wage); if (p.role === 'manager') h.manager = p; else h.staff.push(p); if (i >= 0) S.pool.push(makePerson(S, p.role)); return p; }
 export function fire(S, h, p) { pay(S, h, 'Abfindung', p.wage * 5); if (h.manager === p) h.manager = null; else h.staff = h.staff.filter(x => x !== p); h.staff.forEach(q => q.mood = clamp(q.mood - 3)); }
 export const trainCost = p => Math.round((p.role === 'manager' ? 1100 : 380) + p.skill * 9);
 export function train(S, h, p) { const c = trainCost(p); if (S.cash < c || p.train) return false; pay(S, h, 'Schulung', c); p.train = 2; return true; }
@@ -145,7 +146,7 @@ function arrive(S, h, a, cap) {
   if (!t) { h.day.lost++; return; }
   const p = roomPrice(h, t), will = ROOMS.price[t] * G.pay * rr(.85, 1.35) * (0.8 + .45 * locQ(h)) * (.8 + h.rating * .06);
   if (p > will) { h.day.lost++; return; }
-  const ch = pick(G.chars), g = { id: id(S), seg: a.seg, ch, sex: CHAR_SEX[ch], name: pick(NAMES[CHAR_SEX[ch]]) + ' ' + pick(NAMES.l), tier: t, n: ri(...G.nights), sat: 62 + clamp((will / p - 1) * 25, 0, 16) + (cap.empfang.q - 60) * .22, spent: 0, wish: {} };
+  const ch = pick(G.chars), g = { id: id(S), seg: a.seg, ch, sex: CHAR_SEX[ch], name: pick(NAMES[CHAR_SEX[ch]]) + ' ' + pick(NAMES.l), age: ri(27, 56), tier: t, n: ri(...G.nights), sat: 62 + clamp((will / p - 1) * 25, 0, 16) + (cap.empfang.q - 60) * .22, spent: 0, wish: {} };
   for (const k in G.w) g.wish[k] = rnd() < G.w[k]; g.sep = h.areas.lounge > 0 && rnd() < G.sep * 1.6; g.flirt = rnd() < .3;
   if (cap.empfang.load > 1.3) g.sat -= 8;
   h.guests.push(g); S.stats.guests++;
@@ -269,7 +270,7 @@ export function finishJob(S, h, role, score) { // score 0..1
 }
 
 export function step(S) {
-  S.min += STEP;
+  S.min += STEP; if (S.min % 30 < STEP) jobTick(S);
   if (S.min >= DAY) {
     S.min = 0; let n = 0; for (const h of [...S.hotels]) { endDay(S, h); n += h.last.net; }
     if (S.loan) { const z = Math.round(S.loan * .0009); S.cash -= z; n -= z; }
@@ -293,5 +294,5 @@ export function step(S) {
 }
 export function openHotel(S, h) { h.open = true; planArrivals(S, h); h.arrivals = h.arrivals.filter(a => a.at > S.min); if (S.min > 1200) return; for (let i = 0; i < 3; i++) h.arrivals.unshift({ seg: 'tour', at: S.min + 10 * i + 10 }); h.arrivals.sort((a, b) => a.at - b.at); }
 export const maxLoan = S => 60000 * S.level + S.hotels.reduce((s, h) => s + (h.own === 'kauf' ? h.value * .6 : 0), 0);
-export function migrate(S) { S.queue ??= []; S.told ??= {}; S.msgs ??= []; S.eco ??= 1; S.ecoT ??= 1; S.red ??= 0; S.bonds ??= {}; for (const h of S.hotels) { h.cond ??= Object.fromEntries(Object.keys(h.areas).map(k => [k, 100])); h.fc ??= h.floors.map(() => 100); } return S; }
+export function migrate(S) { S.queue ??= []; S.told ??= {}; S.msgs ??= []; S.eco ??= 1; S.ecoT ??= 1; S.red ??= 0; S.bonds ??= {}; S.posts ??= []; S.apps ??= []; for (const h of S.hotels) { h.cond ??= Object.fromEntries(Object.keys(h.areas).map(k => [k, 100])); h.fc ??= h.floors.map(() => 100); } return S; }
 export { clamp, pick, rr, ri, rnd, locQ };

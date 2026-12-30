@@ -3,7 +3,7 @@ import * as M from './sim.js';
 import * as B from './haus.js';
 import * as V from './salon.js';
 import * as SH from './stunden.js';
-import { rede } from './leben.js';
+import { rede, flirt } from './leben.js';
 import { g, newBond } from './flirt.js';
 import { fresh } from './frisch.js';
 import { NAMES, CHAR_SEX, AREAS, ROOMS, maxHotels } from './data.js';
@@ -27,10 +27,10 @@ export function verkauf() {
     `<p class="mut">Neue Interessenten melden sich nach etwa neun Tagen.</p><h3>Ohne Verhandlung</h3><p class="mut">Schnell und schmerzlos: ${H.own === 'kauf' ? `Die Bank nimmt nur das Gebäude, für ${eur(sofort)}` : `Mietvertrag kündigen, ${eur(sofort)} Kaution zurück`}. Einrichtung und guter Name sind dann verschenkt.</p>${breit('alt bad', 'Sofort abgeben', () => X.ask(`${H.name} sofort abgeben?`, `Du bekommst ${eur(sofort)}. Mit einem Käufer wäre meist mehr möglich.`, [['Ja, abgeben', () => { M.sellHotel(S, H); X.weg(); }], ['Lieber nicht', () => {}]]))}`];
 }
 async function handeln(p) {
-  const { S, H } = X, D = new B.Verkauf(S, H, p), q = await rede(p, D, { role: 'gast', sub: `${B.kTyp(p).n[p.sex]}, ${B.kTyp(p).d}`, bars: ['Draht'], kind: 'lobby', stop: 'Nicht verkaufen', wert: D => [D.t], nah: D => (D.d.flirt || 0) * .06 });
+  const { S, H } = X, D = new B.Verkauf(S, H, p), q = await rede(p, D, { role: 'gast', sub: `${B.kTyp(p).n[p.sex]}, ${B.kTyp(p).d}`, bars: ['Draht'], kind: 'lobby', stop: 'Nicht verkaufen', wert: D => [D.t], nah: D => (D.d.flirt || 0) * .06, funk: 'kauf', wirk: v => D.t = M.clamp(D.t + v * .7) });
   if (q.kind === 'raus' || q.kind === 'weg') p.weg = 1; if (q.kind === 'raus' || q.kind === 'weg') S.kauf.k = S.kauf.k.filter(x => x !== p);
-  if (q.kind === 'ja') { B.verkaufe(S, H, D); const n = H.name; if (q.flirt && mag(p)) await X.encounter(S.bonds[p.id] || newBond(M.rnd, p), H.areas.bar ? 'bar' : 'zimmer'); await X.modal(`<h2>${X.E(n)} ist verkauft</h2><p>${X.eur(D.geb)} sind auf deinem Konto. ${D.schwarz ? 'Die Polizei bedankt sich für den Hinweis mit der Tasche. ' : ''}${D.auf.team ? 'Dein Team behält die Arbeit. Beim Abschied singen sie, und niemand trifft einen Ton.' : 'Dein Team winkt vom Eingang. Manche etwas zu kurz.'} ${X.E(p.name)} führt es jetzt weiter. Du wirst davon hören.</p>`, [['Weiter']]); return X.weg(); }
-  if (q.kind === 'abend' && mag(p)) { const r = await X.encounter(S.bonds[p.id] || newBond(M.rnd, p), H.areas.lounge ? 'salon' : 'zimmer'); if (r) X.toast('Verkauft ist noch nichts. Geschlafen hat auch niemand.'); }
+  if (q.kind === 'ja') { B.verkaufe(S, H, D); const n = H.name; if (q.flirt && mag(p)) await flirt(p, H.areas.bar ? 'bar' : 'zimmer', { art: 'verkauf', bund: 'kauf', hitze: 55 }); await X.modal(`<h2>${X.E(n)} ist verkauft</h2><p>${X.eur(D.geb)} sind auf deinem Konto. ${D.schwarz ? 'Die Polizei bedankt sich für den Hinweis mit der Tasche. ' : ''}${D.auf.team ? 'Dein Team behält die Arbeit. Beim Abschied singen sie, und niemand trifft einen Ton.' : 'Dein Team winkt vom Eingang. Manche etwas zu kurz.'} ${X.E(p.name)} führt es jetzt weiter. Du wirst davon hören.</p>`, [['Weiter']]); return X.weg(); }
+  if (q.kind === 'abend' && mag(p)) { const r = await flirt(p, H.areas.lounge ? 'salon' : 'zimmer', { art: 'verkauf', bund: 'kauf', hitze: 45 }); if (r) X.toast('Verkauft ist noch nichts. Geschlafen hat auch niemand.'); }
   X.save(); X.open('verkauf');
 }
 export const fremdText = w => `<p><b>${X.E(w.name)}</b> gehört jetzt ${X.E(w.wer)}. Du hast es an Tag ${w.tag} verkauft.</p><p class="mut">Manche Nachfolger geben nach einem Jahr wieder auf. Dann steht das Gebäude erneut auf der Karte.</p>`;
@@ -88,7 +88,7 @@ class Reden {
     B.wegBd(this.h, p); return { mode: 'ende', text: [any(['„Kündigungsfrist?“, fragt {N}. „Keine. In beide Richtungen, das stand im Vertrag.“ Der Schlüssel liegt auf dem Tisch.', '{N} packt in zwanzig Minuten. In der Tür: „Sie waren nicht der Schlimmste.“'])], mood: 'ernst' };
   }
 }
-async function reden(p) { const { S, H } = X, q = await rede(p, new Reden(S, H, p), { role: 'partner', sub: V.ueber(p), bars: ['Vertrauen'], kind: 'room', stop: 'Gehen', wert: () => [p.trust], nah: () => Math.max(0, p.trust - 55) / 300 }); if (q.kind === 'abend') await X.encounter(S.bonds[p.id] || newBond(M.rnd, p), H.areas.bar ? 'bar' : 'zimmer'); X.sel.bd = 'leute'; X.open('bordell'); X.save(); }
+async function reden(p) { const { S, H } = X, q = await rede(p, new Reden(S, H, p), { role: 'partner', sub: V.ueber(p), bars: ['Vertrauen'], kind: 'room', stop: 'Gehen', wert: () => [p.trust], nah: () => Math.max(0, p.trust - 55) / 300, funk: 'selbst', wirk: v => p.trust = M.clamp(p.trust + v * .25) }); if (q.kind === 'abend') await flirt(p, H.areas.bar ? 'bar' : 'zimmer', { bund: 'selbst', hitze: 40 }); X.sel.bd = 'leute'; X.open('bordell'); X.save(); }
 async function abend(h) {
   const { S } = X; if (!S.hotels.includes(h) || !h.bd.offen) return; if (X.H !== h || X.view !== 'hotel') await X.go(h); const a = V.abend(S, h), p = a.wer === 'team' ? M.pick(h.bd.leute) : wer(a.nur); if (!p) return;
   const D = { z: 50, start: () => ({ text: a.x, mood: a.m, acts: a.o.map((o, i) => [i, o[0]]) }), choose: c => ({ mode: 'ende', o: a.o[c[0]], text: [a.o[c[0]][1]], mood: a.o[c[0]][2] }) }, q = await rede(p, D, { role: a.wer === 'team' ? 'partner' : 'gast', sub: a.t, kind: h.areas.bar && M.rnd() < .5 ? 'bar' : 'lobby' }), e = q.o[3];

@@ -58,6 +58,8 @@ export class Gunst {
   frei() { const h = this.h; return sum(rooms(h)) - sum(occupied(h)) > 0; }
   begleiter() { const h = this.h, L = [...(h.sh?.on ? h.sh.partners.filter(p => p.trust > 45) : [])]; return L[0]; }
   mag() { const l = this.S.likes; return l === 'alle' || l === this.p.sex; }
+  // Abgelehnt ist abgelehnt: Jedes Angebot kommt nur einmal auf den Tisch, nach dem vierten Nein ist das Gespräch vorbei
+  nein(k, q) { const N = this.nope ??= []; N.push(k); if (N.length < 4) return q; return this.ende('weg', [q.text[0], any(['„Viermal Nein“, sagt {N} und knöpft die Jacke zu. „Mehr habe ich für heute nicht dabei.“', '{N} steht auf. „Schlafen Sie eine Nacht darüber. Ich auch. Dann sehen wir uns mit anderen Augen.“'])], 'ruhig'); }
   acts() {
     const p = this.p, d = this.d, A = [], h = this.h;
     if ((d.plausch || 0) < 2) A.push(['plausch', d.plausch ? '„Und sonst? Ganz unter uns.“' : pick(['„Kaffee? Oder etwas, das wie Kaffee aussieht?“', '„Setzen Sie sich. Wie war Ihr Tag?“'])]);
@@ -72,7 +74,7 @@ export class Gunst {
     A.push(['loesung', LOESUNG[this.amt][0]]); A.push(['selbst', SELBST[this.amt][0]]);
     if (this.frei()) A.push(['naechte', '„Drei Nächte im besten Zimmer. Der Name steht nirgends.“']); if (a.spa || a.rest) A.push(['dienst', a.spa ? '„Ein Nachmittag im Spa, Massage inklusive. Jede Woche.“' : '„Ein Tisch, jeden Freitag, ohne Rechnung.“']);
     A.push(['ehre', { polizei: '„Wir benennen den Salon nach Ihnen. Mit Schild. Messing.“', presse: '„Lesen Sie bei uns aus Ihrem Roman. Vor Publikum.“', nachbar: '„Ehrengast, Stammplatz, und alle grüßen Sie mit Namen.“' }[this.amt]]); const b = this.begleiter(); if (b) A.push(['abend', `„Ich könnte ${b.name.split(' ')[0]} fragen, ob ein Abend mit Ihnen vorstellbar wäre.“`]);
-    A.sort((x, y) => (p.kennt.includes(y[0]) ? 1 : 0) - (p.kennt.includes(x[0]) ? 1 : 0)); return [...A.slice(0, 7), ['zurueck', 'Doch lieber nicht']];
+    A.sort((x, y) => (p.kennt.includes(y[0]) ? 1 : 0) - (p.kennt.includes(x[0]) ? 1 : 0)); const U = A.filter(x => !(this.nope || []).includes(x[0] + (x[2] || 0))); return [...U.slice(0, 7), ["zurueck", 'Doch lieber nicht']];
   }
   ende(kind, text, mood) { return { mode: 'ende', kind, text, mood }; }
   choose(a) {
@@ -103,11 +105,11 @@ export class Gunst {
       const T = { loesung: [LOESUNG[p.amt][1]], selbst: [SELBST[p.amt][1]], geld: ['Der Umschlag liegt noch auf dem Tisch, dann nicht mehr. Du hast nicht einmal geblinzelt.', '„Was für ein Umschlag?“, fragt {N} und knöpft die Jacke zu.'], naechte: ['{N} prüft den Schlüssel, als könnte er eine Falle sein. „Hat das Zimmer eine Badewanne?“ Es hat. „Dann haben wir uns nie getroffen.“'], dienst: ['„Jede Woche?“ Die Schultern sinken schon bei der Vorstellung. „Ich war nie hier. Freitag um vier.“'], ehre: ['{N} sieht sehr lange aus dem Fenster. „Das hat noch niemand für mich getan.“ Es ist keine Bestechung, sagt ihr euch. Es ist nur sehr nett mit sehr genauem Zeitpunkt.'], abend: [`${this.b?.name.split(' ')[0]} wirft einen Blick um die Ecke, lächelt und nickt dir zu. „Der sieht aus, als bräuchte er ein Gespräch. Und danach vielleicht keins mehr. Meine Entscheidung, mein Preis.“`.replace('Der sieht', p.sex === 'f' ? 'Die sieht' : 'Der sieht').replace('bräuchte er', p.sex === 'f' ? 'bräuchte sie' : 'bräuchte er'), 'Um Mitternacht kommt {N} mit falsch geknöpftem Hemd aus dem Salon und grüßt die Topfpflanze.'] }[k];
       return this.ende('ja', [...(k === 'abend' ? T : [any(T)]), `Bis Tag ${p.bis} habt ihr eine Abmachung.`], k === 'abend' || k === 'selbst' ? 'flirt' : k === 'ehre' || k === 'loesung' ? 'warm' : 'laecheln');
     }
-    if (k === 'loesung' || k === 'selbst') { this.d.angebot = 0; p.rel = clamp(p.rel - 2); return { text: [k === 'loesung' ? '„Klingt vernünftig. Klingt nach sehr viel Vertrauen.“ {N} wiegt den Kopf. „Dafür kennen wir uns zu wenig. Zeigen Sie mir erst das Haus. Alles davon.“' : '„Das ist nett.“ {N} meint es sogar so. „Aber dann müsste ich danach noch ich selbst sein, und das wird schwierig.“'], mood: 'laecheln', acts: this.acts() }; }
+    if (k === 'loesung' || k === 'selbst') { this.d.angebot = 0; p.rel = clamp(p.rel - 2); return this.nein(k + c, { text: [k === 'loesung' ? '„Klingt vernünftig. Klingt nach sehr viel Vertrauen.“ {N} wiegt den Kopf. „Dafür kennen wir uns zu wenig. Zeigen Sie mir erst das Haus. Alles davon.“' : '„Das ist nett.“ {N} meint es sogar so. „Aber dann müsste ich danach noch ich selbst sein, und das wird schwierig.“'], mood: 'laecheln', acts: this.acts() }); }
     this.risk++; p.groll++; p.rel = clamp(p.rel - 14); const streng = p.moral > 66;
     if (streng && (this.risk > 1 || rnd() < .55)) { this.k.akte += 3; const f = { polizei: 2600, presse: 0, nachbar: 0 }[p.amt]; if (f) pay(S, h, 'Bußgeld', f); if (p.amt === 'polizei' && h.sh) h.sh.heat = clamp(h.sh.heat + 18); if (p.amt !== 'polizei') { h.gossip = clamp(h.gossip + 20); h.rating = clamp(h.rating - .06, 1, 5); } p.bis = 0;
       return this.ende('auf', [any({ polizei: ['{N} zieht einen Block heraus und schreibt sehr leserlich. „Versuchte Bestechung. Mit Durchschlag. Der ist für Sie.“ 2.600 € und ein Aktenzeichen.'], presse: ['Am nächsten Morgen Seite drei: „Was ein Hotelchef mir gestern anbot, und warum ich lieber diesen Text schreibe.“ Er ist leider sehr gut geschrieben.'], nachbar: ['Am Abend hängt ein Zettel in jedem Hausflur der Straße: „So viel sind wir diesem Hotel wert.“ Dein Angebot steht darunter, auf den Cent.'] }[p.amt])], 'sauer'); }
-    this.d.angebot = 0; return { text: [any(mag ? ['{N} schluckt. Man sieht, wie sehr es passt. „Nein“, sagt {er} schließlich, und es kostet etwas. „Noch nicht. Ich kenne Sie kaum.“'] : ['„Damit?“ {N} wirkt fast beleidigt, und zwar von der Auswahl. „Sie haben mir gar nicht zugehört.“', '{N} schiebt es mit einem Finger zurück. „Falsche Tür, Chef.“'])], mood: 'skeptisch', acts: this.acts() };
+    this.d.angebot = 0; return this.nein(k + c, { text: [any(mag ? ['{N} schluckt. Man sieht, wie sehr es passt. „Nein“, sagt {er} schließlich, und es kostet etwas. „Noch nicht. Ich kenne Sie kaum.“'] : ['„Damit?“ {N} wirkt fast beleidigt, und zwar von der Auswahl. „Sie haben mir gar nicht zugehört.“', '{N} schiebt es mit einem Finger zurück. „Falsche Tür, Chef.“'])], mood: 'skeptisch', acts: this.acts() });
   }
 }
 // Wann das eigene Wort gebrochen ist

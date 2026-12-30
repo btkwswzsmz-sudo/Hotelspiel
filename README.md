@@ -19,5 +19,6 @@ Hotelsimulator für iPhone und iPad mit echten Karten von Hamburg, Berlin, Münc
 - `js/mehr.js`, `js/mehr_flirt.js`, `js/mehr_haus.js`: zusätzliche Texte (unseriöse Angebote, Personal, Begegnungen, Bewerbungen, Stundenhotel; Test: `tests/vielfalt.test.mjs`)
 - `js/jobs.js`: Stellenanzeigen, Bewerbungen, Vorstellungsgespräche (Test: `tests/jobs.test.mjs`)
 - `js/haus.js`, `js/salon.js`, `js/hausview.js`: Klientel je Haus, Verkauf an Mitbewerber, Bordell als eigenes Gewerbe (Regeln, Gespräche, Ansichten; Test: `tests/haus.test.mjs`)
+- `js/motive.js`, `js/nachhall.js`, `js/date.js`: sinnliche Begebenheiten in Flirts, Beziehungsstand mit Morgen danach, Telefonbuch und Gefallen, private Dates mit Spielszenen und langen Geschichten (Test: `tests/nachhall.test.mjs`)
 - `js/regie.js`, `js/naechte.js`, `js/handel_texte.js`: wechselnder Aufbau aller Gespräche, besondere Nächte, Texte der Verhandlung
 - `js/stimme_werk.js`: zehn eigene Stimmen, im Gerät gerechnet (`assets/stimme`, erzeugt mit `tools/stimmen.py`); `js/klang.js` spielt sie ab und fällt sonst auf die Systemstimme zurück

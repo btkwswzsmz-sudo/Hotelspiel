@@ -6,6 +6,7 @@ import { gunstDay, schutz } from './gunst.js';
 import { clubTick, clubDay, nachtDay } from './club.js';
 import { objekt, markt, kosten, anwenden, mieteHeute } from './handel.js';
 import { hotels, bordelle, maxBd, fremd, neuBd, bdDay, hausDay, profil, zieht } from './haus.js';
+import { nachhallDay, bund } from './nachhall.js';
 import { fresh } from './frisch.js';
 import { stil, passt } from './look.js';
 import { STILE } from './stildaten.js';
@@ -157,6 +158,7 @@ export function demand(S, h) {
 function planArrivals(S, h) {
   h.arrivals = []; if (!h.open) return; const d = demand(S, h);
   for (const k in d) { let n = Math.floor(d[k] * rr(.75, 1.25) + rnd()); while (n-- > 0) h.arrivals.push({ seg: k, at: Math.round(clamp(rr(13, 21.5) * 60 + rr(-60, 60), 780, 1420)) }); }
+  if (h.freunde) { for (let i = 0; i < h.freunde; i++) h.arrivals.push({ seg: pick(['paar', 'tour', 'party']), at: ri(840, 1260) }); h.freunde = 0; }
   h.arrivals.sort((a, b) => a.at - b.at);
 }
 function arrive(S, h, a, cap) {
@@ -299,7 +301,7 @@ export function step(S) {
     S.min = 0; let n = 0; for (const h of [...S.hotels]) { endDay(S, h); n += h.last.net; }
     if (S.loan) { const z = Math.round(S.loan * .0009); S.cash -= z; n -= z; }
     S.hist.push({ d: S.day, net: n, cash: Math.round(S.cash) }); if (S.hist.length > 90) S.hist.shift();
-    S.day++; S.peak = Math.max(S.peak || 0, S.cash); hausDay(S); if (S.day % 3 === 0) refreshPool(S);
+    S.day++; S.peak = Math.max(S.peak || 0, S.cash); hausDay(S); nachhallDay(S, t => { S.msgs.unshift({ d: S.day, t }); hooks.toast(t); }); if (S.day % 3 === 0) refreshPool(S);
     if (S.day % 45 === 0) { const n = pick(NEWS); S.ecoT = clamp(1 + (S.ecoT - 1) * .5 + n[1], .72, 1.3); hooks.message('Wirtschaft', n[0]); } S.eco += (S.ecoT - S.eco) * .06;
     for (const c of new Set(S.hotels.map(h => h.city))) { const f = festNext(S, c); if (f[0] === 5) hooks.message('In fünf Tagen', `${f[1][4]} beginnt. Die Nachfrage steigt um ${Math.round((f[1][3] - 1) * 100)} %. Passe Preise und Personal an.`); }
     if (dateOf(S.day).m === 0 && dateOf(S.day).d === 1 && S.day > 1) { const y = S.hist.slice(-90).reduce((a, b) => a + b.net, 0), tax = Math.max(0, Math.round(y * .12)); S.cash -= tax; hooks.message('Neues Jahr', `Jahr ${dateOf(S.day).y} beginnt. Steuern auf das letzte Quartal: ${tax.toLocaleString('de-DE')} €.`); }
@@ -321,5 +323,5 @@ export function step(S) {
 }
 export function openHotel(S, h) { h.open = true; planArrivals(S, h); h.arrivals = h.arrivals.filter(a => a.at > S.min); if (S.min > 1200) return; for (let i = 0; i < 3; i++) h.arrivals.unshift({ seg: 'tour', at: S.min + 10 * i + 10 }); h.arrivals.sort((a, b) => a.at - b.at); }
 export const maxLoan = S => 60000 * S.level + S.hotels.reduce((s, h) => s + (h.own === 'kauf' ? h.value * .6 : 0), 0);
-export function migrate(S) { S.queue ??= []; S.told ??= {}; S.msgs ??= []; S.eco ??= 1; S.ecoT ??= 1; S.red ??= 0; S.bonds ??= {}; S.posts ??= []; S.apps ??= []; for (const h of S.hotels) { h.areas.spiel ??= 0; h.areas.club ??= 0; h.look ??= {}; h.pt ??= [1, 1, 1, 1, 1]; h.pf ??= {}; h.we ??= 0; h.cond ??= Object.fromEntries(Object.keys(h.areas).map(k => [k, 100])); h.cond.spiel ??= 100; h.cond.club ??= 100; h.fc ??= h.floors.map(() => 100); } return S; }
+export function migrate(S) { S.queue ??= []; S.told ??= {}; S.msgs ??= []; S.eco ??= 1; S.ecoT ??= 1; S.red ??= 0; S.bonds ??= {}; for (const b of Object.values(S.bonds)) if (b.n && !b.v) { bund(S, b, b.team ? 'team' : null); if (b.love > 30) { b.tel = 1; b.v = 'paar'; } } S.posts ??= []; S.apps ??= []; for (const h of S.hotels) { h.areas.spiel ??= 0; h.areas.club ??= 0; h.look ??= {}; h.pt ??= [1, 1, 1, 1, 1]; h.pf ??= {}; h.we ??= 0; h.cond ??= Object.fromEntries(Object.keys(h.areas).map(k => [k, 100])); h.cond.spiel ??= 100; h.cond.club ??= 100; h.fc ??= h.floors.map(() => 100); } return S; }
 export { clamp, pick, rr, ri, rnd, locQ };

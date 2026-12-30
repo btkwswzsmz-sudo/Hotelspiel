@@ -5,16 +5,19 @@ import * as G from './gunst.js';
 import { Baum, WEGE, EM, naechste, wegWeiter, wirkung } from './szenen.js';
 import * as HA from './handel.js';
 import * as C from './club.js';
+import * as B0 from './haus.js';
 import { newBond } from './flirt.js';
 import { fresh } from './frisch.js';
 import { regie } from './regie.js';
 import { TIERS } from './data.js';
+import * as NA from './nachhall.js';
+import { Rendezvous, RAEUME, BOEGEN, BOGEN_N, raeume } from './date.js';
 let X; export const init = x => { X = x; hooks(); };
 const g = (t, p) => X.g(t, p), bed = f => X.act(f), mini = (b, t, f, dis) => `<button class="btn ${b}" ${dis ? 'disabled' : ''} ${bed(f)}>${t}</button>`, breit = (b, t, f, dis) => mini(b + '" style="width:100%;margin-top:8px', t, f, dis);
 const said = a => a && a[1][0] === '„' ? a[1] : '';
 // Ein Gespräch: D liefert start() und choose(); Knöpfe mit Schlüssel stop beenden
 export async function rede(p, D, o = {}) {
-  if (o.plus) D = regie(D, { S: X.S, wer: o.wer || 'g', plus: v => o.plus(D, v) });
+  if (o.funk) D = NA.funken(D, X.S, p, o.funk, o.wirk); if (o.plus) D = regie(D, { S: X.S, wer: o.wer || 'g', plus: v => o.plus(D, v) });
   let T = X.stage(p, o), q = D.start(), s = ''; const bar = () => o.wert && o.wert(D).forEach((v, i) => T.bar(i, v));
   for (;;) {
     if (q.mode === 'vermitteln') { T.close(); const v = await vermittle(q); T = X.stage(p, o); s = ''; q = D.weiter(v, q.wer); continue; }
@@ -24,7 +27,48 @@ export async function rede(p, D, o = {}) {
   if (q.nach) { await T.show([q.nach], null, q.nachM || q.mood); } T.close(); return q;
 }
 async function vermittle(q) { const { S, H } = X, V = new G.Vermittlung(S, H, q.wer, q.art, X.jetzt); return rede(q.wer, V, { role: q.art === 'abend' ? 'partner' : q.wer.role, sub: q.art === 'abend' ? 'entscheidet selbst' : 'gehört zu deinem Team', kind: q.art === 'abend' ? 'lounge' : 'lobby', bars: ['Vertrauen'], wert: D => [D.z] }); }
-async function flirt(p, ort) { const { S } = X, b = S.bonds[p.id] || newBond(M.rnd, p); await X.encounter(b, ort || 'zimmer'); }
+export async function flirt(p, ort, F = {}) { const b = NA.bund(X.S, p, F.bund || F.art); return X.encounter(b, ort || 'zimmer', { art: 'sonst', ...F }); }
+// Nach dem Abend: der Morgen danach, dann entscheidet sich, was daraus wird
+export async function danach(b, q) {
+  const { S } = X; NA.bund(S, b, b.team ? 'team' : null); b.kon = S.day; if (q.kind === 'cold' || q.kind === 'warm' && (b.tel || b.v === 'verletzt')) return;
+  const D = new NA.Morgen(S, b, q.kind), r = await rede(b, D, { role: 'abend', sub: q.kind === 'hot' ? 'am nächsten Morgen' : 'zum Abschied', bars: ['Zuneigung'], kind: 'room', wert: () => [b.love], nah: () => .12 }); if (r.tel) X.toast(`${b.name.split(' ')[0]} steht jetzt in deinem Telefonbuch.`); X.save();
+}
+
+// ---------- Telefonbuch ----------
+export const telRow = () => { const n = NA.buch(X.S).length; return `<div class="it"><h4>Telefonbuch<span class="mut" style="font-weight:400">${n ? `${n} Kontakt${n > 1 ? 'e' : ''}` : 'leer'}</span></h4><p class="mut">Anrufen, plaudern, einen Gefallen erbitten oder ein privates Date verabreden.</p><button class="btn alt" style="margin-top:8px" ${bed(() => X.open('telefon'))}>Aufschlagen</button></div>`; };
+const tage = (S, b) => { const d = S.day - Math.max(b.kon || 0, b.last || 0); return d < 1 ? 'heute gesprochen' : d === 1 ? 'gestern gesprochen' : `zuletzt vor ${d} Tagen`; };
+export function telefon() {
+  const { S, E, sel, draw } = X, L = NA.buch(S);
+  return ['Telefonbuch', (L.length ? `<p>Wer hier steht, hat dir die Nummer selbst gegeben. Tippe auf einen Namen für mehr.</p>` : '<p>Noch steht niemand darin. Nummern bekommst du nach guten Verhandlungen, gelungenen Flirts und gemeinsamen Nächten.</p>') + L.map(b => { const s = NA.stand(S, b) || 'offen', auf = sel.telb === b.id, B = BOGEN_N(b), e = NA.erinnert(b); return `<div class="it"><div class="per" style="border:0;padding:0" ><span ${bed(() => { sel.telb = auf ? null : b.id; draw(); })}>${X.pic(b.p || b, b.art === 'team' ? 'abend' : 'gast', s === 'verletzt' ? 'traurig' : s === 'verliebt' ? 'flirt' : 'laecheln')}</span><span style="color:inherit" ${bed(() => { sel.telb = auf ? null : b.id; draw(); })}><b>${E(b.name)}</b><span>${NA.ART_N[b.art] || 'Privat'}, ${tage(S, b)}</span><span class="${s === 'verletzt' ? 'bad' : s === 'verliebt' || s === 'gut' ? 'ok' : ''}">${NA.STAND[s]}</span></span>${mini('', 'Anrufen', () => anruf(b), b.ruf === S.day)}</div>${b.ver ? `<p class="mut">Du hast versprochen, anzurufen. Noch ${Math.max(0, 10 - S.day + b.ver)} Tage.</p>` : ''}${auf ? `<div style="margin-top:8px">${X.stat('Zuneigung', b.love)}${X.stat('Vertrauen', b.trust)}${e ? `<p class="mut">Euch verbindet: ${E(e.k)}.</p>` : ''}${b.dn ? `<p class="mut">${b.dn} private${b.dn > 1 ? '' : 's'} Date${b.dn > 1 ? 's' : ''}.</p>` : ''}${B ? `<p class="mut">Eure Geschichte: „${B.n}“, ${b.bo.i} von ${B.kap.length} Kapiteln.</p>` : ''}${(b.bogen || []).length ? `<p class="mut">Zusammen erlebt: ${b.bogen.map(k => `„${BOEGEN[k].n}“`).join(', ')}</p>` : ''}${breit('alt bad', 'Nummer löschen', () => X.ask(`${E(b.name)} löschen?`, 'Ihr könnt euch wieder begegnen, aber anrufen kannst du dann nicht mehr.', [['Behalten', () => {}], ['Löschen', () => { b.tel = 0; b.ver = 0; X.save(); draw(); }]]))}</div>` : ''}</div>`; }).join('') + X.allBtn()];
+}
+async function anruf(b) {
+  const { S, H } = X; if (b.team && !S.hotels.some(h => h.staff.some(p => p.id === b.id))) b.team = 0; const mh = S.hotels.find(h => h.vermieter?.id === b.id && h.own === 'miete' && (h.nachTag || 0) > S.day);
+  b.ruf = S.day; const q = await rede(b, new NA.Anruf(S, b, { miete: !!mh, kauf: !!H }), { role: 'gast', sub: 'am Telefon', bars: ['Zuneigung'], kind: 'room', stop: 'Auflegen', wert: () => [b.love], nah: () => 0 }); X.save();
+  if (q.kind === 'date') return date(b); if (q.kind === 'gef') return gefallen(b, q.art, q.stufe, mh); X.open('telefon');
+}
+// Was gute Kontakte bewirken
+export async function gefallen(b, art, st, mh) {
+  const { S, H, toast } = X, N = b.name.split(' ')[0]; let h = H;
+  if (art === 'immo') {
+    const c = X.city, C = await X.loadCity(c), L = C.sites.map((s, i) => i).filter(i => !S.hotels.some(h => h.city === c && h.idx === i) && !B0.fremd(S, c, i)); if (L.length) { const i = M.pick(L), o = HA.objekt(S, c, i, C.sites[i]); o.p = { ...b.p, typ: b.p.typ || o.p.typ }; o.sperre = 0; o.merk = null; o.vor = { f: [.96, .92, .88][st - 1] }; await X.toCity(c); X.sel.site = i; X.open('site'); toast(`${N} hält dir dieses Haus frei, für ${Math.round(o.vor.f * 100)} % vom Exposé.`); return X.save(); }
+    art = 'gast';
+  }
+  if (art === 'miete' && mh) { mh.nachTag = 0; if (X.H !== mh || X.view !== 'hotel') await X.go(mh); return nachverhandeln(); }
+  if (art === 'kauf' && h) { B0.kaeufer(S, h); S.kauf.k = [{ ...b.p, typ: b.p.typ, x: 1.1 + .05 * st, weg: 0 }, ...S.kauf.k.filter(p => p.id !== b.id)].slice(0, 4); if (X.view !== 'hotel') await X.go(h); X.open('verkauf'); toast(`${N} möchte ${h.name} kaufen und zahlt mehr als üblich.`); return X.save(); }
+  if (art === 'amt') { let da = null; for (const x of S.hotels) for (const p of Object.values(x.gunst || {})) if (p?.id === b.id) da = p; if (da) { da.bis = Math.max(da.bis || 0, S.day) + 5 + 5 * st; da.groll = 0; toast(`${N} meldet sich künftig vorher. Abmachung bis Tag ${da.bis}.`); X.save(); return X.open('telefon'); } art = 'gast'; }
+  if (art === 'team' && h) { h.staff.forEach(p => { p.mood = M.clamp(p.mood + 3 + 2 * st); }); toast(`Du weißt jetzt, wo es klemmt. Die Stimmung in ${h.name} steigt.`); }
+  else if (h?.typ === 'bordell') { h.bd.ruf = M.clamp(h.bd.ruf + 2 + 2 * st); toast(`${N} empfiehlt dein Haus weiter. Der Ruf steigt.`); }
+  else if (h) { h.freunde = (h.freunde || 0) + 3 + 3 * st; if (art === 'club' && h.areas.club) C.club(h).ruf = M.clamp(C.club(h).ruf + 3 * st); toast(`${N} schickt dir morgen ${3 + 3 * st} Freunde ins Haus.`); }
+  X.save(); X.open('telefon');
+}
+// ---------- Private Dates ----------
+export async function date(b) {
+  const { S } = X, N = b.name.split(' ')[0]; if (!S.hotels.length) return X.encounter(b, 'zimmer');
+  const alt = b.rz ??= [], A = NA.mische(raeume(S)), neu = A.filter(r => !alt.includes(r.k)), L = []; for (const r of [...neu, ...A]) if (L.length < 5 && !L.some(x => x.k === r.k)) L.push(r); if (!L.length) L.push({ k: 'suite', h: X.H, n: RAEUME.suite.n, d: RAEUME.suite.d });
+  const i = await X.modal(`<h2>Wohin mit ${X.E(N)}?</h2><p class="mut">Heute Abend gehört das Zimmer nur euch beiden.</p>`, L.map(r => [`${r.n}. ${r.d}${S.hotels.length > 1 ? ` (${r.h.name})` : ''}`])), r = L[i]; alt.push(r.k); while (alt.length > 4) alt.shift();
+  if (X.H !== r.h || X.view !== 'hotel') await X.go(r.h); const D = new Rendezvous(S, b, r.k), q = await rede(b, D, { role: 'abend', sub: r.n, bars: ['Knistern', 'Vertrauen'], kind: RAEUME[r.k].kind, stop: 'Den Abend beenden', wert: D => [D.w, D.v], nah: D => D.w / 420 });
+  b.last = S.day; b.kon = S.day; S.stats.dates = (S.stats.dates || 0) + 1; if (q.kind === 'hot') await X.encounter(b, 'zimmer', { art: 'date', tief: 1, hitze: D.w }); else { b.n ||= 1; M.addXp(S, 25); } X.save(); X.open('telefon');
+}
 
 // ---------- Szenen und Geschichten ----------
 export async function szene(h) {
@@ -34,7 +78,7 @@ export async function szene(h) {
 export async function spiele(p, T, { w = null, sub = '', role, folge = '', t = '' } = {}) {
   const { S, H } = X, B = new Baum(S, H, p, T, w), q = await rede(p, B, { role, sub: [t || T.t, folge].filter(Boolean).join(', ') + (sub ? `. ${p.name.split(' ')[0]} ${sub}` : ''), bars: ['Sympathie'], kind: T.kind, wert: D => [D.sym], nah: D => Math.max(0, D.sym - 50) / 260 });
   const r = wirkung(S, H, q.e, B); if (B.love) { const b = S.bonds[p.id] ||= newBond(M.rnd, p); b.love = M.clamp(b.love + B.love); b.trust = M.clamp(b.trust + 15); b.n ||= 1; b.last = S.day; } if (r) X.toast(r.trim()); const c = q.e.cash; if (c) X.toast(`${c > 0 ? '+' : '−'}${X.eur(Math.abs(c))}`);
-  if (q.flirt && mag(p)) await flirt(p, q.flirt); return q;
+  if (q.flirt && mag(p)) await flirt(p, q.flirt, { bund: p.role && p.wage ? 'team' : 'gast', hitze: 40 }); return q;
 }
 const mag = p => X.S.likes === 'alle' || X.S.likes === p.sex;
 export function geschichten() { const { S, E } = X, L = Object.entries(S.wege || {}); return L.length ? `<h3>Geschichten</h3>${L.map(([k, w]) => `<div class="per">${X.pic(w.p, 'gast', 'laecheln')}<span style="color:inherit"><b>${WEGE[k].t}</b><span>${E(w.p.name)}, ${w.ende ? 'abgeschlossen' : `Kapitel ${w.kap} von ${WEGE[k].kap.length} erlebt`}</span></span></div>`).join('')}` : ''; }
@@ -44,11 +88,12 @@ export const kontaktRow = () => { const { S, H } = X, n = Object.keys(G.AMT).fil
 export function kontakte() {
   const { S, H, E } = X, k = G.kontakte(S, H);
   return ['Kontakte', `<p>Du kannst reden, ehrlich sein, eine faire Lösung suchen oder nachhelfen. Finde im Gespräch heraus, was die Person bewegt. Manche lassen sich nie kaufen.</p>${Object.keys(G.AMT).map(a => { const p = k[a], A = G.AMT[a], ok = G.schutz(S, H, a), heute = p.talk === S.day; return `<div class="it"><div class="per" style="border:0;padding:0">${X.pic(p, 'gast', p.groll ? 'sauer' : ok ? 'froh' : 'ruhig')}<span style="color:inherit"><b>${E(p.name)}</b><span>${A.n}: ${p.rang}</span>${X.bar(p.rel, 'var(--rose)')}</span>${mini('', 'Treffen', () => treffen(a), heute)}</div><p class="mut" style="margin-top:6px">${A.d}.</p><p class="${ok ? 'ok' : 'mut'}">${ok ? `Abmachung bis Tag ${p.bis} (noch ${p.bis - S.day})${p.wort ? `. ${G.WORT_T[a]}` : ''}` : heute ? 'Heute habt ihr schon geredet.' : 'Keine Abmachung'}</p>${p.weiss ? `<p class="mut">${G.ART[p.moral < 34 ? 'korrupt' : p.moral < 70 ? 'biegsam' : 'streng']}.</p>` : ''}${p.kennt.length ? `<p class="mut">Schwäche: ${p.kennt.map(x => G.HANG[x].n).join(', ')}</p>` : ''}</div>`; }).join('')}
-    <h3>Deine Akte</h3>${X.bar(Math.min(100, k.akte * 8), k.akte > 6 ? 'var(--bad)' : k.akte > 3 ? '#c98a16' : 'var(--ok)')}<p class="mut">${k.akte > 6 ? 'Jemand sammelt. Eine Ermittlung kann jeden Tag kommen.' : k.akte > 3 ? 'Es gibt Spuren. Lass etwas Gras wachsen.' : 'Nichts, was jemand beweisen könnte.'} Umschläge hinterlassen am meisten Spuren, faire Lösungen gar keine.</p>` + X.allBtn()];
+    <h3>Deine Akte</h3>${X.bar(Math.min(100, k.akte * 8), k.akte > 6 ? 'var(--bad)' : k.akte > 3 ? '#c98a16' : 'var(--ok)')}<p class="mut">${k.akte > 6 ? 'Jemand sammelt. Eine Ermittlung kann jeden Tag kommen.' : k.akte > 3 ? 'Es gibt Spuren. Lass etwas Gras wachsen.' : 'Nichts, was jemand beweisen könnte.'} Umschläge hinterlassen am meisten Spuren, faire Lösungen gar keine.</p>` + telRow() + X.allBtn()];
 }
 async function treffen(a) {
-  const { S, H } = X, D = new G.Gunst(S, H, a), p = D.p; X.jetzt = p; const q = await rede(p, D, { role: 'gast', sub: `${p.rang}, ${p.age}`, bars: ['Verhältnis'], kind: H.areas.bar ? 'bar' : 'lobby', stop: 'Gespräch beenden', plus: (D, v) => D.p.rel = M.clamp(D.p.rel + v * .7), wert: D => [D.p.rel], nah: D => (D.d.flirt || 0) * .05 });
-  if (q.flirt) { await flirt(p, H.areas.lounge ? 'salon' : 'zimmer'); const b = S.bonds[p.id]; if (b && b.love > 10) { p.bis = Math.max(p.bis, S.day) + 8; p.rel = M.clamp(p.rel + 12); X.toast(`${p.name.split(' ')[0]} drückt ab jetzt gern ein Auge zu. Freiwillig.`); } } X.open('kontakte'); X.save();
+  const { S, H } = X, D = new G.Gunst(S, H, a), p = D.p; X.jetzt = p; const q = await rede(p, D, { role: 'gast', sub: `${p.rang}, ${p.age}`, bars: ['Verhältnis'], kind: H.areas.bar ? 'bar' : 'lobby', stop: 'Gespräch beenden', plus: (D, v) => D.p.rel = M.clamp(D.p.rel + v * .7), wert: D => [D.p.rel], nah: D => (D.d.flirt || 0) * .05, funk: 'amt', wirk: v => D.p.rel = M.clamp(D.p.rel + v * .4) });
+  if (p.rel > 64 && !S.bonds[p.id]?.tel) { NA.bund(S, p, 'amt').tel = 1; X.toast(`${p.name.split(' ')[0]} gibt dir die private Nummer. Sie steht im Telefonbuch.`); }
+  if (q.flirt) { await flirt(p, H.areas.lounge ? 'salon' : 'zimmer', { art: 'amt', hitze: 55 }); const b = S.bonds[p.id]; if (b && b.love > 10) { p.bis = Math.max(p.bis, S.day) + 8; p.rel = M.clamp(p.rel + 12); X.toast(`${p.name.split(' ')[0]} drückt ab jetzt gern ein Auge zu. Freiwillig.`); } } X.open('kontakte'); X.save();
 }
 
 // ---------- Spielzimmer ----------
@@ -65,7 +110,7 @@ export function spiel() {
     ${e ? breit('alt bad', `${E(e.name)} entlassen`, () => X.ask(`${e.name} entlassen?`, 'Sie nimmt ihr Adressbuch mit.', [['Entlassen', () => { s.em = null; s.auto = false; draw(); }], ['Behalten', () => {}]])) : ''}`; }
   return [da ? 'Spielzimmer' : 'Veranstaltungen', h + X.allBtn()];
 }
-async function anfrage(q) { const { S, H } = X, D = new Z.Ruecksprache(S, H, q); await rede(q, D, { role: 'gast', sub: 'fragt nach dem Spielzimmer', bars: ['Sympathie'], kind: 'spiel', stop: 'Bitten zu warten', plus: D.a.ok ? (D, v) => D.t = M.clamp(D.t + v * .7) : null, wert: D => [D.t], nah: D => Math.max(0, D.t - 50) / 250 }); X.sel.teil = 'anfragen'; X.open('spiel'); X.save(); }
+async function anfrage(q) { const { S, H } = X, D = new Z.Ruecksprache(S, H, q); await rede(q, D, { role: 'gast', sub: 'fragt nach dem Spielzimmer', bars: ['Sympathie'], kind: 'spiel', stop: 'Bitten zu warten', plus: D.a.ok ? (D, v) => D.t = M.clamp(D.t + v * .7) : null, wert: D => [D.t], nah: D => Math.max(0, D.t - 50) / 250, funk: 'gast', wirk: v => D.t = M.clamp(D.t + v * .6) }); X.sel.teil = 'anfragen'; X.open('spiel'); X.save(); }
 const PLAUDER = [['„Ich habe drei Absagen, zwei Zusagen und eine Schlange.“ {N} sieht vom Handy auf. „Keine Warteschlange, Chef. Eine Schlange.“', [['„Hat sie Referenzen?“', '„Ausgezeichnete. Sie ist nur etwas anhänglich.“', 6], ['„Nein.“', '„Dann nehme ich die Feuerschluckerin. Die ist auch pflegeleichter.“', 2]]], ['„Der Caterer fragt, ob die Erdbeeren einzeln schokoliert werden sollen oder“, {N} liest nach, „gemeinschaftlich.“', [['„Gemeinschaftlich klingt nach Umsatz.“', '„So denkt ein Chef“, sagt {N}. „Ich bestelle Schürzen.“', 6], ['„Einzeln. Mit Würde.“', '„Würde kostet extra“, sagt {N} und schreibt es auf.', 4]]], ['{N} probiert Stühle aus, einen nach dem anderen. „Man muss darin gut aussehen, wenn man die Beine überschlägt. Zeigen Sie mal.“', [['Dich setzen und die Beine überschlagen', '„Erschreckend“, sagt {N} nach einer Pause. „Wir nehmen vierzig davon.“', 8], ['„Ich bin eher der Typ Barhocker.“', '„Das“, sagt {N}, „wollte ich auch noch ansprechen.“', 5]]], ['„Ein Gast hat gefragt, ob wir auch etwas für Schüchterne haben.“ {N} tippt sich ans Kinn. „Ich habe gesagt: Ja, das Licht ist ausschaltbar.“', [['„Wir könnten eine Ecke bauen, in der man nur zuhört.“', '„Zuhören.“ {N} schreibt es groß auf. „Sie haben eine schmutzige Art, höflich zu sein.“', 8], ['„Schüchterne tauen von allein auf.“', '„Bei Ihnen vielleicht“, sagt {N}. Es bleibt offen, wie das gemeint war.', 5]]]];
 async function emRede(e) {
   const { S, H } = X, s = Z.spz(H); e.talk = S.day; const n = e.teil || 0, T = EM[n];
@@ -95,7 +140,7 @@ export function clubView() {
   if (t === 'runde') { const no = !C.aktiv(H) || C.heute(S, H) === 'zu' ? 'Heute Nacht ist der Club geschlossen.' : c.runde === S.day ? 'Für heute bist du durch. Deine Füße auch.' : S.min < 1200 ? 'Die Türen öffnen um 20 Uhr.' : ''; h += `<p>Eine Nacht mit eigenen Augen: Tür, Bar, Bühne, Séparées, Hinterhof. Fünf bis sechs Stationen, überall jemand, der etwas will. Manchmal auch dir etwas zustecken.</p>${no ? `<p class="mut">${no}</p>` : ''}${breit('go', 'Runde beginnen', () => runde(), !!no)}${c.bericht ? `<h3>Letzte Runde</h3><p>${E(c.bericht)}</p>` : ''}`; }
   return ['Club', h + `<button class="btn alt" style="width:100%;margin-top:16px" ${bed(() => X.raum('club'))}>Einrichtung ansehen</button>` + X.allBtn()];
 }
-async function mietRede(q) { const { S, H } = X, D = new C.Miete(S, H, q), r = await rede(q, D, { role: 'gast', sub: 'möchte den Club mieten', bars: ['Einigkeit'], kind: 'club', stop: 'Bitten zu warten', plus: D.M.a === 'zwang' ? null : (D, v) => D.t = M.clamp(D.t + v * .7), wert: D => [D.t], nah: D => (D.d.flirt || 0) * .05 }); if (r.kind === 'ja') X.toast(`${C.MIET[q.k].n} ist gebucht.`); if (r.flirt) await flirt(q, H.areas.lounge ? 'salon' : 'zimmer'); X.sel.cl = 'miete'; X.open('club'); X.save(); }
+async function mietRede(q) { const { S, H } = X, D = new C.Miete(S, H, q), r = await rede(q, D, { role: 'gast', sub: 'möchte den Club mieten', bars: ['Einigkeit'], kind: 'club', stop: 'Bitten zu warten', plus: D.M.a === 'zwang' ? null : (D, v) => D.t = M.clamp(D.t + v * .7), wert: D => [D.t], nah: D => (D.d.flirt || 0) * .05, funk: D.M.a === 'zwang' ? null : 'club', wirk: v => D.t = M.clamp(D.t + v * .6) }); if (r.kind === 'ja') X.toast(`${C.MIET[q.k].n} ist gebucht.`); if (r.flirt) await flirt(q, H.areas.lounge ? 'salon' : 'zimmer', { art: 'club', hitze: 50 }); X.sel.cl = 'miete'; X.open('club'); X.save(); }
 class Station { constructor(st, h) { this.st = st; this.e = []; this.f = 0; this.z = 50; }
   start() { const r = this.st.r; this.o = r[6]; return { text: r[5], mood: r[4], acts: this.o.map((o, i) => [i, o[0]]) }; }
   choose(a) { const o = this.o[a[0]], e = o[3] || {}; this.e.push(e); this.f += e.f || 0; this.z = M.clamp(this.z + (e.f || 0) * 14 + ((e.r || 0) + (e.i || 0)) * 2); if (o[4]) { this.o = o[4]; return { text: [o[1]], mood: o[2], acts: this.o.map((o, i) => [i, o[0]]) }; } return { mode: 'ende', text: [o[1]], mood: o[2] }; } }
@@ -117,15 +162,16 @@ export const flur = no => X.toast(fresh(FLUR, M.rnd).replace('{Z}', `Zimmer ${no
 // ---------- Immobilien ----------
 export async function verhandle(city, i, s, o, mode) {
   const { S } = X, D = new HA.Handel(S, city, s, o, mode), q = await rede(o.p, D, { role: 'gast', sub: `${HA.TYP[o.p.typ].n[o.p.sex]}, ${HA.TYP[o.p.typ].d}`, bars: ['Sympathie', 'Geduld'], kind: 'lobby', stop: 'Bedenkzeit nehmen', wert: D => [D.sym, D.geduld], nah: D => (D.d.flirt || 0) * .05 });
-  if (q.kind === 'ja') X.sel.deal = { k: city + i, m: mode, ...q.deal }; if (q.flirt) await flirt(o.p, 'zimmer'); X.save(); X.sel.site = i; if (X.view === 'city') X.cityLabels(); X.open('site');
+  if (q.kind === 'ja') X.sel.deal = { k: city + i, m: mode, ...q.deal }; karte(o.p, D); if (q.flirt) await flirt(o.p, 'zimmer', { art: 'handel', bund: 'immo', hitze: D.funke }); X.save(); X.sel.site = i; if (X.view === 'city') X.cityLabels(); X.open('site');
 }
 export function vertragRow() {
   const { S, H, E, eur } = X, v = H.vertrag, p = H.vermieter; if (!p || H.own !== 'miete') return H.raten ? `<h3>Kaufpreis</h3><p>Noch ${eur(H.raten.rest)} offen, ${eur(H.raten.tag)} am Tag.</p>` : ''; const wart = (H.nachTag || 0) - S.day;
   return `<h3>Mietvertrag</h3><div class="per">${X.pic(p, 'gast', 'ruhig')}<span style="color:inherit"><b>${E(p.name)}</b><span>${HA.TYP[p.typ].n[p.sex]}, ${eur(H.rent)} am Tag${v?.frei > S.day ? `, mietfrei bis Tag ${v.frei}` : v?.halb > S.day ? `, halbe Miete bis Tag ${v.halb}` : ''}${v?.umsatz ? ', halbiert, dazu 7 % Umsatz' : ''}</span></span>${mini('alt', 'Verhandeln', nachverhandeln, wart > 0)}</div>${wart > 0 ? `<p class="mut">Wieder in ${wart} Tagen.</p>` : ''}`;
 }
+const karte = (p, D) => { if (!D.d.tel || X.S.bonds[p.id]?.tel) return; const b = NA.bund(X.S, p, 'immo'); b.tel = 1; b.love = Math.max(b.love, 8); X.toast(`${p.name.split(' ')[0]} steht jetzt in deinem Telefonbuch.`); };
 async function nachverhandeln() {
   const { S, H } = X, p = H.vermieter, o = { ...HA.objekt(S, H.city, H.idx, H.site), p, sperre: 0 }, D = new HA.Handel(S, H.city, H.site, o, 'miete', H); H.nachTag = S.day + 60; const alt = H.rent, q = await rede(p, D, { role: 'gast', sub: 'Vermieter', bars: ['Sympathie', 'Geduld'], kind: 'lobby', stop: 'Vertagen', wert: D => [D.sym, D.geduld] });
-  if (q.kind === 'ja') { H.rent = Math.round(H.rent * (1 + q.deal.f) / 2 / 5) * 5; if (q.deal.lang) (H.vertrag ??= {}).lang = true; X.toast(H.rent < alt ? `Neue Miete: ${X.eur(H.rent)} am Tag.` : 'Die Miete bleibt, wie sie ist.'); } if (q.kind === 'abbruch') { H.rent = Math.round(H.rent * 1.04 / 5) * 5; X.toast(`Verärgert: Die Miete steigt auf ${X.eur(H.rent)}.`); } if (q.flirt) await flirt(p, 'bar'); X.open('geld'); X.save();
+  if (q.kind === 'ja') { H.rent = Math.round(H.rent * (1 + q.deal.f) / 2 / 5) * 5; if (q.deal.lang) (H.vertrag ??= {}).lang = true; X.toast(H.rent < alt ? `Neue Miete: ${X.eur(H.rent)} am Tag.` : 'Die Miete bleibt, wie sie ist.'); } if (q.kind === 'abbruch') { H.rent = Math.round(H.rent * 1.04 / 5) * 5; X.toast(`Verärgert: Die Miete steigt auf ${X.eur(H.rent)}.`); } karte(p, D); if (q.flirt) await flirt(p, 'bar', { art: 'handel', bund: 'immo', hitze: D.funke }); X.open('geld'); X.save();
 }
 function hooks() {
   M.hooks.szene = h => X.queue(() => szene(h));

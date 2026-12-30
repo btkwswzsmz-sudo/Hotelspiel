@@ -18,6 +18,8 @@ export const AREAS = {
     packs: ['', 'Becken mit Plastikliegen', 'Schwimmbad mit Holzliegen', 'Travertin und Mosaiksäulen', 'Goldmosaik und Marmorsäulen'] },
   spiel:  { name: 'Spielzimmer', cost: [0, 14000, 36000, 82000, 190000], run: [0, 25, 45, 80, 150], need: 2,
     packs: ['', 'Verschlossener Kellerraum mit Vorhang und Sofa', 'Schallgedämmter Salon mit Garderobe', 'Themenzimmer mit Spiegeln und eigenem Zugang', 'Privatsuite hinter einer Tür ohne Nummer'] },
+  club:   { name: 'Club', cost: [0, 26000, 72000, 165000, 360000], run: [0, 45, 90, 170, 320], need: 3,
+    packs: ['', 'Kellertreppe, Tanzfläche, eine Discokugel mit Vergangenheit', 'Leuchtboden, ordentliche Boxen, zwei Nischen', 'Lichtanlage, lange Bar, Séparées mit Samt', 'Zwei Räume, zwei Welten und eine Schlange bis zur Straßenecke'] },
 };
 export const ROOMS = {
   names: ['', 'Standard', 'Komfort', 'Deluxe', 'Suite'],
@@ -60,7 +62,7 @@ export const SEGMENTS = {
 
 export const MARKETING = [['Keine Werbung', 0, 1], ['Buchungsportale', 60, 1.22], ['Stadtkampagne', 170, 1.45], ['Magazine & Influencer', 420, 1.72]];
 export const LEVELS = [0, 0, 300, 900, 2000, 3800, 6500, 10000, 15000, 22000, 32000];
-export const LEVEL_TEXT = { 2: 'Premium-Pakete, Spa, Salon Séparée und Spielzimmer', 3: 'Zweites Hotel, Hotelmanager und Schwimmbad', 4: 'Luxus-Pakete, Suiten und drittes Hotel', 5: 'Fünf Hotels in vier Städten', 6: 'Beliebig viele Hotels' };
+export const LEVEL_TEXT = { 2: 'Premium-Pakete, Spa, Salon Séparée und Spielzimmer', 3: 'Zweites Hotel, Hotelmanager, Schwimmbad und Club', 4: 'Luxus-Pakete, Suiten und drittes Hotel', 5: 'Fünf Hotels in vier Städten', 6: 'Beliebig viele Hotels' };
 export const maxHotels = l => l < 3 ? 1 : l === 3 ? 2 : l === 4 ? 3 : l === 5 ? 5 : 40;
 
 // Ereignisse: Auswahl [Text, Wirkung, Ergebnistext]; Wirkung: cash, rate (Zufriedenheit aller Gäste), rep, xp, gossip, mood

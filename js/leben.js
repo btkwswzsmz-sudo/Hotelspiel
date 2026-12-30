@@ -3,6 +3,8 @@ import * as M from './sim.js';
 import * as Z from './spielzimmer.js';
 import * as G from './gunst.js';
 import { Baum, WEGE, EM, naechste, wegWeiter, wirkung } from './szenen.js';
+import * as HA from './handel.js';
+import * as C from './club.js';
 import { newBond } from './flirt.js';
 import { fresh } from './frisch.js';
 import { TIERS } from './data.js';
@@ -68,6 +70,60 @@ async function emRede(e) {
   if (T && (n === 0 || n === 1 && s.feste > 0 || n === 2 && s.feste > 2 && e.mood > 50 && mag(e))) { e.teil = n + 1; await spiele(e, T, { role: 'event', sub: '', t: T.t }); e.mood = M.clamp(e.mood + 8); }
   else { const T = X.stage(e, { role: 'event', sub: Z.EM_ART[e.art][0], bars: ['Stimmung'], kind: 'lounge' }), q = fresh(PLAUDER, M.rnd); T.bar(0, e.mood); const a = await T.show([g(q[0], e)], q[1].map((o, i) => [i, g(o[0], e)]), 'laecheln'), o = q[1][a[0]]; e.mood = M.clamp(e.mood + o[2]); T.bar(0, e.mood); await T.show([g(o[1], e)], null, o[2] > 5 ? 'froh' : 'laecheln', said(a)); T.close(); }
   X.sel.teil = 'fest'; X.open('spiel'); X.save();
+}
+// ---------- Club ----------
+const CT = [['abend', 'Programm'], ['tuer', 'Tür'], ['miete', 'Vermieten'], ['runde', 'Runde']];
+export const clubRow = () => { const { H } = X, c = C.club(H); return `<h3>Betrieb</h3><p class="mut">${c.zu ? `Von Amts wegen geschlossen, noch ${c.zu} Tage.` : c.on ? 'Der Club läuft.' : 'Der Club ist fertig, aber noch nicht eröffnet.'}</p>${breit('go', 'Club leiten', () => { X.sel.cl = 'abend'; X.open('club'); })}`; };
+const wahl = (an, n, d, r, f, no) => `<button class="per ad" aria-pressed="${an}" ${no ? 'disabled' : ''} ${bed(f)}><span style="color:inherit"><b>${n}</b><span>${d}</span></span><b>${r}</b></button>`;
+export function clubView() {
+  const { S, H, E, sel, eur, draw } = X, c = C.club(H), t = sel.cl || 'abend', L = C.konz(S, H), oft = k => { X.save(); draw(); }; if (!H.areas.club) return ['Club', '<p>Unter dem Hotel ist noch Platz für ein zweites Untergeschoss. Richte dort zuerst den Club ein.</p>' + X.allBtn()];
+  let h = X.chips(CT, t, k => sel.cl = k);
+  if (t === 'abend') { const P = (key, L0) => Object.entries(C.PROG).map(([k, p]) => { const no = p.z && !L ? 'ohne Konzession illegal' : ''; return wahl(c[key] === k, p.n, `${p.d}${(c.satt?.[k] || 0) > 14 ? '. <b>Die Stadt kennt das langsam.</b>' : ''}${no ? `. <span class="bad">${no}</span>` : ''}`, p.e ? eur(p.e * c.eintritt) : '', () => { c[key] = k; oft(); }); }).join('');
+    h += `${breit(c.on ? 'alt' : 'go', c.on ? 'Club schließen' : 'Club eröffnen', () => { c.on = !c.on; X.toast(c.on ? 'Heute Nacht geht das Licht aus. Und dann an.' : 'Der Club ist geschlossen.'); oft(); })}${c.zu ? `<p class="bad">Von Amts wegen geschlossen, noch ${c.zu} Tage.</p>` : ''}${X.stat('Ruf', c.ruf)}${X.stat('Sauberkeit', c.sauber)}
+    ${c.last ? `<h3>Letzte Nacht</h3><p>${E(c.last.t)}</p><p class="mut">${c.last.k === 'miete' ? c.last.n : `${C.PROG[c.last.k].n}, ${c.last.g} von ${C.platz(H)} Gästen`}, ${eur(c.last.ein)} eingenommen</p>` : `<p class="mut">Platz für ${C.platz(H)} Menschen, Einlass ab 18.</p>`}
+    <h3>Eintritt</h3><input type="range" aria-label="Eintrittspreis" min="50" max="200" step="5" value="${Math.round(c.eintritt * 100)}" ${bed(v => { c.eintritt = v / 100; document.querySelector('#cei').textContent = v; })}><p><b id="cei">${Math.round(c.eintritt * 100)}</b> % vom üblichen Preis</p>
+    <h3>Vermarktung</h3>${C.WERB.map((w, i) => wahl(c.werb === i, w[0], w[1], w[2] ? eur(w[2]) : 'gratis', () => { c.werb = i; oft(); })).join('')}
+    <h3>Freitag und Samstag</h3>${P('ende')}<h3>Sonntag bis Donnerstag</h3>${P('woche')}`; }
+  if (t === 'tuer') { const g = c.last?.g || 60; h += `<h3>Türsteher und Security</h3><input type="range" aria-label="Zahl der Türsteher" min="0" max="8" value="${c.tuer}" ${bed(v => { c.tuer = +v; document.querySelector('#ctu').textContent = v; })}><p><b id="ctu">${c.tuer}</b> Leute an der Tür und im Raum, je ${eur(C.TUER_LOHN)} die Nacht</p>${c.last?.sicher !== undefined ? X.stat('Sicherheit letzte Nacht', c.last.sicher) : ''}
+    <h3>Reinigung</h3>${C.PUTZ.map((p, i) => wahl(c.putz === i, p[0], 'jede Nacht', eur(p[1]), () => { c.putz = i; oft(); })).join('')}
+    <h3>Ausstattung</h3>${Object.entries(C.EXTRA).map(([k, e]) => wahl(!!c.extra[k], e[0], e[1], c.extra[k] ? 'vorhanden' : eur(e[2]), () => { if (C.kaufExtra(S, H, k)) { X.toast(`${e[0]}: erledigt.`); oft(); } }, !c.extra[k] && S.cash < e[2])).join('')}
+    <h3>Konzession</h3>${L ? '<p class="ok">Liegt vor. Tabledance und Swingerabende sind erlaubt.</p>' : c.konz ? `<p class="mut">Antrag läuft, Antwort in ${Math.max(1, c.konz - S.day)} Tagen.</p>` : `<p class="mut">Nötig für Tabledance und Swingerabende. Ohne sie wächst das Interesse der Polizei.</p>${breit('', `Beantragen (${eur(C.KONZ)}, 8 Tage)`, () => { X.act; M.pay(S, H, 'Konzession', C.KONZ); c.konz = S.day + 8; oft(); }, S.cash < C.KONZ)}`}
+    <h3>Aufmerksamkeit der Polizei</h3>${X.bar(c.heat, c.heat > 45 ? 'var(--bad)' : 'var(--ok)')}<p class="mut">${c.heat > 45 ? 'Eine Razzia kann jede Nacht kommen.' : 'Niemand interessiert sich für dich.'}${c.dreck > 1 ? ' In den Büchern liegt schmutziges Geld.' : ''}</p>`; }
+  if (t === 'miete') h += `<p>Fremde Feste in deinen Räumen. Frag nach, bevor du unterschreibst: Von der Buchhaltung bis zum Onkel mit dem Koffer ist alles dabei.</p>${c.miete ? `<h3>Vermietet</h3><p><b>${C.MIET[c.miete.k].n}</b> von ${E(c.miete.name)}, ${c.miete.tag === S.day ? 'heute Nacht' : 'morgen Nacht'}, ${eur(c.miete.preis)}</p>` : ''}<h3>Wartet vor deinem Büro</h3>${c.req.map(q => `<div class="per">${X.pic(q, 'gast', 'laecheln')}<span style="color:inherit"><b>${E(q.name)}, ${q.age}</b><span>möchte den Club mieten</span></span>${mini('', 'Hereinbitten', () => mietRede(q), !!c.miete)}</div>`).join('') || '<p class="mut">Gerade niemand. Anfragen kommen am Nachmittag, je bekannter der Club, desto mehr.</p>'}`;
+  if (t === 'runde') { const no = !C.aktiv(H) || C.heute(S, H) === 'zu' ? 'Heute Nacht ist der Club geschlossen.' : c.runde === S.day ? 'Für heute bist du durch. Deine Füße auch.' : S.min < 1200 ? 'Die Türen öffnen um 20 Uhr.' : ''; h += `<p>Eine Nacht mit eigenen Augen: Tür, Bar, Bühne, Séparées, Hinterhof. Fünf bis sechs Stationen, überall jemand, der etwas will. Manchmal auch dir etwas zustecken.</p>${no ? `<p class="mut">${no}</p>` : ''}${breit('go', 'Runde beginnen', () => runde(), !!no)}${c.bericht ? `<h3>Letzte Runde</h3><p>${E(c.bericht)}</p>` : ''}`; }
+  return ['Club', h + `<button class="btn alt" style="width:100%;margin-top:16px" ${bed(() => X.raum('club'))}>Einrichtung ansehen</button>` + X.allBtn()];
+}
+async function mietRede(q) { const { S, H } = X, D = new C.Miete(S, H, q), r = await rede(q, D, { role: 'gast', sub: 'möchte den Club mieten', bars: ['Einigkeit'], kind: 'club', stop: 'Bitten zu warten', wert: D => [D.t], nah: D => (D.d.flirt || 0) * .05 }); if (r.kind === 'ja') X.toast(`${C.MIET[q.k].n} ist gebucht.`); if (r.flirt) await flirt(q, H.areas.lounge ? 'salon' : 'zimmer'); X.sel.cl = 'miete'; X.open('club'); X.save(); }
+class Station { constructor(st, h) { this.st = st; this.e = []; this.f = 0; this.z = 50; }
+  start() { const r = this.st.r; this.o = r[6]; return { text: r[5], mood: r[4], acts: this.o.map((o, i) => [i, o[0]]) }; }
+  choose(a) { const o = this.o[a[0]], e = o[3] || {}; this.e.push(e); this.f += e.f || 0; this.z = M.clamp(this.z + (e.f || 0) * 14 + ((e.r || 0) + (e.i || 0)) * 2); if (o[4]) { this.o = o[4]; return { text: [o[1]], mood: o[2], acts: this.o.map((o, i) => [i, o[0]]) }; } return { mode: 'ende', text: [o[1]], mood: o[2] }; } }
+async function runde() {
+  const { S, H, E, eur } = X, c = C.club(H), L = C.runde(S, H), vor = { ruf: c.ruf, sauber: c.sauber, heat: c.heat }; c.runde = S.day; let geld = 0, funke = []; const speed = S.stats.minis++;
+  for (let i = 0; i < L.length; i++) { const st = L[i], D = new Station(st, H); await rede(st.p, D, { role: st.r[0] === 'tanz' ? 'abend' : 'gast', sub: `${st.r[2]}, Station ${i + 1} von ${L.length}`, bars: ['Draht'], kind: 'club', wert: D => [D.z], nah: D => D.f * .06 }); for (const e of D.e) { C.wirke(S, H, e); geld += e.c || 0; } if (D.f > 1 && mag(st.p)) funke.push(st.p); }
+  H.assist.service = Math.max(H.assist.service || 0, .6); M.addXp?.(S, 45); const d = (a, b) => `${b >= a ? '+' : '−'}${Math.abs(Math.round(b - a))}`; c.bericht = `Ruf ${d(vor.ruf, c.ruf)}, Sauberkeit ${d(vor.sauber, c.sauber)}, Interesse der Polizei ${d(vor.heat, c.heat)}${geld ? `, Geld ${geld > 0 ? '+' : '−'}${eur(Math.abs(geld))}` : ''}.`;
+  const O = funke.slice(0, 2).map(p => [`${E(p.name.split(' ')[0])} wartet noch an der Bar. Hingehen.`]); const k = await X.modal(`<h2>Vier Uhr früh</h2><p>Die Musik ist aus, die Stühle stehen oben, und jemand fegt Konfetti zusammen, das niemand gestreut haben will.</p><p>${E(c.bericht)}</p>`, [...O, ['Schlafen gehen']]); if (O[k]) await flirt(funke[k], 'bar'); X.sel.cl = 'runde'; X.open('club'); X.save();
+}
+// ---------- Nachtleben ----------
+export const nachtRow = () => { const { H } = X, n = C.nl(H); return `<div class="it"><h4>Nachtleben im Haus<span class="mut" style="font-weight:400">${n.fund.length ? `${n.fund.length} Fundstück${n.fund.length > 1 ? 'e' : ''}` : ''}</span></h4><p class="mut">${n.wort ? X.E(n.wort) : 'Was hinter geschlossenen Türen passiert, erfährt man morgens vom Zimmerservice.'}</p><button class="btn alt" style="margin-top:8px" ${bed(() => X.open('nacht'))}>Ansehen</button></div>`; };
+export function nacht() { const { S, H, E, eur, draw } = X, n = C.nl(H), oft = () => { X.save(); draw(); X.hv.refresh(true); };
+  return ['Nachtleben', `${n.wort ? `<h3 style="margin-top:0">Gerede am Morgen</h3><p>${E(n.wort)}</p>` : ''}<h3>Fundstücke</h3>${n.fund.map(f => `<div class="it"><h4>${E(f.t[0].toUpperCase() + f.t.slice(1))}<span class="mut" style="font-weight:400">${f.z}</span></h4><p class="mut">${E(f.d)}</p><div class="row wrap" style="margin-top:8px">${C.FUNDWEG.map((w, i) => `<button class="btn ${i ? 'alt' : ''}" ${bed(() => { X.toast(C.fundWeg(S, H, f, i)); oft(); })}>${w[0]}</button>`).join('')}</div></div>`).join('') || `<p class="mut">Gerade nichts. Das Reinigungsteam meldet sich.${n.n ? ` Bisher gefunden: ${n.n}.` : ''}</p>`}
+    <h3>Für die Zimmer</h3>${Object.entries(C.NL).map(([k, x]) => wahl(!!n[k], x[0], x[1], n[k] ? 'vorhanden' : eur(x[2]), () => { if (n[k]) return; M.pay(S, H, 'Ausstattung', x[2]); n[k] = 1; oft(); }, !n[k] && S.cash < x[2])).join('')}
+    <h3>Wenn jemand nach blauen Pillen fragt</h3>${Object.entries(C.PILLE).map(([k, x]) => wahl(n.pille === k, x[0], x[1], k === 'arzt' ? 'legal' : 'illegal', () => { n.pille = k; oft(); })).join('')}` + X.allBtn()]; }
+// Tippen auf ein Zimmer mit zugezogenem Vorhang
+const FLUR = ['Hinter {Z} lacht jemand, dann lacht noch jemand. Das Schild wackelt.', 'Aus {Z} kommt leise Musik. Zwei Gläser klingen, dann wird das Licht gelöscht.', 'An {Z} hängt das Schild. Darunter hat jemand „ernsthaft“ geschrieben.', 'In {Z} fällt etwas um. „Lass liegen“, sagt eine Stimme sehr sanft.', 'Vor {Z} stehen zwei Paar Schuhe. Eins davon gehört in ein anderes Zimmer.', 'Aus {Z} riecht es nach Kerzen und Erdbeeren. Du gehst weiter. Langsam.'];
+export const flur = no => X.toast(fresh(FLUR, M.rnd).replace('{Z}', `Zimmer ${no}`));
+// ---------- Immobilien ----------
+export async function verhandle(city, i, s, o, mode) {
+  const { S } = X, D = new HA.Handel(S, city, s, o, mode), q = await rede(o.p, D, { role: 'gast', sub: `${HA.TYP[o.p.typ].n[o.p.sex]}, ${HA.TYP[o.p.typ].d}`, bars: ['Sympathie', 'Geduld'], kind: 'lobby', stop: 'Bedenkzeit nehmen', wert: D => [D.sym, D.geduld], nah: D => (D.d.flirt || 0) * .05 });
+  if (q.kind === 'ja') X.sel.deal = { k: city + i, m: mode, ...q.deal }; if (q.flirt) await flirt(o.p, 'zimmer'); X.save(); X.sel.site = i; if (X.view === 'city') X.cityLabels(); X.open('site');
+}
+export function vertragRow() {
+  const { S, H, E, eur } = X, v = H.vertrag, p = H.vermieter; if (!p || H.own !== 'miete') return H.raten ? `<h3>Kaufpreis</h3><p>Noch ${eur(H.raten.rest)} offen, ${eur(H.raten.tag)} am Tag.</p>` : ''; const wart = (H.nachTag || 0) - S.day;
+  return `<h3>Mietvertrag</h3><div class="per">${X.pic(p, 'gast', 'ruhig')}<span style="color:inherit"><b>${E(p.name)}</b><span>${HA.TYP[p.typ].n[p.sex]}, ${eur(H.rent)} am Tag${v?.frei > S.day ? `, mietfrei bis Tag ${v.frei}` : v?.halb > S.day ? `, halbe Miete bis Tag ${v.halb}` : ''}${v?.umsatz ? ', halbiert, dazu 7 % Umsatz' : ''}</span></span>${mini('alt', 'Verhandeln', nachverhandeln, wart > 0)}</div>${wart > 0 ? `<p class="mut">Wieder in ${wart} Tagen.</p>` : ''}`;
+}
+async function nachverhandeln() {
+  const { S, H } = X, p = H.vermieter, o = { ...HA.objekt(S, H.city, H.idx, H.site), p, sperre: 0 }, D = new HA.Handel(S, H.city, H.site, o, 'miete', H); H.nachTag = S.day + 60; const alt = H.rent, q = await rede(p, D, { role: 'gast', sub: 'Vermieter', bars: ['Sympathie', 'Geduld'], kind: 'lobby', stop: 'Vertagen', wert: D => [D.sym, D.geduld] });
+  if (q.kind === 'ja') { H.rent = Math.round(H.rent * (1 + q.deal.f) / 2 / 5) * 5; if (q.deal.lang) (H.vertrag ??= {}).lang = true; X.toast(H.rent < alt ? `Neue Miete: ${X.eur(H.rent)} am Tag.` : 'Die Miete bleibt, wie sie ist.'); } if (q.kind === 'abbruch') { H.rent = Math.round(H.rent * 1.04 / 5) * 5; X.toast(`Verärgert: Die Miete steigt auf ${X.eur(H.rent)}.`); } if (q.flirt) await flirt(p, 'bar'); X.open('geld'); X.save();
 }
 function hooks() {
   M.hooks.szene = h => X.queue(() => szene(h));

@@ -32,7 +32,7 @@ const AKK = {
   ernst: [[[45, [60, 64, 69, 71]], [41, [60, 64, 69, 72]], [38, [57, 62, 65, 69]], [40, [56, 62, 64, 71]]]],
 };
 const FARBE = { froh: 'hell', laecheln: 'hell', ruhig: 'hell', staunen: 'hell', flirt: 'warm', warm: 'warm', muede: 'warm', ernst: 'ernst', skeptisch: 'ernst', sauer: 'ernst', traurig: 'ernst' };
-const ORT = { lobby: { bpm: 76, besen: 0, bass: 0 }, bar: { bpm: 68, besen: 1, bass: 1 }, lounge: { bpm: 58, besen: 1, bass: 1 }, room: { bpm: 52, besen: 0, bass: 0 } };
+const ORT = { lobby: { bpm: 76, besen: 0, bass: 0 }, bar: { bpm: 68, besen: 1, bass: 1 }, lounge: { bpm: 58, besen: 1, bass: 1 }, room: { bpm: 52, besen: 0, bass: 0 }, club: { bpm: 118, besen: 1, bass: 1, kick: 1 } };
 let folge = AKK.hell[0], farbe = 'hell';
 function takt() {
   if (!A || !on) return; if (next < A.currentTime) next = A.currentTime + .08; const O = ORT[ort] || ORT.lobby, b = 60 / O.bpm;
@@ -40,7 +40,7 @@ function takt() {
     const s = step % 16, bar = Math.floor(s / 4), k = s % 4; if (s === 0) { farbe = FARBE[laune] || 'hell'; folge = pick(AKK[farbe]); } const [r, C] = folge[bar], t = next;
     if (k === 0) { C.forEach(n => pad(t, n - 12, b * 4.3, ort === 'room' ? .02 : .012)); if (rnd() < .85) C.forEach((n, i) => epiano(t + i * (ort === 'room' ? .09 : .025), n, 2.6, .035)); if (!O.bass) note(t, r - 0, 2.4, .07, 'sine', 500); }
     else if (rnd() < (farbe === 'ernst' ? .22 : .42)) epiano(t + (rnd() < .4 ? b * .66 : 0), pick(C) + (rnd() < .4 ? 12 : 0), 1.7, .028);
-    if (O.bass) note(t, [r, r + 7, r + 12, r + (rnd() < .5 ? 7 : 10)][k] - 12, .8, .11, 'triangle', 420); if (O.besen) { besen(t, k % 2 ? .05 : .025); if (k % 2) besen(t + b * .66, .02); }
+    if (O.kick) note(t, 29, .22, .3, 'sine', 160); if (O.bass) note(t, [r, r + 7, r + 12, r + (rnd() < .5 ? 7 : 10)][k] - 12, .8, .11, 'triangle', 420); if (O.besen) { besen(t, k % 2 ? .05 : .025); if (k % 2) besen(t + b * .66, .02); }
     step++; next += b;
   }
 }

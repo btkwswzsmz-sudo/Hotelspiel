@@ -3,8 +3,11 @@ import { reserved, extraClean, shTick, shDay, annoy, active as shActive, SH_EVEN
 import { jobTick } from './jobs.js';
 import { spzTick, spzDay, festHeute, festErgebnis } from './spielzimmer.js';
 import { gunstDay, schutz } from './gunst.js';
+import { clubTick, clubDay, nachtDay } from './club.js';
+import { objekt, markt, kosten, anwenden, mieteHeute } from './handel.js';
 import { fresh } from './frisch.js';
 import { stil, passt } from './look.js';
+import { STILE } from './stildaten.js';
 import { OFFERS, LATE, EVENTS2, REVIEWS2 } from './mehr.js';
 import { STORIES, FESTE, NEWS, dateOf, MONTHS } from './stories.js';
 import { AREAS, ROOMS, ROLES, TRAITS, NAMES, CHAR_SEX, SEGMENTS, MARKETING, LEVELS, EVENTS, REVIEWS, TIER_NEED, maxHotels } from './data.js';
@@ -29,14 +32,15 @@ export function siteTerms(city, s) {
   const m2 = s.area * s.floors, rent = Math.round(m2 * (.26 + .52 * q) * CITY_F[city] / 5) * 5;
   return { q, m2, rent, deposit: rent * 20, buy: Math.round(rent * 720 / 1000) * 1000 };
 }
-export function acquire(S, city, idx, site, mode, name) {
-  const t = siteTerms(city, site), price = mode === 'kauf' ? t.buy : t.deposit;
+// D: ausgehandelter Vertrag (js/handel.js), ohne D gelten die Preise aus dem Exposé
+export function acquire(S, city, idx, site, mode, name, D = null) {
+  const o = objekt(S, city, idx, site), t = markt(city, site, o), price = kosten(t, mode, D, o).jetzt;
   if (S.hotels.length >= maxHotels(S.level) || S.cash < price) return null;
   S.cash -= price;
   const h = { id: id(S), city, idx, site: { street: site.street, area: site.area, floors: site.floors, near: site.near, loc: site.loc, x: site.x, z: site.z }, name, own: mode, rent: mode === 'kauf' ? 0 : t.rent, value: t.buy,
-    areas: { lobby: 0, rest: 0, bar: 0, garage: 0, lounge: 0, spa: 0, pool: 0, spiel: 0 }, look: {}, pt: [1, 1, 1, 1, 1], pf: {}, we: 0, floors: Array(Math.max(1, site.floors - 1)).fill(0), wing: false, staff: [], guests: [], price: 1, ads: 0, rating: 3.2, nrev: 0, clean: 90,
-    gossip: 0, licence: false, open: false, day: blank(), hist: [], reviews: [], boost: 1, boostDays: 0, assist: {}, load: {}, manager: null, goal: 'ausgewogen', report: null, arrivals: [], ev: 2, cond: { lobby: 100, rest: 100, bar: 100, garage: 100, lounge: 100, spa: 100, pool: 100, spiel: 100 }, fc: Array(Math.max(1, site.floors - 1)).fill(100) };
-  S.hotels.push(h); return h;
+    areas: { lobby: 0, rest: 0, bar: 0, garage: 0, lounge: 0, spa: 0, pool: 0, spiel: 0, club: 0 }, look: {}, pt: [1, 1, 1, 1, 1], pf: {}, we: 0, floors: Array(Math.max(1, site.floors - 1)).fill(0), wing: false, staff: [], guests: [], price: 1, ads: 0, rating: 3.2, nrev: 0, clean: 90,
+    gossip: 0, licence: false, open: false, day: blank(), hist: [], reviews: [], boost: 1, boostDays: 0, assist: {}, load: {}, manager: null, goal: 'ausgewogen', report: null, arrivals: [], ev: 2, cond: { lobby: 100, rest: 100, bar: 100, garage: 100, lounge: 100, spa: 100, pool: 100, spiel: 100, club: 100 }, fc: Array(Math.max(1, site.floors - 1)).fill(100) };
+  anwenden(S, h, t, mode, D, o); S.hotels.push(h); return h;
 }
 export const blank = () => ({ rev: {}, cost: {}, arr: 0, lost: 0 });
 export const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
@@ -56,9 +60,9 @@ export const roomPrice = (h, t, fl) => Math.round(basePrice(h, t) * h.price * pr
 export function avgPrice(h) { let n = 0, s = 0; guestFloors(h).forEach((t, i) => { if (t) { const k = perFloor(h, t); n += k; s += k * priceF(h, t, i); } }); return h.price * (n ? s / n : 1); }
 // ---------- Einrichtung ----------
 export const looksOf = (h, k, t) => { const L = h.look?.[k]; return L && L.t === t ? L : { t, s: 0 }; };
-export function lookCost(h, area, t, L, old, one) { const kind = area === 'spiel' ? 'spiel' : 'x', b = area[0] === 'f' && +area[1] >= 0 ? ROOMS.cost[t] * (one ? 1 : perFloor(h, t)) : AREAS[area === 'kitchen' ? 'rest' : area].cost[t] * (.75 + h.site.area / 1400) * (area === 'kitchen' ? .5 : 1); let c = 0; if ((L.s || 0) !== (old.s || 0)) c += .11 * (stil(kind, t, L.s).k || .45); for (const k of ['w', 'b', 'f', 'l', 'd']) if (L[k] !== old[k]) c += L[k] === undefined ? .01 : { w: .025, b: .04, f: .03, l: .01, d: .005 }[k]; return Math.round(b * c / 50) * 50; }
+export function lookCost(h, area, t, L, old, one) { const kind = STILE[area] ? area : 'x', b = area[0] === 'f' && +area[1] >= 0 ? ROOMS.cost[t] * (one ? 1 : perFloor(h, t)) : AREAS[area === 'kitchen' ? 'rest' : area].cost[t] * (.75 + h.site.area / 1400) * (area === 'kitchen' ? .5 : 1); let c = 0; if ((L.s || 0) !== (old.s || 0)) c += .11 * (stil(kind, t, L.s).k || .45); for (const k of ['w', 'b', 'f', 'l', 'd']) if (L[k] !== old[k]) c += L[k] === undefined ? .01 : { w: .025, b: .04, f: .03, l: .01, d: .005 }[k]; return Math.round(b * c / 50) * 50; }
 export function setLook(S, h, key, L, cost) { if (S.cash < cost) return false; h.look ??= {}; if (/^f\d+$/.test(key)) for (const k in h.look) if (k.startsWith(key + 'r')) delete h.look[k]; h.look[key] = { ...L }; if (cost) { pay(S, h, 'Einrichtung', cost); addXp(S, 6); } return true; }
-const mag = (h, k, t, seg) => passt(k === 'spiel' ? 'spiel' : 'x', t, h.look?.[k], seg);
+const mag = (h, k, t, seg) => passt(STILE[k] ? k : 'x', t, h.look?.[k], seg);
 const locQ = h => siteTerms(h.city, h.site).q;
 
 export function areaCost(h, a, t) { const c = AREAS[a].cost, f = .75 + h.site.area / 1400; return Math.round((c[t] - .4 * c[h.areas[a]]) * f / 100) * 100; }
@@ -88,7 +92,7 @@ export function renoCost(h) { let c = 0; for (const a in h.areas) if (h.areas[a]
 export function renovate(S, h) { const c = renoCost(h); if (S.cash < c) return false; pay(S, h, 'Renovierung', c); for (const a in h.cond) h.cond[a] = 100; h.fc = h.fc.map(() => 100); addXp(S, 20); return true; }
 export const roomCond = (h, t) => { let n = 0, s = 0; h.floors.forEach((x, i) => { if (x === t) { n++; s += h.fc[i]; } }); return n ? s / n : 100; };
 export const canOpen = h => h.areas.lobby > 0 && roomCount(h) > 0;
-export function sellHotel(S, h) { const v = h.own === 'kauf' ? Math.round(h.value * .92) : Math.round(h.rent * 10); S.cash += v; S.hotels = S.hotels.filter(x => x !== h); return v; }
+export function sellHotel(S, h) { const v = h.own === 'kauf' ? Math.round(h.value * .92 - (h.raten?.rest || 0)) : h.vertrag?.lang ? 0 : Math.round(h.rent * 10); S.cash += v; S.hotels = S.hotels.filter(x => x !== h); return v; }
 
 // ---------- Personal ----------
 export function makePerson(S, role, q) {
@@ -202,7 +206,7 @@ function tick(S, h) {
   }
 }
 function leave(S, h, g) {
-  g.sat -= annoy(h, g);
+  g.sat -= annoy(h, g) + (h.marode ? 6 : 0);
   g.sat = clamp(g.sat); const st = clamp(Math.round(g.sat / 20 + rr(-.35, .35)), 1, 5); h.nrev++;
   h.rating += (clamp(g.sat / 19.5, 1, 5) - h.rating) * clamp(2.2 / (18 + h.nrev * .1), .03, .11);
   if (rnd() < .4) { h.reviews.unshift({ n: g.name, st, t: fresh(REVIEWS[st], rnd), d: S.day }); h.reviews.length = Math.min(h.reviews.length, 14); }
@@ -210,7 +214,8 @@ function leave(S, h, g) {
 }
 function endDay(S, h) {
   const c = h.day, a = h.areas;
-  if (h.rent) pay(S, h, 'Miete', h.rent); else pay(S, h, 'Grundsteuer', Math.round(h.value * .00006));
+  if (h.raten) { const v = Math.min(h.raten.tag, h.raten.rest); pay(S, h, 'Kaufpreisrate', v); h.raten.rest -= v; if (h.raten.rest <= 0) { h.raten = null; hooks.toast(`${h.name} ist abbezahlt.`); } }
+  if (h.own === 'miete') { const v = mieteHeute(S, h, sum(c.rev)); if (v) pay(S, h, 'Miete', v); } else pay(S, h, 'Grundsteuer', Math.round(h.value * .00006));
   if (h.open) pay(S, h, 'Energie', Math.round(roomCount(h) * 2.2 + h.guests.length * 3.5)); let run = 0; for (const k in a) run += AREAS[k].run[a[k]]; if (run) pay(S, h, 'Betrieb', run);
   if (h.ads) pay(S, h, 'Werbung', MARKETING[h.ads][1]);
   const wages = h.staff.reduce((s, p) => s + p.wage, 0) + (h.manager ? h.manager.wage : 0); if (wages) pay(S, h, 'Personal', wages);
@@ -225,7 +230,7 @@ function endDay(S, h) {
   if (h.boostDays && !--h.boostDays) h.boost = 1; h.gossip = clamp(h.gossip - 1.2);
   if (h.gossip > 65 && schutz(S, h, 'presse')) { h.gossip -= 22; hooks.toast(`Über ${h.name} hätte etwas in der Zeitung gestanden. ${h.gunst.presse.name} hat es im Papierkorb vergessen.`); }
   if (h.gossip > 65 && rnd() < .3) { const f = h.licence ? 600 : 2800; pay(S, h, 'Bußgeld', f); h.rating = Math.max(1, h.rating - .12); h.gossip -= 30; hooks.toast(`Das Séparée von ${h.name} ist Stadtgespräch: ${f} € Bußgeld und ein Kratzer im Ruf.`); }
-  shDay(S, h); spzDay(S, h); gunstDay(S, h);
+  shDay(S, h); spzDay(S, h); gunstDay(S, h); clubDay(S, h); nachtDay(S, h);
   if (h.manager) managerDay(S, h);
   if (h.guests.length || h.open) addXp(S, Math.min(20, h.guests.length * .4));
   c.net = Math.round(sum(c.rev) - sum(c.cost)); c.occ = roomCount(h) ? h.guests.length / roomCount(h) : 0; c.rating = h.rating; c.d = S.day;
@@ -303,7 +308,7 @@ export function step(S) {
     h.isWe = weekday(S) >= 4 && weekday(S) <= 5; if (h.open || h.guests.length) tick(S, h);
     if (h.open && S.min === 840) { const q = S.queue.find(q => q.h === h.id && q.day <= S.day); if (q) { S.queue = S.queue.filter(x => x !== q); const e = { id: q.id, ...STORIES[q.id], story: 1 }; if (!e.team || h.staff.length > 2) hooks.event(h, e); }
       else if (S.day % 6 === 0 && rnd() < .5) { const k = Object.keys(STORIES).find(k => STORIES[k].first && !S.told[k] && S.day >= STORIES[k].first * (S.order?.[k] ?? ((S.order ??= {})[k] = rr(.6, 2.2)))); if (k && (!STORIES[k].team || h.staff.length > 4)) { S.told[k] = S.day; hooks.event(h, { id: k, ...STORIES[k], story: 1 }); } } }
-    if (S.min === 1200 && festHeute(S, h)) hooks.fest ? hooks.fest(h) : festErgebnis(S, h, 0);
+    clubTick(S, h); if (S.min === 1200 && festHeute(S, h)) hooks.fest ? hooks.fest(h) : festErgebnis(S, h, 0);
     if (h.open && S.min === 900 && S.day > 3 && S.day % 3 === 2 && h === S.hotels[S.day % S.hotels.length] && rnd() < .75) hooks.szene?.(h);
     if (h.open && S.min === 600 && --h.ev <= 0) {
       h.ev = ri(3, 5); const e = rollEvent(S, h); h.lastEv = e.id;
@@ -314,5 +319,5 @@ export function step(S) {
 }
 export function openHotel(S, h) { h.open = true; planArrivals(S, h); h.arrivals = h.arrivals.filter(a => a.at > S.min); if (S.min > 1200) return; for (let i = 0; i < 3; i++) h.arrivals.unshift({ seg: 'tour', at: S.min + 10 * i + 10 }); h.arrivals.sort((a, b) => a.at - b.at); }
 export const maxLoan = S => 60000 * S.level + S.hotels.reduce((s, h) => s + (h.own === 'kauf' ? h.value * .6 : 0), 0);
-export function migrate(S) { S.queue ??= []; S.told ??= {}; S.msgs ??= []; S.eco ??= 1; S.ecoT ??= 1; S.red ??= 0; S.bonds ??= {}; S.posts ??= []; S.apps ??= []; for (const h of S.hotels) { h.areas.spiel ??= 0; h.look ??= {}; h.pt ??= [1, 1, 1, 1, 1]; h.pf ??= {}; h.we ??= 0; h.cond ??= Object.fromEntries(Object.keys(h.areas).map(k => [k, 100])); h.cond.spiel ??= 100; h.fc ??= h.floors.map(() => 100); } return S; }
+export function migrate(S) { S.queue ??= []; S.told ??= {}; S.msgs ??= []; S.eco ??= 1; S.ecoT ??= 1; S.red ??= 0; S.bonds ??= {}; S.posts ??= []; S.apps ??= []; for (const h of S.hotels) { h.areas.spiel ??= 0; h.areas.club ??= 0; h.look ??= {}; h.pt ??= [1, 1, 1, 1, 1]; h.pf ??= {}; h.we ??= 0; h.cond ??= Object.fromEntries(Object.keys(h.areas).map(k => [k, 100])); h.cond.spiel ??= 100; h.cond.club ??= 100; h.fc ??= h.floors.map(() => 100); } return S; }
 export { clamp, pick, rr, ri, rnd, locQ };

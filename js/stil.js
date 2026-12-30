@@ -4,7 +4,7 @@ import { loadRoom, roomMesh, roomMat, glowMat } from './assets.js';
 import { STILE, LICHT, WAND, BODEN, STOFF } from './stildaten.js';
 const U = 2000, hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const sat = c => Math.max(...c) - Math.min(...c), lum = c => (c[0] * 3 + c[1] * 5.5 + c[2]) / 9.5;
-export const stilOf = (kind, t, L) => { const A = kind === 'spiel' ? STILE.spiel : STILE[t] || STILE[1], s = A[L?.s || 0] || A[0]; if (!L) return s; const o = { ...s }; if (L.w !== undefined) o.wand = WAND[L.w][1]; if (L.b !== undefined) o.boden = BODEN[L.b][1]; if (L.f !== undefined) { o.a = STOFF[L.f][1]; o.b = STOFF[L.f][2]; } if (L.l !== undefined) o.licht = LICHT[L.l][1]; if (L.d === 0) o.deko = []; return o; };
+export const stilOf = (kind, t, L) => { const A = STILE[kind] || STILE[t] || STILE[1], s = A[L?.s || 0] || A[0]; if (!L) return s; const o = { ...s }; if (L.w !== undefined) o.wand = WAND[L.w][1]; if (L.b !== undefined) o.boden = BODEN[L.b][1]; if (L.f !== undefined) { o.a = STOFF[L.f][1]; o.b = STOFF[L.f][2]; } if (L.l !== undefined) o.licht = LICHT[L.l][1]; if (L.d === 0) o.deko = []; return o; };
 const gleich = L => !L || !(L.s || L.w !== undefined || L.b !== undefined || L.f !== undefined || L.l !== undefined);
 
 // Dreiecke einmal je Raum nach Boden, Wand und Rest sortieren
@@ -19,7 +19,7 @@ function zonen(r) {
 const TEP = /^tx_teppich/, HOLZ = /^tx_(oak|walnut|laminat|panel)$/, STEIN = /^tx_(marmor|nero|travertin|schiefer)$/;
 const bau = {};
 export async function stilRaum(key, kind, t, L) {
-  const r = await loadRoom(key); if (kind !== 'spiel' && gleich(L)) return r; const st = stilOf(kind, t, L), sig = key + JSON.stringify([st.wand, st.boden, st.a, st.b, st.holz, st.metall, st.stein, st.licht]); if (bau[sig]) return bau[sig];
+  const r = await loadRoom(key); if (!STILE[kind] && gleich(L)) return r; const st = stilOf(kind, t, L), sig = key + JSON.stringify([st.wand, st.boden, st.a, st.b, st.holz, st.metall, st.stein, st.licht]); if (bau[sig]) return bau[sig];
   const Z = zonen(r), g = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'uv', 'uv1']) g.setAttribute(k, r.g.attributes[k]); g.boundingSphere = r.g.boundingSphere; g.setIndex(Z.idx);
   const C0 = r.g.attributes.color.array, C = new Uint8Array(C0), A = hex(st.a), B = hex(st.b), M = hex(st.metall || '#e7e8eb'), Li = hex(st.licht || '#ffe7c4'), done = new Uint8Array(C.length / 4), names = [];
   const rang = {}; for (const { m, s, c } of Z.G) if (m === 'tx_samt' || m === 'tx_stoff' || m === 'paint' || m === 'lack') for (let i = s; i < s + c; i += 3) { const v = Z.idx.array[i] * 4, q = [C0[v], C0[v + 1], C0[v + 2]]; if (sat(q) > 14) { const k = m + q; rang[k] = (rang[k] || 0) + 1; } }
@@ -49,7 +49,7 @@ export async function stilRaum(key, kind, t, L) {
 
 // ---------- Dekoration ----------
 const dm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, envMapIntensity: .36, side: THREE.DoubleSide }), dd = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, envMapIntensity: .08, side: THREE.DoubleSide });
-function frei(r, x0, x1, y0, y1, z0, z1) {
+export function frei(r, x0, x1, y0, y1, z0, z1) {
   const q = r.basis || r; if (!q.bb) { const Z = zonen(q), P = q.g.attributes.position, I = Z.idx.array, B = []; for (const { k, s, c } of Z.G) if (k === 'rest') for (let i = s; i < s + c; i += 3) { const v = [I[i], I[i + 1], I[i + 2]], f = g => v.map(a => P[g](a) / U), x = f('getX'), y = f('getY'), z = f('getZ'); if (Math.max(...x) - Math.min(...x) > 5 || Math.min(...y) > 3.1) continue; B.push(Math.min(...x), Math.max(...x), Math.min(...y), Math.max(...y), Math.min(...z), Math.max(...z)); } q.bb = new Float32Array(B); }
   const B = q.bb; for (let i = 0; i < B.length; i += 6) if (B[i] < x1 && B[i + 1] > x0 && B[i + 2] < y1 && B[i + 3] > y0 && B[i + 4] < z1 && B[i + 5] > z0) return false; return true;
 }
@@ -84,11 +84,30 @@ const D = {
   baldachin(b, r, s, W) { for (let i = 0; i < 9; i++) b.box(i % 2 ? s.a : s.b, W * (i + .5) / 9, 3 - Math.abs(i - 4) * .05, -4.2, W / 9, .03, 4.6, 0, [0, 0, (i - 4) * .05]); b.ball(s.metall, W / 2, 2.95, -4.2, .12); },
   kerzen(b, r, s, W) { for (let i = 0; i < 12; i++) { const x = .3 + i * (W - .6) / 11, h = .1 + (i % 3) * .07; if (!frei(r, x - .1, x + .1, .05, .5, -.75, -.45)) continue; b.cyl('#f3e6d0', x, h / 2, -.6, .04, .04, h).ball('#ffb45e', x, h + .045, -.6, .024, 1, [.8, 1.7, .8]); } },
   masken(b, r, s, W) { for (let i = 0; i < 4; i++) { const x = .9 + i * (W - 1.8) / 3; if (!frei(r, x - .25, x + .25, 2.1, 2.7, -6.95, -6.35)) continue; b.ball(i % 2 ? s.a : s.metall, x - .1, 2.4, -6.8, .14, 0, [1, .62, .3]).ball(i % 2 ? s.a : s.metall, x + .1, 2.4, -6.8, .14, 0, [1, .62, .3]).ball('#140a0e', x - .1, 2.4, -6.75, .05, 0, [1, .6, .3]).ball('#140a0e', x + .1, 2.4, -6.75, .05, 0, [1, .6, .3]); for (let j = 0; j < 3; j++) b.add(new THREE.ConeGeometry(.04, .36, 5), s.b, [x + (j - 1) * .09, 2.66, -6.8], [0, 0, (1 - j) * .35], [1, 1, .3]); } },
+  // Club
+  tanzboden(b, r, s, W, n) { const c = [s.neon || s.a, s.b, '#efe8ff', s.a], x0 = W / 2 - 2.55; b.box('#0d0a10', W / 2, .02, -1.62, 5.3, .04, 2.3); for (let i = 0; i < 10; i++) for (let j = 0; j < 4; j++) { const k = (i * 3 + j * 5 + n) % 7; b.box(k < 4 ? c[k] : k === 4 ? '#3a2a44' : '#1a1420', x0 + .26 + i * .51, .045, -.78 - j * .55, .47, .02, .5, k < 4); } },
+  strahler(b, r, s, W) { b.cyl('#24212a', W / 2, 3.12, -1.6, .03, .03, W - 1, 0, [0, 0, Math.PI / 2]); const c = [s.neon || s.a, s.b, s.licht]; for (let i = 0; i < 7; i++) { const x = .9 + i * (W - 1.8) / 6, k = (i % 3 - 1) * .4; b.cyl('#1a181f', x, 2.96, -1.6, .07, .1, .22, 0, [.3, 0, k]).ball(c[i % 3], x + k * .1, 2.84, -1.55, .07, 1); } },
+  boxen(b, r, s, W) { for (const x of [.42, W - .42]) for (const z of [-.75, -2.4, -4]) if (frei(r, x - .3, x + .3, .1, 1.6, z - .28, z + .28)) { b.box('#16141a', x, .75, z, .56, 1.5, .5); for (const [y, q] of [[.36, .2], [.86, .2], [1.27, .1]]) b.cyl('#34313b', x, y, z + .255, q, q, .03, 0, [Math.PI / 2, 0, 0]).cyl(s.metall, x, y, z + .262, q * .35, q * .35, .03, 0, [Math.PI / 2, 0, 0]); break; } },
+  ampel(b, r, s, W) { b.box('#1a1216', W / 2, 2.74, -.24, .62, .2, .08).ball('#ff3b46', W / 2 - .15, 2.74, -.19, .06, 1).ball('#25603a', W / 2 + .15, 2.74, -.19, .06); for (const x of [.1, W - .1]) for (let i = 0; i < 5; i++) b.cyl(i % 2 ? s.a : s.b, x + (x < 1 ? 1 : -1) * i * .1, 1.55, -.34, .06, .07, 3); },
 };
 export function deko(r, kind, t, L) {
-  if (kind !== 'spiel' && gleich(L) || kind === 'garage') return null; const s = stilOf(kind, t, L), b = new Bau({ bar: .6, lounge: .5, spiel: .5, spa: .6, rest: .8 }[kind] || .85), W = r.h.W, n = (L?.s || 0) + t, off = { kitchen: ['teppich', 'vorhang', 'stehlampe', 'disko', 'paravent', 'lampions', 'bilder'], pool: ['teppich', 'stehlampe', 'paravent', 'spiegel'], spa: ['disko'] }[kind] || [], z = { ...s, metall: s.metall || '#cfd2d6', licht: s.licht || '#ffe7c4' };
-  for (const d of kind === 'spiel' ? [...(s.deko || []), 'schrank'] : s.deko || []) if (!off.includes(d) && D[d]) D[d](b, r, z, W, n);
+  if (!STILE[kind] && gleich(L) || kind === 'garage') return null; const s = stilOf(kind, t, L), b = new Bau({ bar: .6, lounge: .5, spiel: .5, club: .5, spa: .6, rest: .8 }[kind] || .85), W = r.h.W, n = (L?.s || 0) + t, off = { kitchen: ['teppich', 'vorhang', 'stehlampe', 'disko', 'paravent', 'lampions', 'bilder'], pool: ['teppich', 'stehlampe', 'paravent', 'spiegel'], spa: ['disko'] }[kind] || [], z = { ...s, metall: s.metall || '#cfd2d6', licht: s.licht || '#ffe7c4' };
+  for (const d of kind === 'spiel' ? [...(s.deko || []), 'schrank'] : kind === 'club' ? (W > 8 ? ['tanzboden', 'strahler', 'boxen', ...(s.deko || []).filter(x => x !== 'teppich')] : [...(s.deko || []).filter(x => x !== 'disko'), 'ampel']) : s.deko || []) if (!off.includes(d) && D[d]) D[d](b, r, z, W, n);
   const g = new THREE.Group(), a = b.mesh(b.a, dm), l = b.mesh(b.l, glowMat); if (a) g.add(a); if (l) g.add(l); g.userData = { a, l }; return a || l ? g : null;
+}
+// ---------- Nacht im Zimmer: Servierwagen mit Andeutungen, zugezogener Vorhang mit Schild ----------
+const kul = {}; const schild = () => { const c = document.createElement('canvas'); c.width = 256; c.height = 384; const x = c.getContext('2d'); x.fillStyle = '#7a1630'; x.beginPath(); x.roundRect(4, 4, 248, 376, 34); x.fill(); x.strokeStyle = '#e8c070'; x.lineWidth = 7; x.stroke(); x.fillStyle = '#e8c070'; x.beginPath(); x.arc(128, 76, 40, 0, 7); x.fill(); x.fillStyle = '#7a1630'; x.beginPath(); x.arc(144, 66, 34, 0, 7); x.fill(); x.fillStyle = '#fff0d8'; x.textAlign = 'center'; x.font = '600 50px "Josefin Sans", sans-serif'; ['Bitte', 'nicht', 'stören'].forEach((s, i) => x.fillText(s, 128, 190 + i * 62)); const m = new THREE.CanvasTexture(c); m.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshBasicMaterial({ map: m, transparent: true }); };
+export function kulisse(art, n) { // art: 'zu' Vorhang, 'wagen' Abend, 'morgen' danach. Geometrien werden geteilt.
+  const k = art + n % 4; if (!kul[k]) { const b = new Bau(art === 'zu' ? .42 : .62), F = [['#8c1c34', '#a62a44'], ['#2a4a68', '#36597a'], ['#6a3a78', '#7c4a8c'], ['#8a5a2c', '#a06c38']][n % 4];
+    if (art === 'zu') { for (let i = 0; i < 34; i++) b.cyl(F[i % 2], .24 + i * .185, 1.62, -.36 + (i % 2) * .05, .1, .12, 3.02); b.box('#d8a84c', 3.3, 3.13, -.26, 6.4, .05, .06).box('#ffb868', 3.3, .035, -.42, 6, .03, .02, 1).box('#ffc890', 3.3, 3.2, -.42, 6, .02, .02, 1); }
+    else { const x = 4.45, z = -3.75; b.box('#f6f2ea', x, .4, z, .8, .72, .5).box('#c8a050', x, .78, z, .86, .03, .56).box('#f6f2ea', x, .795, z, .7, .01, .42); b.cyl('#c8ccd2', x - .22, .9, z, .1, .08, .2).cyl('#2f5a3a', x - .2, 1.04, z, .035, .04, .26, 0, [.2, 0, -.3]).cyl('#d8b050', x - .155, 1.17, z + .03, .018, .02, .06, 0, [.2, 0, -.3]);
+      for (const d of [.02, .13]) b.cyl('#f0e0b0', x + d, .97, z + .1, .03, .022, .11).cyl('#e8eef2', x + d, .87, z + .1, .005, .005, .1).cyl('#e8eef2', x + d, .81, z + .1, .032, .032, .008); 
+      ['#d8465c', '#4878c8', '#e0b040'].forEach((c, i) => b.box(c, x + .22 + i * .055, .808 + i * .004, z + .16 - i * .02, .055, .006, .055, 0, [0, i * .5, 0])); b.box('#2f6fd0', x + .02, .82, z - .12, .12, .035, .07).box('#f4f8ff', x + .02, .839, z - .12, .08, .004, .025);
+      b.box('#3a1024', x + .28, .84, z - .1, .2, .09, .14).box('#d8a84c', x + .28, .845, z - .028, .03, .03, .01).box('#4a1830', x + .28, .892, z - .1, .21, .02, .15);
+      if (n % 2) b.cyl('#c83a50', x - .02, .9, z - .02, .012, .012, .2).ball('#c82a44', x - .02, 1.01, z - .02, .035); else b.box('#1a1418', x - .05, .06, z + .5, .26, .12, .18).box('#d8a84c', x - .05, .125, z + .5, .27, .012, .03);
+      if (art === 'morgen') { for (const [a, c, d, w] of [[3.1, .05, -3.7, .5], [3.45, .07, -3.45, .4], [1.5, .05, -3.2, .5]]) for (let i = 0; i < 4; i++) b.ball(i % 2 ? '#f8f6f0' : '#e6e2da', a + Math.cos(i * 2.1) * .13, c, d + Math.sin(i * 2.1) * .1, w * .36, 0, [1, .28, .8]); for (let i = 0; i < 7; i++) b.ball('#fbf8f2', 1.6 + i * .27, .74 + (i % 2) * .03, -4.95 + Math.sin(i * 1.9) * .16, .2, 0, [1, .32, .9]); b.box('#7a2a44', 2.6, .03, -2.9, .07, .02, .24, 0, [0, .6, 0]).box('#7a2a44', 2.75, .03, -2.7, .07, .02, .24, 0, [0, -.4, 0]).box('#f2c0c8', 2.1, .8, -4.72, .5, .03, .3, 0, [0, .3, 0]); } }
+    kul[k] = [b.mesh(b.a, dm), b.mesh(b.l, glowMat)]; }
+  const g = new THREE.Group(); for (const q of kul[k]) if (q) g.add(new THREE.Mesh(q.geometry, q.material)); if (art === 'zu') { const s = new THREE.Mesh(kul.sg ??= new THREE.PlaneGeometry(.62, .93), kul.sm ??= schild()); s.position.set(3.3, 1.72, -.1); g.add(s); } return g;
 }
 export const dekoDunkel = (g, d) => { if (!g || g.userData.d === d) return; g.userData.d = d; if (g.userData.a) g.userData.a.material = d ? dd : dm; if (g.userData.l) g.userData.l.visible = !d; };
 export const weg = g => g?.traverse(o => o.geometry?.dispose());

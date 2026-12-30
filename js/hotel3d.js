@@ -2,15 +2,17 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from '../vendor/RoomEnvironment.js';
 import { loadRoom, roomMesh, setDark, paintSky, waterT, roomInfo } from './assets.js';
-import { stilRaum, deko, dekoDunkel, weg, vorschau } from './stil.js';
+import { stilRaum, deko, dekoDunkel, weg, vorschau, frei, kulisse } from './stil.js';
 import { Person } from './people.js';
 import { loadCity, buildings, towers, flat, roads, daylight, sun, flatMat } from './skyline.js';
-import { SEGMENTS, ROLES } from './data.js';
+import { SEGMENTS, ROLES, CHAR_SEX } from './data.js';
 import { guestFloors, wingFloor } from './sim.js';
 import { lookOf } from './look.js';
+const BADE = { f: ['Female_Adult_03', 'Sports_Female_02'], m: ['Male_Adult_14', 'Sports_Male_04', 'Male_Adult_12', 'Business_Male_06'] };
+const NACHT = ['Female_Adult_11', 'Male_Adult_12', 'Female_Adult_14', 'Male_Adult_08', 'Female_Adult_05', 'Business_Female_01', 'Male_Adult_14', 'Female_Adult_03', 'Male_Adult_03', 'Female_Adult_15'];
 export const FH = 3.5, W = 33, D = 7;
-const AMB = { bar: [0, .85, .7, .62, .6], lounge: [0, .7, .65, .6, .55], spa: [0, .95, .8, .75, .7], garage: [0, .7, .75, .75, .75], spiel: [0, .6, .6, .6, .55] };
-const LANE = { lobby: .7, bar: 3.0, rest: 2.95, kitchen: 5.0, room: 1.9, spa: 1.0, pool: .5, garage: .9, lounge: 2.6, spiel: 2.6, rohbau: 1 };
+const AMB = { bar: [0, .85, .7, .62, .6], lounge: [0, .7, .65, .6, .55], spa: [0, .95, .8, .75, .7], garage: [0, .7, .75, .75, .75], spiel: [0, .6, .6, .6, .55], club: [0, .6, .55, .55, .5] };
+const LANE = { lobby: .7, bar: 3.0, rest: 2.95, kitchen: 5.0, room: 1.9, spa: 1.0, pool: .5, garage: .9, lounge: 2.6, spiel: 2.6, club: 2.95, rohbau: 1 };
 const ENTRY = { lobby: ['lift'], room: ['in'] };
 
 export class Hotel3D {
@@ -30,6 +32,7 @@ export class Hotel3D {
     put('lobby', 'lobby', a.lobby, 0, 0, 12); put('rest', 'rest', a.rest, 12, 0, 12); put('bar', 'bar', a.bar, 24, 0, 9);
     if (a.rest) put('kitchen', 'rest', a.rest, 3.5, -FH, 7); if (a.garage) put('garage', 'garage', a.garage, a.rest ? 10.8 : 9.5, -FH, 14); else put('garage', 'garage', 0, 10.8, -FH, 14);
     if (a.spiel) L.push({ key: 'lounge' + a.spiel, area: 'spiel', kind: 'spiel', t: a.spiel, x: 25.4, y: -FH, w: 6.6 });
+    if (a.club) L.push({ key: 'bar' + a.club, area: 'club', kind: 'club', t: a.club, x: 10.9, y: -2 * FH, w: 9 }, { key: 'lounge' + a.club, area: 'club', kind: 'club', t: a.club, x: 19.9, y: -2 * FH, w: 6.6 });
     for (let i = 0; i < nf - (wing ? 1 : 0); i++) for (let k = 0; k < 5; k++) L.push({ key: h.floors[i] ? 'room' + h.floors[i] : 'rohbau1', area: 'room', kind: 'room', t: h.floors[i], x: k * 6.6, y: FH * (i + 1), w: 6.6, floor: i, no: `${i + 1}0${k + 1}` });
     if (wing) { const y = FH * nf; put('spa', 'spa', a.spa, 0, y, 9); put('pool', 'pool', a.pool, 9, y, 14); put('lounge', 'lounge', a.lounge, 23, y, 6.6); L.push({ key: 'rohbau1', area: 'terrasse', kind: 'terrasse', t: 0, x: 29.6, y, w: 3.4 }); }
     for (const m of L) m.look = lookOf(h, m); return L;
@@ -39,7 +42,7 @@ export class Hotel3D {
     const R = Object.fromEntries(await Promise.all([...new Map(L.map(m => [m.key + m.kind + JSON.stringify(m.look), m]))].map(async ([k, m]) => [k, m.t ? await stilRaum(m.key, m.kind, m.t, m.look) : await loadRoom(m.key)]))); if (tok !== this.tok) return;
     this.mods.forEach(m => weg(m.dk)); this.root.clear(); this.mods = L;
     for (const m of L) {
-      const Q = R[m.key + m.kind + JSON.stringify(m.look)]; m.mesh = roomMesh(Q); if (m.t && (m.dk = deko(Q, m.kind, m.t, m.look))) { m.dk.position.set(m.x, m.y, 0); this.root.add(m.dk); } m.mesh.position.set(m.x, m.y, 0); if (m.t === 0) { const s = m.w / 6.6; m.mesh.scale.x *= s; } m.spots = m.t ? Q.h.spots.map((s, i) => ({ ...s, i })) : []; m.used = {}; this.root.add(m.mesh);
+      const Q = R[m.key + m.kind + JSON.stringify(m.look)]; m.mesh = roomMesh(Q); if (m.t && (m.dk = deko(Q, m.kind, m.t, m.look))) { m.dk.position.set(m.x, m.y, 0); this.root.add(m.dk); } m.mesh.position.set(m.x, m.y, 0); if (m.t === 0) { const s = m.w / 6.6; m.mesh.scale.x *= s; } m.spots = m.t ? Q.h.spots.map((s, i) => ({ ...s, i })) : []; if (m.kind === 'club' && m.w > 8) for (let i = 0; i < 10; i++) { const x = 2.4 + (i % 5) * 1.02 + (i > 4 ? .5 : 0), z = i > 4 ? -2.35 : -1.1; if (frei(Q, x - .3, x + .3, .2, 1.7, z - .3, z + .3)) m.spots.push({ k: 'tanz', x, z, r: (i * 47) % 120 - 60, i: 90 + i }); } m.used = {}; this.root.add(m.mesh);
       const wall = new THREE.Mesh(BX, this.stone); wall.scale.set(.26, FH, .16); wall.position.set(m.x, m.y + FH / 2 - .08, .06); this.root.add(wall);
     }
     const top = FH * (h.floors.length + 1), box = (x, y, z, w, hh, d, mat) => { const b = new THREE.Mesh(BX, mat); b.position.set(x, y, z); b.scale.set(w, hh, d); this.root.add(b); return b; };
@@ -47,8 +50,8 @@ export class Hotel3D {
     for (const x of [-.2, W + .2]) box(x, top / 2 - .07, -D / 2, .42, top, D + .3, this.stone); box(W / 2, top / 2, -D - .12, W + .8, top, .16, this.stone);
     box(W / 2, top + .12, -D / 2, W + 1.4, .3, D + 1.1, this.stone); box(W / 2, top + .42, -D / 2, W + .9, .34, D + .6, this.dark);
     // Untergeschoss im Erdreich
-    const bx0 = Math.min(...L.filter(m => m.y < 0).map(m => m.x)), bx1 = Math.max(...L.filter(m => m.y < 0).map(m => m.x + m.w)); 
-    box((bx0 - 200) / 2, -FH / 2 - 18, -D / 2 - 40, bx0 + 200, FH + 35.8, D + 80, this.soil); box((bx1 + 235) / 2, -FH / 2 - 18, -D / 2 - 40, 235 - bx1, FH + 35.8, D + 80, this.soil); box((bx0 + bx1) / 2, -FH - 18.2, -D / 2 - 40, bx1 - bx0 + .1, 36, D + 80, this.soil); box((bx0 + bx1) / 2, -FH / 2 - .1, -D - 20.2, bx1 - bx0, FH, 40, this.soil); box(bx1 + .1, -FH / 2, 0, .3, FH, .3, this.stone);
+    const tief = L.some(m => m.y < -FH - 1) ? 2 : 1; for (let l = 1; l <= tief; l++) { const U = L.filter(m => Math.abs(m.y + l * FH) < .1), a = Math.min(...U.map(m => m.x)), b = Math.max(...U.map(m => m.x + m.w)), y = -FH * (l - .5) - .15, hh = FH + .1; box((a - 200) / 2, y, -D / 2 - 40, a + 200, hh, D + 80, this.soil); box((b + 235) / 2, y, -D / 2 - 40, 235 - b, hh, D + 80, this.soil); box((a + b) / 2, y, -D - 20.2, b - a, hh, 40, this.soil); box(b + .1, y + .05, 0, .3, FH, .3, this.stone); if (l > 1) box((a + b) / 2, -FH * (l - 1) - .07, .1, b - a + .5, .2, .26, this.stone); }
+    box(17.5, -tief * FH - 18.2, -D / 2 - 40, 435, 36, D + 80, this.soil);
     for (const [x, w] of [[-100.4, 200], [W + 100.4, 200]]) { box(x, -.03, -D / 2 - 1, w, .12, D + 2, this.stone); }
     // Schriftzug
     const c = document.createElement('canvas'); c.width = 1024; c.height = 160; const g = c.getContext('2d'); g.font = '600 118px "Josefin Sans", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#ff9a3d'; g.shadowBlur = 22; g.fillStyle = '#ffe3b0'; g.fillText(h.name, 512, 88, 990); g.shadowBlur = 0; g.fillStyle = '#fff3da'; g.fillText(h.name, 512, 88, 990);
@@ -73,7 +76,7 @@ export class Hotel3D {
     if (p.mod && p.spot) delete p.mod.used[p.spot.i]; const old = p.mod; p.mod = m; p.spot = s; p.want = clip; if (s) m.used[s.i] = p;
     const tgt = [m.x + s.x, s.z]; const amb = AMB[m.kind]?.[m.t] ?? 1;
     if (old === m) p.path = this.route(m, p.P.root.position, tgt);
-    else { const go = () => { p.P.setAmb(amb); const e = m.spots.find(q => (ENTRY[m.kind] || []).includes(q.k)), ex = e ? [m.x + e.x, e.z] : [m.x + (tgt[0] - m.x < m.w / 2 ? .35 : m.w - .35), -LANE[m.kind] - .4]; p.P.root.position.set(ex[0], m.y, ex[1]); p.P.root.visible = true; p.path = this.route(m, p.P.root.position, tgt); };
+    else { const go = () => { p.P.setAmb(amb); p.P.dress(p.role !== 'gast' ? null : m.kind === 'pool' && p.P.badbar() ? 'bade' : m.kind === 'pool' || m.kind === 'spa' ? 'mantel' : null, parseInt(String(p.id).slice(1)) || 0); const e = m.spots.find(q => (ENTRY[m.kind] || []).includes(q.k)), ex = e ? [m.x + e.x, e.z] : [m.x + (tgt[0] - m.x < m.w / 2 ? .35 : m.w - .35), -LANE[m.kind] - .4]; p.P.root.position.set(ex[0], m.y, ex[1]); p.P.root.visible = true; p.path = this.route(m, p.P.root.position, tgt); };
       if (!old || !p.P.root.visible) go(); else { const e = old.spots.find(q => (ENTRY[old.kind] || []).includes(q.k)); p.path = this.route(old, p.P.root.position, e ? [old.x + e.x, e.z] : [old.x + (p.P.root.position.x - old.x < old.w / 2 ? .3 : old.w - .3), -LANE[old.kind]]); p.then = go; } }
     p.sat = false;
   }
@@ -94,8 +97,9 @@ export class Hotel3D {
       else if (s.role === 'begleitung') { if (H > 17 || H < 2) say(s.id, s.ch, s.sex, s.role, H > 21 || H < 2 ? 'lounge' : 'bar', ['sit', 'bar', 'stand'], 'sit', 40); } }
     if (h.manager && H > 7 && H < 20 && !h.manager.train) say(h.manager.id, h.manager.ch, h.manager.sex, 'manager', ['lobby', 'rest', 'bar'][Math.floor(H / 2) % 3], ['stand', 'queue', 'serve'], 'docs', 20);
     if (h.open && h.sh?.on && !h.sh.closed && (H > 17 || H < 1)) h.sh.partners.slice(0, 3).forEach((p, i) => say(p.id, p.ch, p.sex, 'partner', h.areas.bar && i ? 'bar' : 'lobby', ['stand', 'sit', 'bar', 'queue'], i % 2 ? 'phone' : 'talk', 35));
+    const K = h.club; if (h.open && h.areas.club && K?.on && !K.zu && K.jetzt && K.jetzt !== 'zu' && (H > 21 || H < 4)) { const N = [3, 6, 8, 9][h.areas.club - 1]; for (let i = 0; i < N; i++) { const c = NACHT[(i * 3 + (K.nacht || 0)) % NACHT.length], sep = i % 4 === 3, q = K.jetzt === 'jazz' || K.jetzt === 'tabledance'; W0.push({ id: 'k' + i, ch: c, sex: CHAR_SEX[c], role: 'gast', k: 'club', r: sep, spots: sep ? ['sit', 'stand'] : q ? ['sit', 'bar', 'stand', 'tanz'] : i % 3 === 2 ? ['bar', 'stand', 'tanz'] : ['tanz', 'stand'], clip: sep ? 'sit' : q ? 'talk' : i % 3 === 2 ? 'drink' : ['dance', 'laugh', 'dance'][i % 3], hold: 30 }); } W0.push({ id: 'kb', ch: 'Business_Male_06', sex: 'm', role: 'gast', k: 'club', spots: ['barkeep'], clip: 'worktable', hold: 1e9 }); }
     let c = 0; for (const g of h.guests) { if (c >= 15) break; const q = (g.id * 37) % 100; let k = null, sp, cl = 'idle', hold = 30;
-      if (H >= 7 && H < 10.5 && q < 70 && h.areas.rest) { k = 'rest'; sp = ['dine']; cl = 'dine'; hold = 60; } else if (H >= 10.5 && H < 18) { if (g.wish.pool && h.areas.pool && q < 60) { k = 'pool'; sp = ['stand', 'lounge']; cl = 'idle'; } else if (g.wish.spa && h.areas.spa) { k = 'spa'; sp = ['sauna', 'lounge', 'stand']; cl = 'sit'; hold = 60; } else if (q < 26) { k = 'lobby'; sp = ['sit', 'stand', 'queue']; cl = 'talk'; } else if (q < 50) { k = 'room'; sp = ['stand', 'sit']; cl = 'phone'; } }
+      if (H >= 7 && H < 10.5 && q < 70 && h.areas.rest) { k = 'rest'; sp = ['dine']; cl = 'dine'; hold = 60; } else if (H >= 10.5 && H < 18) { if (g.wish.pool && h.areas.pool && q < 60) { const L = BADE[g.sex]; c++; say('b' + g.id, g.id % 3 ? L[g.id % L.length] : g.ch, g.sex, 'gast', 'pool', g.id % 2 ? ['lounge', 'stand'] : ['stand', 'lounge'], ['idle', 'talk', 'laugh'][g.id % 3], hold); } else if (g.wish.spa && h.areas.spa) { k = 'spa'; sp = ['sauna', 'lounge', 'stand']; cl = 'sit'; hold = 60; } else if (q < 26) { k = 'lobby'; sp = ['sit', 'stand', 'queue']; cl = 'talk'; } else if (q < 50) { k = 'room'; sp = ['stand', 'sit']; cl = 'phone'; } }
       else if (H >= 18 && H < 21.5) { k = q < 55 && h.areas.rest ? 'rest' : h.areas.bar && q < 85 ? 'bar' : 'lobby'; sp = k === 'rest' ? ['dine'] : ['bar', 'sit', 'stand', 'queue']; cl = k === 'rest' ? 'dine' : 'talk'; hold = 60; } else if (H >= 21.5 || H < 1) { if (h.areas.bar && g.wish.bar) { k = 'bar'; sp = ['bar', 'stand', 'sit']; cl = ['drink', 'laugh', 'talk', 'dance'][q % 4]; hold = 25; } else if (H < 23.3 && H > 2) { k = 'room'; sp = ['stand', 'sit']; cl = 'idle'; } }
       if (k) { c++; say('g' + g.id, g.ch, g.sex, 'gast', k, sp, cl, hold); } }
     return W0;
@@ -104,9 +108,9 @@ export class Hotel3D {
     const want = this.plan(min), by = Object.fromEntries(want.map(w => [w.id, w]));
     for (const p of [...this.people]) if (!by[p.id]) { if (p.leaving) continue; p.leaving = 1; if (p.mod && p.P.root.visible && !p.path) { const m = p.mod; p.P.play('walk'); p.path = this.route(m, p.P.root.position, [m.x + (p.P.root.position.x - m.x < m.w / 2 ? .3 : m.w - .3), -LANE[m.kind]]); p.then = () => this.drop(p); } else this.drop(p); }
     for (const w of want) {
-      let p = this.people.find(q => q.id === w.id); if (p?.leaving) continue; if (!p) { if (this.people.length > 26) continue; p = this.add(w.id, w.ch, w.sex, w.role); }
+      let p = this.people.find(q => q.id === w.id); if (p?.leaving) continue; if (!p) { if (this.people.length > 28) continue; p = this.add(w.id, w.ch, w.sex, w.role); }
       p.hold -= .5; if (p.mod && p.mod.kind === w.k && (p.hold > 0 || p.path)) continue; if (p.path) continue;
-      const ms = this.mods.filter(m => m.kind === w.k && m.t); if (!ms.length) { continue; } const m = w.k === 'room' ? ms[Math.floor(Math.random() * ms.length)] : ms[0]; let s = null; for (const k of w.spots) { const S = this.spotsOf(m, [k]); if (S.length) { s = S[Math.floor(Math.random() * S.length)]; break; } }
+      const ms = this.mods.filter(m => m.kind === w.k && m.t); if (!ms.length) { continue; } const m = w.k === 'room' ? ms[Math.floor(Math.random() * ms.length)] : w.k === 'club' && w.r ? ms.find(m => m.w < 8) : ms[0]; let s = null; for (const k of w.spots) { const S = this.spotsOf(m, [k]); if (S.length) { s = S[Math.floor(Math.random() * S.length)]; break; } }
       p.hold = w.hold * (.7 + Math.random() * .6); if (s) this.place(p, m, s, w.clip); else if (p.mod && p.mod.kind !== w.k) this.drop(p);
     }
   }
@@ -126,16 +130,21 @@ export class Hotel3D {
   }
   baseY(p) { return p.then ? p.P.root.position.y : p.mod.y; }
   arrive(p) { const s = p.spot; p.P.speedK = 1; const fw = SITF[p.mod.kind + s.k] || 0; if (fw) { o2(p, s, fw); } p.P.root.rotation.y = s.r * Math.PI / 180; p.P.root.position.y = p.mod.y + (s.y || 0); const sit = { sit: 'sit', dine: 'dine', bar: 'sit', lounge: 'sit', sauna: 'sit' }[s.k]; p.P.play(sit || (p.want === 'sit' || p.want === 'dine' ? 'idle' : p.want) || 'idle'); p.P.shadow.visible = !s.y; }
-  lights(min) { const H = min / 60, h = this.h; if (!h) return; for (const m of this.mods) { if (!m.t) { setDark(m.mesh, H < 6.5 || H > 20); continue; } let d = false; if (m.kind === 'room') { const i = Number(m.no) % 7, occ = h.guests.length / 20; if (H < 6.2 || H > 23) d = !(H > 23 && i === 3); else if (H > 18.5) d = i / 7 > .25 + occ; } else if (m.kind === 'rest' || m.kind === 'kitchen' || m.kind === 'spa' || m.kind === 'pool') d = H < 5.8 || H > 23.4; else if (m.kind === 'bar') d = H > 2 && H < 9; else if (m.kind === 'lounge') d = H > 4 && H < 15; else if (m.kind === 'spiel') d = H > 4 && H < 19; if (m === this.focus) d = false; setDark(m.mesh, d); dekoDunkel(m.dk, d); } }
+  // Verdeckte Zweisamkeit: abends steht ein Servierwagen im Zimmer, nachts ist zugezogen, morgens sieht man nur die Handtücher
+  nacht(H) {
+    const h = this.h, id = (h.nl?.tag || 0) + (H < 14 ? 0 : 1), art = !h.open ? '' : H >= 22 || H < 5 ? 'zu' : H >= 19.5 ? 'wagen' : H >= 6.5 && H < 11.5 ? 'morgen' : '', p = Math.min(.5, .08 + h.guests.filter(g => ['paar', 'party', 'vip'].includes(g.seg)).length / 30);
+    for (const m of this.mods) { if (m.kind !== 'room' || !m.t) continue; const r = Math.abs(Math.sin(Number(m.no) * 12.9898 + id * 4.137) * 43758.5) % 1, a = h.guests.length > 2 && r < p ? art : '', w = a === 'zu' && m === this.focus ? 'wagen' : a; if (m.kn === w) continue; if (m.kg) this.root.remove(m.kg); m.kn = w; m.kg = null; if (w) { m.kg = kulisse(w, Number(m.no) + id); m.kg.position.set(m.x, m.y, 0); this.root.add(m.kg); } }
+  }
+  lights(min) { const H = min / 60, h = this.h; if (!h) return; this.nacht(H); for (const m of this.mods) { if (!m.t) { setDark(m.mesh, H < 6.5 || H > 20); continue; } let d = false; if (m.kind === 'room') { const i = Number(m.no) % 7, occ = h.guests.length / 20; if (H < 6.2 || H > 23) d = !(H > 23 && i === 3); else if (H > 18.5) d = i / 7 > .25 + occ; } else if (m.kind === 'rest' || m.kind === 'kitchen' || m.kind === 'spa' || m.kind === 'pool') d = H < 5.8 || H > 23.4; else if (m.kind === 'bar') d = H > 2 && H < 9; else if (m.kind === 'lounge') d = H > 4 && H < 15; else if (m.kind === 'spiel') d = H > 4 && H < 19; else if (m.kind === 'club') d = !(h.club?.on && !h.club.zu && h.club.jetzt !== 'zu' && (H > 20 || H < 5)); if (m.kn === 'zu') d = true; if (m === this.focus) d = false; setDark(m.mesh, d); dekoDunkel(m.dk, d); } }
   fit(w, hgt, pad = [0, 0]) { this.cam.aspect = w / hgt; this.cam.updateProjectionMatrix(); this.asp = w / hgt; this.pad = pad; }
-  home() { this.focus = null; const v = this.view, H = this.top || 14; const th = Math.tan(13 * Math.PI / 180) * 2; v.tx = W / 2; v.ty = H / 2 - 1.3; v.td = Math.max((W + 2.5) / (th * this.asp), (H + 9) / th); this.maxD = v.td * 1.25; if (this.asp < .8) { v.td *= .8; } this.lights(this.min || 720); }
+  home() { this.focus = null; const v = this.view, H0 = this.top || 14, H = this.h?.areas.club ? H0 + FH : H0; const th = Math.tan(13 * Math.PI / 180) * 2; v.tx = W / 2; v.ty = H / 2 - 1.3 - (H - H0); v.td = Math.max((W + 2.5) / (th * this.asp), (H + 9) / th); this.maxD = v.td * 1.25; if (this.asp < .8) { v.td *= .8; } this.lights(this.min || 720); }
   // blatt: ein offenes Bedienfeld verdeckt unten (Handy) oder rechts (Tablet) einen Teil des Bildes, der Raum rückt ins freie Feld
   look(m, k = 1, blatt = 0) { this.focus = m; this.blatt = blatt; const v = this.view, th = Math.tan(13 * Math.PI / 180) * 2, hoch = this.asp < .8; if (blatt) { const fw = hoch ? 1 : 1 - 412 / innerWidth, fh = hoch ? .26 : .8; v.td = Math.max(Math.min(m.w, hoch ? 7.5 : 99) * .97 / (th * this.asp * fw), 3.5 / (th * fh)) + 1; v.tx = m.x + m.w / 2 + (hoch ? 0 : v.td * th * this.asp * (1 - fw) / 2); v.ty = m.y + 1.6 - (hoch ? v.td * th * .285 : 0); } else { v.tx = m.x + m.w / 2; v.ty = m.y + 1.55 - (this.lift || 0); v.td = Math.max(m.w * .95 / (th * this.asp), 3.7 / th) * k + 1; if (hoch) v.td = Math.min(v.td, 22); } setDark(m.mesh, false); dekoDunkel(m.dk, false); }
-  pan(dx, dy, hgt) { const v = this.view, s = v.d * Math.tan(13 * Math.PI / 180) * 2 / hgt; v.tx = v.x = Math.max(-2, Math.min(W + 2, v.tx - dx * s)); v.ty = v.y = Math.max(-2, Math.min((this.top || 14) + 2, v.ty + dy * s)); this.focus = null; }
+  pan(dx, dy, hgt) { const v = this.view, s = v.d * Math.tan(13 * Math.PI / 180) * 2 / hgt; v.tx = v.x = Math.max(-2, Math.min(W + 2, v.tx - dx * s)); v.ty = v.y = Math.max(this.h?.areas.club ? -5.5 : -2, Math.min((this.top || 14) + 2, v.ty + dy * s)); this.focus = null; }
   zoom(f) { const v = this.view; v.td = Math.max(7, Math.min(this.maxD || 120, v.td * f)); }
   hit(nx, ny) { const r = new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2(nx, ny), this.cam); for (const z of [0, -3, -6.9]) { const t = (z - r.ray.origin.z) / r.ray.direction.z, x = r.ray.origin.x + r.ray.direction.x * t, y = r.ray.origin.y + r.ray.direction.y * t, m = this.mods.find(m => x >= m.x && x < m.x + m.w && y >= m.y && y < m.y + FH); if (m) return m; } return null; }
   project(x, y, z, w, h) { const p = new THREE.Vector3(x, y, z).project(this.cam); return [(p.x + 1) / 2 * w, (1 - p.y) / 2 * h, p.z < 1]; }
   render() { this.r.render(this.scene, this.cam); }
 }
-const SITF = { lobbysit: .22, loungesit: .22, barsit: .15, roomsit: .1, spalounge: -.1 }, o2 = (p, s, f) => { const a = s.r * Math.PI / 180; p.P.root.position.x += Math.sin(a) * f; p.P.root.position.z += Math.cos(a) * f; };
+const SITF = { clubsit: .2, clubbar: .15, lobbysit: .22, loungesit: .22, barsit: .15, roomsit: .1, spalounge: -.1 }, o2 = (p, s, f) => { const a = s.r * Math.PI / 180; p.P.root.position.x += Math.sin(a) * f; p.P.root.position.z += Math.cos(a) * f; };
 const BX = new THREE.BoxGeometry(1, 1, 1);

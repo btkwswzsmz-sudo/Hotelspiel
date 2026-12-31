@@ -122,7 +122,7 @@ export const MOTIVE = [
     ['{N} hat sich das Handtuch um die Schultern gelegt. Ein Tropfen läuft ihm den Hals hinunter, über die Brust, sehr gemächlich. Er verfolgt deinen Blick. „[Sie wetten|Du wettest] doch nicht etwa, wie weit er kommt?“', [
       ['„Bis zum Gürtel. Ich setze zehn Euro.“', 'Er kommt nicht bis zum Gürtel. Dein Finger ist schneller. „Betrug“, sagt {N} und atmet dabei flach.', 21],
       ['„Ich denke an die Heizkosten.“', '„[Sie lügen|Du lügst] schlecht“, sagt er. „Aber mit sehr schönen Augen.“', 19],
-      ['Ihm mit dem Handtuch die Haare trocknen', 'Es wird ein ungewöhnlich gründliches Trocknen. Irgendwann hält er deine Handgelenke fest. Ganz leicht. „Trocken“, sagt er. Niemand bewegt sich.', 20]]]],
+      ['Ihm mit dem Handtuch die Haare trocknen', 'Es wird ein ungewöhnlich gründliches Trocknen. Irgendwann hält er ganz leicht deine Handgelenke fest. „Ich bin trocken“, sagt er, und keiner von euch bewegt sich.', 20]]]],
     ruf: ['„Es hat aufgehört zu regnen. Ich finde das schade.“', '„Ihr Hemd hängt über der Heizung. Von mir aus muss es nicht trocken werden.“'],
     echo: ['Das Hemd dampft über dem Heizkörper vor sich hin. {N} sitzt im Handtuch da und liest die Nebenkosten vor, als trüge er einen Frack.', 'Ein Wassertropfen fällt aus seinem Haar genau auf die Zahl, um die es geht. „Verwischt“, sagt {N}. „Wie passend.“'],
     mo: ['Es regnet noch immer. {N} öffnet am Morgen das Fenster und hält absichtlich den Arm hinaus. „Nur, falls du noch einen Grund brauchst.“'],
@@ -194,7 +194,7 @@ export const MOTIVE = [
       ['Die Hand nach dem Lichtschalter ausstrecken', '„Klack“, sagt {N}, noch bevor du ihn erreicht hast, und schließt die Augen.', 21],
       ['Den Kragen wieder richten. Erst {seinen}, dann deinen.', 'Es wäre schneller gegangen, wenn {er} nicht jedes Mal den Kopf dazwischen gehalten hätte.', 19]]]],
     ruf: ['„Man könnte die Sicherung noch einmal prüfen.“', '„Es ist sehr hell hier. Finden Sie nicht auch?“'],
-    echo: ['Die Lampe flackert. Ihr haltet beide den Atem an. Sie bleibt an. „Schade“, sagt jemand. Es ist nicht zu klären, wer.', '{N} wischt sich unauffällig über den Hals. „Ist es weg?“ Es ist nicht weg. „Ja“, sagst du.'],
+    echo: ['Die Lampe flackert, und ihr haltet beide den Atem an. Sie bleibt an. „Schade“, sagt jemand, und es lässt sich nicht klären, wer von euch es war.', '{N} wischt sich unauffällig über den Hals. „Ist es weg?“ Es ist nicht weg. „Ja“, sagst du.'],
     mo: ['Morgens stellt sich heraus: Die Sicherung war gar nicht defekt. Jemand hat sie herausgedreht. {N} trinkt sehr konzentriert {seinen} Kaffee.'],
     wi: ['{N} legt zur Begrüßung etwas Kleines, Rundes auf den Tisch. Eine Sicherung. „Aus deinem Kasten“, sagt {er}. „Falls es heute wieder dunkel werden muss.“'],
     tl: ['„Bei mir ist der Strom weg“, sagt {N}. Im Hintergrund läuft laut und deutlich ein Radio. „Ganz schlimm.“'] },
@@ -219,7 +219,7 @@ export const MOTIVE = [
       ['Für das vierte Bild eine Grimasse ziehen', 'Blitz. {N} lacht so sehr, dass der Hocker kippt. Ihr steht nicht sofort wieder auf.', 19]]],
     ['{N} reißt den Streifen in der Mitte durch und gibt dir die obere Hälfte. „[Sie bekommen|Du bekommst] die anständigen“, sagt {er}. „Die anderen sehe ich mir an, wenn ich allein bin.“', [
       ['„Tauschen wir.“', '„Nur gegen das Original“, sagt {N} und meint eindeutig nicht das Papier.', 21],
-      ['„Was sieht man denn auf Nummer vier?“', '{N} sieht noch einmal nach. Dreht das Bild. Dreht es zurück. „Kunst“, sagt {er}.', 20],
+      ['„Was sieht man denn auf Nummer vier?“', '{N} sieht noch einmal nach, dreht das Bild um und wieder zurück. „Das ist Kunst“, sagt {er}.', 20],
       ['Die Hälfte in die Brusttasche stecken. {Seine} Brusttasche.', 'Du brauchst dafür länger als nötig. „Da sitzt es gut“, sagt {N}, und du sollst die Hand ruhig noch dalassen.', 20]]]],
     ruf: ['„Ich möchte noch einmal das vierte Bild sehen.“', '„Der Automat auf dem Flur blinkt. Ich glaube, er vermisst uns.“'],
     echo: ['Aus dem Ordner rutscht ein halber Fotostreifen. {N} schiebt ihn sehr schnell unter die Kaffeetasse. „Beleg“, sagt {er}.', 'Auf dem Flur blitzt es, dann kichert jemand. {N} sieht dich an. „Amateure“, sagt {er}.'],

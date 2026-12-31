@@ -20,6 +20,8 @@ import * as HV from './hausview.js';
 import { fremd, bordelle, hotels, profil } from './haus.js';
 import { regie, teamSzene } from './regie.js';
 import { fresh, useHeard } from './frisch.js';
+import { wesen, faerbe } from './wesen.js';
+import { blick, stil, NAMEN } from './detail.js';
 import { STAFF, STAFF_TRAIT, STAFF_TALK } from './mehr.js';
 import { g, Scene, newBond, TEMPER, TAGNAME, HUSH } from './flirt.js';
 
@@ -190,8 +192,8 @@ async function application(p) {
   if (i === 0) return interview(p); if (i === 1) { J2.drop(S, p); M.hire(S, H, p); toast(`${p.name} gehört jetzt zum Team.`); } if (i === 2) J2.drop(S, p); if (tab) draw(); save();
 }
 async function interview(p) {
-  const I = regie(new J2.Interview(S, H, p), { S, wer: 't', plus: v => I.t = M.clamp(I.t + v * .6) }), T = stage(p, { role: 'gast', sub: `${p.age}, bewirbt sich: ${ROLES[p.role].name}`, bars: ['Sympathie'], kind: 'lobby' }); let q = I.start(), said = '';
-  for (;;) { T.bar(0, I.t); const a = await T.show(q.text, q.mode === 'ende' ? null : [...q.acts, ...(q.acts.some(a => a[0] === 'spaeter') ? [] : [['stop', 'Gespräch vertagen']])], q.mood, said); if (q.mode === 'ende') break; said = /^[„]/.test(a[1]) ? a[1] : ''; q = I.choose(a); if (q.kind === 'ja') T.dress(p.role); }
+  const I = regie(new J2.Interview(S, H, p), { S, p, wer: 't', plus: v => I.t = M.clamp(I.t + v * .6) }), T = stage(p, { role: 'gast', sub: `${p.age}, bewirbt sich: ${ROLES[p.role].name}`, bars: ['Sympathie'], kind: 'lobby' }); let q = I.start(), said = ''; const zw = {};
+  for (;;) { T.bar(0, I.t); const a = await T.show(q.text, q.mode === 'ende' ? null : [...q.acts, ...(q.acts.some(a => a[0] === 'spaeter') ? [] : [['stop', 'Gespräch vertagen']])], q.mood, said); if (q.mode === 'ende') break; said = /^[„]/.test(a[1]) ? a[1] : ''; q = nm(faerbe(I.choose(a), p, S, zw), p); if (q.kind === 'ja') T.dress(p.role); }
   if (q.kind === 'ja') { M.hire(S, H, p); M.addXp(S, 12); toast(`${p.name} gehört jetzt zum Team.`); } T.close(); sel.role = q.kind === 'ja' ? null : p.role; open('team'); save();
 }
 M.hooks.application = (h, p) => toast(`Bewerbung für ${h.name}: ${p.name}, ${ROLES[p.role].name}.`);
@@ -265,20 +267,23 @@ function romance() {
 // Gespräch von Angesicht zu Angesicht: Figur groß im Bild, Mimik je Antwort, Sprechblasen für Gesagtes, Kasten für Erzähltes
 function stage(p, { role = p.role, sub = '', bars = [], kind = 'lobby', near = 1, uhr = null }) {
   const P = $('#play'); inPlay(true); P.className = 'enc' + (bars.length > 1 ? ' zwei' : ''); const ms = hv.mods.filter(m => m.kind === kind && m.t).sort((a, b) => b.t - a.t), m = ms[0] || hv.mods.find(m => m.t), lift = hv.lift; hv.lift = cw < 800 ? 1.3 : .3; if (m) { hv.look(m, .8); if (cw < ch * .8) hv.view.td = 15; } hv.frozen = true; hv.uhr = uhr; hv.fr = 0; hv.clearPeople(); const t = tierOf(H);
-  P.innerHTML = `<div class="dots"></div><div class="fig"></div><div class="me2"></div><div class="ph"><h2>${E(p.name)}<br><span>${E(sub)}</span></h2><div class="mt">${bars.map((b, i) => `<div>${b}<div class="mbar"><i id="h${i}"></i></div></div>`).join('')}</div><div class="bye"></div></div><div class="say"><div class="t"></div><div class="o"></div></div>`;
-  const fig = P.querySelector('.fig'); let cur = '', wie = 0, tok = 0;
+  P.innerHTML = `<div class="dots"></div><div class="fig"></div><div class="me2"></div><button class="det" hidden></button><div class="ph"><h2>${E(p.name)}<br><span>${E(sub)}</span></h2><div class="mt">${bars.map((b, i) => `<div>${b}<div class="mbar"><i id="h${i}"></i></div></div>`).join('')}</div><div class="bye"></div></div><div class="say"><div class="t"></div><div class="o"></div></div>`;
+  const fig = P.querySelector('.fig'), det = P.querySelector('.det'), bl = blick(p.sex); det.onclick = () => det.classList.toggle('gross'); let cur = '', wie = 0, tok = 0, gezeigt = 0;
   setBook(S, view === 'city' ? city : null); K.beginn(kind); const ts = document.createElement('div'); ts.className = 'ton'; P.append(ts);
   const knopf = () => { ts.innerHTML = [['musik', 'Musik', '<path d="M9 18V6l10-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/>'], ['stimme', 'Stimme', '<path d="M4 9.500v5h3.500L12 18V6L7.500 9.500z"/><path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>']].map(([k, t, i]) => `<button data-k="${k}" aria-pressed="${K.ton[k]}" aria-label="${t} ${K.ton[k] ? 'ausschalten' : 'einschalten'}"><svg viewBox="0 0 24 24">${i}</svg></button>`).join(''); ts.querySelectorAll('button').forEach(b => b.onclick = () => { K.schalte(b.dataset.k); knopf(); if (b.dataset.k === 'stimme' && K.ton.stimme) T.lies?.(); }); }; knopf();
   const zeig = async (mood, neu) => { const me = ++tok; wie = neu ? 0 : wie + 1; const im = new Image(); im.src = datei(p, role); try { await im.decode(); } catch {} if (me !== tok) return; const d = document.createElement('div'); d.className = 'bild' + (wie % 4 > 1 ? ' um' : ''); d.innerHTML = face(p, { role, tier: t, mood, n: wie }); fig.append(d); d.offsetWidth; d.classList.add('da'); const alt = [...fig.children].slice(0, -1); setTimeout(() => alt.forEach(x => x.remove()), 380); };
   const basis = role, T = {
     dress(r) { role = r; cur = ''; }, mood(k) { zeig(k, k !== cur); if (k !== cur) K.stimmung(k); cur = k; }, near(v) { fig.style.setProperty('--z', v); }, bar(i, v) { const e = $('#h' + i); if (e) e.style.width = v + '%'; },
     note(html) { P.querySelector('.mt').insertAdjacentHTML('beforeend', html); },
-    show(text, acts, mood = 'ruhig', me = '') { const kl = gewand(text.join(' '), role, basis); if (kl !== role) T.dress(kl); T.mood(mood); T.lies = () => K.sprich(p, text, mood, an => fig.classList.toggle('talk', an)); fig.classList.remove('talk'); fig.offsetWidth; T.lies();
+    show(text, acts, mood = 'ruhig', me = '', nah = '') { const bk = bl.waehle(text.join(' '), nah); P.classList.toggle('nah', !!nah); det.hidden = !bk; det.className = 'det'; if (bk) { det.innerHTML = `<i style="${stil(bk)}"></i>`; det.setAttribute('aria-label', NAMEN[bk]); det.offsetWidth; det.classList.add('da'); } const kl = gewand(text.join(' '), role, basis); if (kl !== role) T.dress(kl); T.mood(mood); T.lies = () => K.sprich(p, text, mood, an => fig.classList.toggle('talk', an)); fig.classList.remove('talk'); fig.offsetWidth; T.lies();
       const e = P.querySelector('.t'); e.innerHTML = (me ? `<p class="me">${E(me)}</p>` : '') + text.map(x => `<p class="${x[0] === '„' ? 'bub' : 'cap'}">${E(x)}</p>`).join(''); e.scrollTop = 0;
       const o = P.querySelector('.o'); o.innerHTML = acts ? acts.map((a, i) => `<button data-i="${i}" class="${a[0] === 'stop' ? 'q' : a[0] === 'ja' || a[0] === 'deal' ? 'yes' : ''}">${TAGNAME[a[0]] ? `<small>${TAGNAME[a[0]]}</small>` : ''}${E(a[1])}</button>`).join('') : '<button data-i="0">Weiter</button>';
       const x = P.querySelector('.bye'), B = [...o.querySelectorAll('button')]; x.innerHTML = ''; x.append(...B.filter(b => b.className === 'q'));
+      P.classList.toggle('kurz', gezeigt++ > 0);
       // Lange Texte dürfen das Gesicht nicht verdecken: dann rückt die Figur etwas zurück
       if (cw < 800) { const H0 = fig.offsetHeight, frei = e.getBoundingClientRect().top - fig.offsetTop - (me ? 0 : 6), k = frei / (H0 * .6); fig.style.setProperty('--k', Math.max(.6, Math.min(1, k)).toFixed(3)); }
+      // Das Bild sitzt immer zwischen Kopfzeile und Text und wird in der letzten Strecke so groß, wie dort Platz ist
+      if (bk && cw < 800) { const y = P.querySelector('.ph').offsetHeight + 4, z = P.querySelector('.say'), u = z.getBoundingClientRect().top; det.style.top = y + 'px'; det.style.setProperty('--b', nah ? Math.round(Math.max(120, Math.min(cw - 140, 340, (u - y - 44) * 4 / 3))) + 'px' : ch < 740 ? '92px' : '108px'); } else det.style.top = '';
       return new Promise(r => B.forEach(b => b.onclick = () => { K.stumm(); K.tipp(); r(acts ? acts[+b.dataset.i] : null); })); },
     close() { K.ende(); hv.lift = lift; hv.frozen = false; hv.uhr = null; hv.fr = 0; inPlay(false); hv.home(); },
   };
@@ -301,20 +306,21 @@ async function partner(p) {
   }
   T.close(); open('stunden'); save();
 }
+const nm = (q, p) => ({ ...q, text: q.text.map(t => g(t, p)) });
 async function negotiate(p) {
-  const D = regie(new SH.Deal(S, H, p), { S, wer: 'l', eigen: 'stunden', plus: v => D.t = M.clamp(D.t + v * .7) }), T = stage(p, { role: 'partner', sub: `${p.age}, ${SH.STYLE[p.style].n}: ${SH.STYLE[p.style].d}`, bars: ['Vertrauen'], kind: 'lobby' }); T.note('<div>Miete<br><b id="hf">offen</b></div>'); let q = D.start(), said = '';
-  for (;;) { T.bar(0, D.t); $('#hf').textContent = D.fee === null ? 'offen' : `${eur(D.fee)} pro Nutzung`; T.near(1 + Math.max(0, D.t - 45) / 300); const a = await T.show(q.text, q.mode === 'ende' ? null : [...q.acts, ['stop', 'Absagen']], q.mood, said); if (q.mode === 'ende') break; said = a[1][0] === '„' ? a[1] : ''; q = D.choose(a); }
+  const D = regie(new SH.Deal(S, H, p), { S, p, wer: 'l', eigen: 'stunden', plus: v => D.t = M.clamp(D.t + v * .7) }), T = stage(p, { role: 'partner', sub: `${p.age}, ${SH.STYLE[p.style].n}: ${SH.STYLE[p.style].d}`, bars: ['Vertrauen'], kind: 'lobby' }); T.note('<div>Miete<br><b id="hf">offen</b></div>'); let q = D.start(), said = ''; const zw = {};
+  for (;;) { T.bar(0, D.t); $('#hf').textContent = D.fee === null ? 'offen' : `${eur(D.fee)} pro Nutzung`; T.near(1 + Math.max(0, D.t - 45) / 300); const a = await T.show(q.text, q.mode === 'ende' ? null : [...q.acts, ['stop', 'Absagen']], q.mood, said); if (q.mode === 'ende') break; said = a[1][0] === '„' ? a[1] : ''; q = nm(faerbe(D.choose(a), p, S, zw), p); }
   T.close(); open('stunden'); save();
 }
 async function encounter(b, place, F = {}) {
   const riv = Object.values(S.bonds).filter(x => x !== b && x.love > 22 && S.day - x.last < 15)[0], sc = new Scene(M.rnd, b, place, riv?.name.split(' ')[0], S.naechte ??= {}, { ...F, S }), TM = TEMPER[b.t];
-  const T = stage(b, { role: 'abend', sub: `${b.age}, ${TM.name.toLowerCase()}: ${TM.hint.replace(/\u00ad/g, '')}`, bars: ['Knistern', 'Vertrauen'], kind: { salon: 'lounge', zimmer: 'room', bar: 'bar', team: H?.areas.bar ? 'bar' : 'lobby' }[place] });
+  const T = stage(b, { role: 'abend', sub: `${b.age}, ${TM.name.toLowerCase()}, ${sc.we.d}`, bars: ['Knistern', 'Vertrauen'], kind: { salon: 'lounge', zimmer: 'room', bar: 'bar', team: H?.areas.bar ? 'bar' : 'lobby' }[place] });
   const cur = $('#cur') || (() => { const d = document.createElement('div'); d.id = 'cur'; d.innerHTML = '<i></i><i></i>'; document.body.append(d); d.offsetWidth; return d; })();
   let q = sc.start(), h = sc.heat, t = sc.trust, said = '';
   for (;;) {
-    const dh = sc.heat - h, dt = sc.trust - t; h = sc.heat; t = sc.trust; T.bar(0, h); T.bar(1, t); T.near(1 + sc.ph * .055);
-    const mood = q.mode === 'nacht' ? dt > 6 ? 'warm' : M.pick(['flirt', 'flirt', 'laecheln', 'staunen']) : q.mode === 'nein' ? 'ernst' : q.mode === 'wende' ? M.pick(['staunen', 'froh', 'laecheln']) : q.mode === 'eifer' ? 'skeptisch' : q.mode === 'ende' ? { hot: 'flirt', warm: 'warm', cold: 'traurig' }[q.kind] : q.mode === 'lead' ? 'flirt' : dt < -3 ? 'skeptisch' : dh > 11 ? sc.ph > 2 ? 'flirt' : M.pick(['froh', 'flirt']) : dt > 5 ? 'warm' : sc.ph > 2 ? 'flirt' : 'laecheln';
-    const a = await T.show(q.text, q.mode === 'ende' ? null : [...q.acts, ['stop', 'Aufhören und gehen']], mood, said); if (q.mode === 'ende') break; said = a[1][0] === '„' ? a[1] : ''; q = sc.choose(a[0] === 'stop' ? ['stop', '', ''] : a); q.text = q.text.filter(Boolean);
+    const dh = sc.heat - h, dt = sc.trust - t; h = sc.heat; t = sc.trust; T.bar(0, h); T.bar(1, t); T.near(1 + sc.ph * .055); 
+    const mood = q.mode === 'haut' ? 'flirt' : q.mode === 'nacht' ? dt > 6 ? 'warm' : M.pick(['flirt', 'flirt', 'laecheln', 'staunen']) : q.mode === 'nein' ? 'ernst' : q.mode === 'wende' ? M.pick(['staunen', 'froh', 'laecheln']) : q.mode === 'eifer' ? 'skeptisch' : q.mode === 'ende' ? { hot: 'flirt', warm: 'warm', cold: 'traurig' }[q.kind] : q.mode === 'lead' ? 'flirt' : dt < -3 ? 'skeptisch' : dh > 11 ? sc.ph > 2 ? 'flirt' : M.pick(['froh', 'flirt']) : dt > 5 ? 'warm' : sc.ph > 2 ? 'flirt' : 'laecheln';
+    const a = await T.show(q.text, q.mode === 'ende' ? null : [...q.acts, ['stop', 'Aufhören und gehen']], mood, said, q.nah || (sc.fertig ? 'tuer' : '')); if (q.mode === 'ende') break; said = a[1][0] === '„' ? a[1] : ''; q = sc.choose(a[0] === 'stop' ? ['stop', '', ''] : a); q.text = q.text.filter(Boolean);
   }
   if (q.after.length) { cur.classList.add('on'); await new Promise(r => setTimeout(r, 1500)); $('#play .mt').hidden = true; T.near(1); const z = T.show(q.after, null, q.kind === 'cold' ? 'ruhig' : 'warm'); await new Promise(r => setTimeout(r, 500)); cur.classList.remove('on'); await z; }
   b.last = S.day; S.bonds[b.id] = b; T.close(); M.addXp(S, Math.round(10 + q.score * 25)); await LEB.danach(b, q); if (!H) return q;

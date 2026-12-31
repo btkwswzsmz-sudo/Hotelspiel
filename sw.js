@@ -1,4 +1,4 @@
-const V = 'hotel-f621a7afc313';
+const V = 'hotel-9ad5200a226c';
 const F = [
   './',
   'assets/cities/berlin.bin',
@@ -10,6 +10,7 @@ const F = [
   'assets/cities/salzburg.bin',
   'assets/cities/stuttgart.bin',
   'assets/cities/wien.bin',
+  'assets/detail.webp',
   'assets/figuren/fb1.webp',
   'assets/figuren/fb1_b.webp',
   'assets/figuren/fb2.webp',
@@ -235,6 +236,7 @@ const F = [
   'js/club.js',
   'js/data.js',
   'js/date.js',
+  'js/detail.js',
   'js/einrichten.js',
   'js/einschub.js',
   'js/face.js',
@@ -259,6 +261,7 @@ const F = [
   'js/motive.js',
   'js/nachhall.js',
   'js/naechte.js',
+  'js/nah.js',
   'js/people.js',
   'js/regie.js',
   'js/salon.js',
@@ -273,6 +276,7 @@ const F = [
   'js/szenen.js',
   'js/verlauf.js',
   'js/verlauf_flirt.js',
+  'js/wesen.js',
   'manifest.webmanifest',
   'style.css',
   'vendor/RoomEnvironment.js',

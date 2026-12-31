@@ -3,6 +3,7 @@
 import { fresh } from './frisch.js';
 import { zieh } from './verlauf.js';
 import { EIGEN, ANDERS, MUSTER } from './einschub.js';
+import { wesen, MOMENT } from './wesen.js';
 // [Id, Art, Für wen, Miene, [Texte], [[Antwort, Reaktion, Wirkung, Miene, [[Nachsatz, Reaktion, Wirkung, Miene]…]?]…]]
 // Art: vor Anfang, stoer Störung, ort Ortswechsel, tausch die Figur fragt dich, still Schweigen, spiel, erz Erzählung, ab an der Tür. Für wen: * alle, g Geschäft, t Team, l locker (auch Flirt)
 export const STUECKE = [
@@ -14,7 +15,7 @@ export const STUECKE = [
     ['Ein Handtuch holen, bevor irgendjemand etwas sagt', '{N} trocknet sich ab, sehr gründlich, und lächelt dabei aus dem Handtuch heraus. „So fängt selten ein Termin an.“', 9, 'warm'],
     ['„Sie haben den Garten mitgebracht.“', '„Nur die feuchten Teile“, sagt {N} und stellt die Schuhe ordentlich neben die Heizung.', 5, 'froh'],
     ['Auf die Pfütze schauen', '{N} schaut auch auf die Pfütze. „Die gehört jetzt Ihnen.“', -2, 'skeptisch']]],
-  ['v_streit', 'vor', '*', 'sauer', ['{N} telefoniert noch, mit dem Rücken zu dir. „Nein. Nein! Dann soll er eben ohne Hose heiraten.“ Aufgelegt. Ein langer Atemzug. „Entschuldigung. Wo waren wir?“'], [
+  ['v_streit', 'vor', '*', 'sauer', ['{N} telefoniert noch und kehrt dir dabei den Rücken zu. „Nein, und wenn er keine findet, dann soll er eben ohne Hose heiraten!“ {Er} legt auf und atmet lange aus. „Entschuldigung. Wo waren wir stehen geblieben?“'], [
     ['„Bei der Hose.“', 'Aus {N} bricht ein Lachen heraus, das {er} offenbar seit heute früh mit sich herumträgt.', 9, 'froh'],
     ['Wortlos ein Glas Wasser hinstellen', '{N} trinkt es in einem Zug leer. „Danke. Jetzt bin ich wieder ein Mensch.“', 7, 'warm'],
     ['„Wir hatten noch gar nicht angefangen.“', '„Umso besser“, sagt {N}. „Dann kann noch nichts schiefgegangen sein.“', 3, 'ruhig']]],
@@ -31,7 +32,7 @@ export const STUECKE = [
     ['„Ich bin der Mensch, dem das Klavier gehört.“', '{N} wird rot bis zum Haaransatz. „Dann haben Sie mein Beileid.“', 5, 'laecheln'],
     ['„Wir haben gar kein Klavier.“', 'Ihr dreht euch beide um. Da steht eines. Niemand weiß, seit wann.', 6, 'staunen']]],
   ['v_brief', 'vor', '*', 'laecheln', ['Auf deinem Platz liegt ein gefalteter Zettel. {N} sieht betont aus dem Fenster. Darauf steht: „Bevor wir reden: Ich bin nervös. Sagen Sie etwas Normales.“'], [
-    ['„Haben Sie heute schon Mittag gegessen?“', '„Ja. Nein. Eine Gurke.“ {N} atmet hörbar aus. „Danke. Genau so normal.“', 8, 'warm'],
+    ['„Haben Sie heute schon Mittag gegessen?“', '„Wenn man eine Gurke mitzählt, dann ja“, sagt {N} und atmet hörbar aus. „Danke. Genau so normal habe ich es gebraucht.“', 8, 'warm'],
     ['Einen Zettel zurückschreiben: „Ich auch.“', '{N} liest ihn und steckt ihn ein, als wäre er etwas wert.', 10, 'warm'],
     ['„Etwas Normales.“', '{N} starrt dich an, dann das Papier, dann lacht {er} lautlos in die Hand.', 5, 'froh']]],
   ['v_spaet', 'vor', '*', 'skeptisch', ['Du bist elf Minuten zu spät. {N} hat inzwischen aus einem Prospekt einen Papierkranich gefaltet. Und noch einen. Es sind neun.'], [
@@ -81,7 +82,7 @@ export const STUECKE = [
   ['t_drei', 'tausch', '*', 'laecheln', ['„Drei Wörter“, sagt {N}. „So würden Ihre Leute Sie beschreiben. Schnell, nicht nachdenken.“'], [
     ['„Stur. Fair. Hungrig.“', '„In der Reihenfolge?“ „Kommt auf die Uhrzeit an.“ {N} hält das für eine sehr brauchbare Antwort.', 8, 'froh'],
     ['„Fragen Sie sie doch.“', '{N} ruft tatsächlich in den Flur hinaus. Drei Stimmen antworten gleichzeitig. Zwei davon schmeichelhaft.', 9, 'froh'],
-    ['Zu lange nachdenken', '„Gründlich“, sagt {N}. „Langsam. Verdächtig.“ Immerhin auch drei.', 1, 'laecheln']]],
+    ['Zu lange nachdenken', '„Gründlich, langsam und verdächtig“, sagt {N}. Es sind immerhin auch drei.', 1, 'laecheln']]],
   ['t_seite', 'tausch', 'gl', 'ruhig', ['{N} zieht den Stuhl um den Tisch herum und setzt sich neben dich. „So. Jetzt sehen wir beide dasselbe. Was würden Sie an meiner Stelle tun?“'], [
     ['Ehrlich beide Seiten aufzählen', 'Du redest dir selbst zwei gute Argumente weg. {N} hört das und rückt dafür einen halben Schritt näher an deine Seite. In jeder Hinsicht.', 9, 'warm'],
     ['„Ich würde Ja sagen und mich dann freuen.“', '„Das ist verdächtig kurz“, findet {N}. Aber gelächelt wird trotzdem.', 4, 'laecheln'],
@@ -97,7 +98,7 @@ export const STUECKE = [
   ['p_muenze', 'spiel', '*', 'froh', ['{N} holt eine alte Münze hervor. „Wir spielen um den nächsten ehrlichen Satz. Kopf, Sie. Zahl, ich.“'], [
     ['Werfen', 'Zahl. {N} verzieht das Gesicht. „Also gut. Ich habe schon gestern zu Hause erzählt, dass es mit uns klappt.“', 9, 'staunen'],
     ['„Ich sage ihn auch so.“', 'Du sagst ihn. {N} steckt die Münze weg, sie wird nicht mehr gebraucht.', 10, 'warm'],
-    ['Die Münze prüfen', 'Zwei Mal Zahl. „Erwischt“, sagt {N} fröhlich. „Die meisten merken es erst nach Jahren.“', 7, 'froh']]],
+    ['Die Münze prüfen', 'Zweimal Zahl. „Erwischt“, sagt {N} fröhlich. „Die meisten merken es erst nach Jahren.“', 7, 'froh']]],
   ['p_schere', 'spiel', '*', 'froh', ['„Wir drehen uns im Kreis“, sagt {N} und hält eine Faust hoch. „Schere, Stein, Papier. Wer verliert, gibt in der nächsten Kleinigkeit nach.“'], [
     ['Stein', 'Papier. {N} wickelt deine Faust genüsslich ein und lässt sie eine Sekunde zu spät los.', 6, 'froh'],
     ['Schere', 'Papier. Du gewinnst. {N} verlangt sofort drei Runden, dann fünf.', 7, 'staunen'],
@@ -123,7 +124,7 @@ export const STUECKE = [
     ['„Dann machen wir es kurz und gut.“', '„Kurz und gut“, wiederholt {N} dankbar. „Sie sind ein Geschenk.“', 8, 'warm'],
     ['Einen doppelten Espresso bestellen, ohne zu fragen', 'Er kommt. {N} hält die Tasse mit beiden Händen wie einen kleinen Vogel.', 7, 'warm']]],
   ['a_schirm', 'ab', '*', 'laecheln', ['{N} ist schon im Mantel, da bleibt {er} in der Tür stehen. „Eins noch. Das wollte ich eigentlich die ganze Zeit sagen.“'], [
-    ['„Nur zu.“', '„Sie haben Schokolade am Kinn. Seit Anfang an.“ Die Tür fällt zu, dahinter wird sehr gelacht.', 4, 'froh'],
+    ['„Nur zu.“', '„Sie haben Schokolade am Kinn. Von Anfang an.“ Die Tür fällt zu, dahinter wird sehr gelacht.', 4, 'froh'],
     ['„Beim nächsten Mal. Dann haben wir einen Grund.“', '{N} schließt den Mund, öffnet ihn, schließt ihn wieder. „Gut gespielt.“', 6, 'laecheln'],
     ['Den vergessenen Schirm hinhalten', '„Den lasse ich immer liegen“, sagt {N}. „Mit Absicht. Jemand muss mich ja zurückholen.“', 5, 'flirt']]],
   ['a_hand', 'ab', '*', 'ruhig', ['Ein Händedruck zum Schluss. {N} lässt nicht sofort los, sondern sieht auf deine Hand. „Kalte Finger. Schlafen Sie genug?“'], [
@@ -150,7 +151,7 @@ export function regie(D, w) {
   };
   const acts = o => o.map((x, i) => ['regie', x[0], i]), kurz = T => { T = T.filter(Boolean); while (T.length > 2 && T.join('').length > 330) T.shift(); return T; };
   const spiele = (s, vor, q) => { halt = q; st = { o: s[5] }; return { text: kurz([...vor, ...s[4]]), mood: s[3], acts: acts(s[5]) }; };
-  const nach = q => { if (!q) return q; if (q.mode === 'ende') { const p = plan.find(p => p[0] === 'ab'); if (p && q.kind !== 'abbruch' && !q.flirt && q.mood !== 'sauer' && q.mood !== 'traurig') { plan.length = 0; return spiele(nimm(['ab']), q.text.slice(0, 2), q); } return q; } if (q.mode) return q; const i = plan.findIndex(p => p[0] === 'mitte' && p[1] <= n); if (i < 0) return q; const [, , e] = plan.splice(i, 1)[0]; return spiele(e && eigen ? holen() : nimm(MITTE), q.text, q); };
+  const nach = q => { if (!q) return q; if (q.mode === 'ende') { const p = plan.find(p => p[0] === 'ab'); if (p && q.kind !== 'abbruch' && !q.flirt && q.mood !== 'sauer' && q.mood !== 'traurig') { plan.length = 0; return spiele(nimm(['ab']), q.text.slice(0, 2), q); } return q; } if (q.mode) return q; const i = plan.findIndex(p => p[0] === 'mitte' && p[1] <= n); if (i < 0) return q; const [, , e] = plan.splice(i, 1)[0]; const m = w.p && !w.p.wm && rnd() < .6 && MOMENT[wesen(w.p, S)?.k]; if (m) { w.p.wm = 1; return spiele(['m_' + w.p.w, 'eigen', '*', m[0], [m[1]], m[2].slice().sort(() => rnd() - .5)], q.text, q); } return spiele(e && eigen ? holen() : nimm(MITTE), q.text, q); };
   return new Proxy(D, { get(_, k) {
     if (k === 'form') return form;
     if (k === 'start') return () => { const q = umsagen(D.start()); if (plan[0]?.[0] === 'vor' && !q.mode) { plan.shift(); return spiele(nimm(['vor']), [], q); } return q; };
@@ -173,7 +174,7 @@ export const TEAM = {
     ['ruhig', ['„Bevor du etwas sagst“, sagt {N}, „ich war’s. Egal was. Ich war’s bestimmt.“'], [['„Stimmt. Du warst es. Und es war großartig.“', 'Es dauert, bis das ankommt. Dann breitet es sich im ganzen Gesicht aus.', 10, 'froh'], ['„Interessant. Erzähl mir mehr.“', 'Du erfährst drei Dinge, von denen du nichts wusstest. Dann lobst du trotzdem.', 6, 'staunen']]],
   ],
   kritik: [
-    ['ernst', ['Du legst wortlos ein Handtuch auf den Tisch. Darauf ist ein Bügeleisen zu sehen. Als Abdruck. {N} betrachtet es. „Moderne Kunst?“'], [['„Reden wir darüber, was da los war.“', 'Es waren vier Zimmer gleichzeitig und ein Anruf aus der Schule. Danach redet ihr über den Plan, nicht über das Handtuch.', 4, 'warm'], ['„Das ziehe ich dir ab.“', '„Dann will ich es aber behalten“, sagt {N} kühl und faltet es sauber zusammen.', -9, 'sauer'], ['„Signier es.“', '{N} signiert. Ihr einigt euch, dass die Serie bei Nummer eins endet.', 5, 'froh']]],
+    ['ernst', ['Du legst wortlos ein Handtuch auf den Tisch, auf dem der Abdruck eines Bügeleisens zu sehen ist. {N} betrachtet es lange. „Moderne Kunst?“'], [['„Reden wir darüber, was da los war.“', 'Es waren vier Zimmer gleichzeitig und ein Anruf aus der Schule. Danach redet ihr über den Plan, nicht über das Handtuch.', 4, 'warm'], ['„Das ziehe ich dir ab.“', '„Dann will ich es aber behalten“, sagt {N} kühl und faltet es sauber zusammen.', -9, 'sauer'], ['„Signier es.“', '{N} signiert. Ihr einigt euch, dass die Serie bei Nummer eins endet.', 5, 'froh']]],
     ['skeptisch', ['„Ich weiß, was jetzt kommt“, sagt {N}. „Erst sagst du etwas Nettes, dann das Eigentliche, dann wieder etwas Nettes.“'], [['„Gut. Dann nur das Eigentliche.“', 'Drei Sätze, kein Zucker. {N} nickt. „Das kann ich ändern. Danke, dass du mir die Watte ersparst.“', 3, 'ernst'], ['„Du hast übrigens schöne Schuhe.“', '„Da ist es ja“, stöhnt {N}, muss aber grinsen. Das Eigentliche kommt trotzdem an.', 2, 'laecheln'], ['„Setz dich einfach hin und hör zu.“', '{N} setzt sich und hört zu. Mehr aber auch nicht.', -8, 'sauer']]],
     ['traurig', ['„Der Gast aus der Neun hat recht“, sagt {N}, ehe du den Mund aufmachst. „Ich habe ihn vergessen. Einfach vergessen. Er saß eine Stunde da.“'], [['„Und was machst du morgen anders?“', '{N} zieht einen Zettel aus der Tasche. Es stehen schon fünf Punkte darauf.', 5, 'ruhig'], ['„Hast du es ihm gesagt?“', '„Mit Kuchen.“ Der Gast hat inzwischen verlängert.', 6, 'warm'], ['„Das darf nicht passieren.“', '„Weiß ich.“ Der Blick bleibt am Boden. Du hättest es dir sparen können.', -7, 'traurig']]],
   ],

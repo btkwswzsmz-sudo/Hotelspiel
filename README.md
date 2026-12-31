@@ -22,5 +22,8 @@ Hotelsimulator für iPhone und iPad mit echten Karten von Hamburg, Berlin, Münc
 - `js/motive.js`, `js/nachhall.js`, `js/date.js`: sinnliche Begebenheiten in Flirts, Beziehungsstand mit Morgen danach, Telefonbuch und Gefallen, private Dates mit Spielszenen und langen Geschichten (Test: `tests/nachhall.test.mjs`)
 - `js/regie.js`, `js/naechte.js`, `js/handel_texte.js`: wechselnder Aufbau aller Gespräche, besondere Nächte, Texte der Verhandlung
 - `js/verlauf.js`, `js/verlauf_flirt.js`, `js/einschub.js`: Bausteine für Verhandlung, Flirt, Abend, Morgen, Telefon und eigene Szenen je Gesprächsart. `zieh()` sperrt Gezogenes, bis gut zwei Drittel des Vorrats dran waren. `tests/wege.test.mjs` misst die Zahl der Wege
+- `js/wesen.js`: 24 Persönlichkeiten mit eigener Sprache, Vorlieben, Szenen und Flirts. Jede Person behält ihre (`p.w`), auch im Spielstand; dazu der Ton jeder Stadt (`STADT`)
+- `js/nah.js`: die letzte Strecke vor der Abblende (nur Text, Andeutung)
+- `js/detail.js`: kleine Bilder von Gegenständen passend zum Text, aus `assets/detail.webp` (selbst in Blender gebaut, 6 Spalten). Nur Gegenstände, nie Menschen. Neue Motive: `REIHE`, `NAMEN`, `SUCHE`
 - `tools/orte.py`: wählt 60 Gebäude je Stadt. Die ersten zwölf behalten ihre Nummer, weil Spielstände sie speichern
 - `js/stimme_werk.js`: zehn eigene Stimmen, im Gerät gerechnet (`assets/stimme`, erzeugt mit `tools/stimmen.py`); `js/klang.js` spielt sie ab und fällt sonst auf die Systemstimme zurück

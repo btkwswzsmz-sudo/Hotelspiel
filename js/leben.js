@@ -8,6 +8,7 @@ import * as C from './club.js';
 import * as B0 from './haus.js';
 import { newBond } from './flirt.js';
 import { fresh } from './frisch.js';
+import { faerbe } from './wesen.js';
 import { regie } from './regie.js';
 import { TIERS } from './data.js';
 import * as NA from './nachhall.js';
@@ -17,12 +18,13 @@ const g = (t, p) => X.g(t, p), bed = f => X.act(f), mini = (b, t, f, dis) => `<b
 const said = a => a && a[1][0] === '„' ? a[1] : '';
 // Ein Gespräch: D liefert start() und choose(); Knöpfe mit Schlüssel stop beenden
 export async function rede(p, D, o = {}) {
-  if (o.funk) D = NA.funken(D, X.S, p, o.funk, o.wirk); if (o.plus || o.nur) D = regie(D, { S: X.S, wer: o.wer || 'g', eigen: o.nur ? null : o.eigen, nur: o.nur, plus: v => o.plus?.(D, v) });
+  if (o.funk) D = NA.funken(D, X.S, p, o.funk, o.wirk); if (o.plus || o.nur) D = regie(D, { S: X.S, p, wer: o.wer || 'g', eigen: o.nur ? null : o.eigen, nur: o.nur, plus: v => o.plus?.(D, v) });
+  const fb = o.wer === 't' || p.t || p.love !== undefined || p.mood !== undefined, zw = D instanceof Baum || D instanceof Rendezvous || D.we ? { n: 9 } : { n: 0 };
   let T = X.stage(p, o), q = D.start(), s = ''; const bar = () => o.wert && o.wert(D).forEach((v, i) => T.bar(i, v));
   for (;;) {
     if (q.mode === 'vermitteln') { T.close(); const v = await vermittle(q); T = X.stage(p, o); s = ''; q = D.weiter(v, q.wer); continue; }
     bar(); if (o.nah) T.near(1 + o.nah(D)); const A = q.mode === 'ende' ? null : [...q.acts, ...(o.stop && !q.acts.some(a => a[0] === 'stop') ? [['stop', o.stop]] : [])];
-    const a = await T.show(q.text.filter(Boolean).map(t => g(t, p)), A?.map(a => [a[0], g(a[1], p), ...a.slice(2)]), q.mood, s); if (q.mode === 'ende') break; s = said(a); q = D.choose(a);
+    const a = await T.show(q.text.filter(Boolean).map(t => g(t, p)), A?.map(a => [a[0], g(a[1], p), ...a.slice(2)]), q.mood, s); if (q.mode === 'ende') break; s = said(a); q = faerbe(D.choose(a), p, X.S, zw, fb);
   }
   if (q.nach) { await T.show([q.nach], null, q.nachM || q.mood); } T.close(); return q;
 }
@@ -161,7 +163,7 @@ const FLUR = ['Hinter {Z} lacht jemand, dann lacht noch jemand. Das Schild wacke
 export const flur = no => X.toast(fresh(FLUR, M.rnd).replace('{Z}', `Zimmer ${no}`));
 // ---------- Immobilien ----------
 export async function verhandle(city, i, s, o, mode) {
-  const { S } = X, D = new HA.Handel(S, city, s, o, mode), q = await rede(o.p, D, { role: 'gast', sub: `${HA.TYP[o.p.typ].n[o.p.sex]}, ${HA.TYP[o.p.typ].d}`, bars: ['Sympathie', 'Geduld'], kind: 'lobby', stop: 'Bedenkzeit nehmen', wert: D => [D.sym, D.geduld], nah: D => (D.d.flirt || 0) * .05 });
+  const { S } = X, D = new HA.Handel(S, city, s, o, mode), q = await rede(o.p, D, { role: 'gast', sub: `${HA.TYP[o.p.typ].n[o.p.sex]}, ${D.we.d}`, bars: ['Sympathie', 'Geduld'], kind: 'lobby', stop: 'Bedenkzeit nehmen', wert: D => [D.sym, D.geduld], nah: D => (D.d.flirt || 0) * .05 });
   if (q.kind === 'ja') X.sel.deal = { k: city + i, m: mode, ...q.deal }; karte(o.p, D); if (q.flirt) await abend(o.p, 'zimmer', D.funke); X.save(); X.sel.site = i; if (X.view === 'city') X.cityLabels(); X.open('site');
 }
 export function vertragRow() {
@@ -176,7 +178,7 @@ export function abendOffen() {
 }
 const karte = (p, D) => { if (!D.d.tel || X.S.bonds[p.id]?.tel) return; const b = NA.bund(X.S, p, 'immo'); b.tel = 1; b.love = Math.max(b.love, 8); X.toast(`${p.name.split(' ')[0]} steht jetzt in deinem Telefonbuch.`); };
 async function nachverhandeln() {
-  const { S, H } = X, p = H.vermieter, o = { ...HA.objekt(S, H.city, H.idx, H.site), p, sperre: 0 }, D = new HA.Handel(S, H.city, H.site, o, 'miete', H); H.nachTag = S.day + 60; const alt = H.rent, q = await rede(p, D, { role: 'gast', sub: 'Vermieter', bars: ['Sympathie', 'Geduld'], kind: 'lobby', stop: 'Vertagen', wert: D => [D.sym, D.geduld] });
+  const { S, H } = X, p = H.vermieter, o = { ...HA.objekt(S, H.city, H.idx, H.site), p, sperre: 0 }, D = new HA.Handel(S, H.city, H.site, o, 'miete', H); H.nachTag = S.day + 60; const alt = H.rent, q = await rede(p, D, { role: 'gast', sub: `${p.sex === 'f' ? 'Deine Vermieterin' : 'Dein Vermieter'}, ${D.we.d}`, bars: ['Sympathie', 'Geduld'], kind: 'lobby', stop: 'Vertagen', wert: D => [D.sym, D.geduld] });
   if (q.kind === 'ja') { H.rent = Math.round(H.rent * (1 + q.deal.f) / 2 / 5) * 5; if (q.deal.lang) (H.vertrag ??= {}).lang = true; X.toast(H.rent < alt ? `Neue Miete: ${X.eur(H.rent)} am Tag.` : 'Die Miete bleibt, wie sie ist.'); } if (q.kind === 'abbruch') { H.rent = Math.round(H.rent * 1.04 / 5) * 5; X.toast(`Verärgert: Die Miete steigt auf ${X.eur(H.rent)}.`); } karte(p, D); if (q.flirt) await abend(p, 'bar', D.funke); X.open('geld'); X.save();
 }
 function hooks() {

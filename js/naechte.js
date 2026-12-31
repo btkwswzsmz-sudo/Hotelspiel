@@ -32,7 +32,7 @@ export const NAECHTE = [
       ['„Und wenn ich absichtlich verliere?“', '„Dann“, sagt {er} und legt dir die erste Karte hin, „hast du das Spiel verstanden.“', 14, 3],
       ['„Du betrügst doch.“', '„Selbstverständlich“, sagt {er} sanft. „Frag mich nur, in wessen Richtung.“', 11, 4],
       ['Abheben, tief in die Augen sehen, Karo-Dame ziehen', '„Oho“, macht {N}. Ab jetzt wird nicht mehr über das Wetter gesprochen.', 10, 3]]],
-    ['Du verlierst. {N} lehnt sich zurück und nimmt sich Zeit. „Handgriff. Nimm mir die Uhr ab. Mit einer Hand.“', [
+    ['Du verlierst. {N} lehnt sich zurück und lässt sich Zeit mit der Aufgabe. „Nimm mir die Uhr ab“, sagt {er} dann, „aber nur mit einer Hand.“', [
       ['Es sehr langsam tun, den Daumen am Puls', 'Der Puls verrät alles, was {sein} Gesicht nicht sagt. Die Uhr ist längst ab. Deine Hand ist noch da.', 16, 3],
       ['„Antwort wäre mir lieber.“', '„Feigling“, sagt {er} zärtlich. „Gut. Woran hast du gerade gedacht? Genau gerade?“ Du sagst es. Die nächste Runde beginnt erst nach einer Weile.', 13, 7],
       ['Es mit den Zähnen versuchen', 'Es klappt nicht. Es dauert aber wunderbar lange, bis ihr das beide zugebt.', 17, 1]]],
@@ -52,7 +52,7 @@ export const NAECHTE = [
     ['Irgendwo geht eine Tür. Schritte. {N} zieht dich hinter das Regal mit den Mehlsäcken, Bauch an Bauch, einen Finger auf deinem Mund. Der Nachtportier sucht Kekse. Er sucht sehr gründlich.', [
       ['Den Finger ganz leicht mit den Lippen festhalten', '{N} macht die Augen zu. Der Portier findet die Kekse. Es dauert eine Ewigkeit, und keiner von euch wünscht sich, dass sie kürzer wäre.', 18, 3],
       ['Nicht lachen. Auf keinen Fall lachen.', 'Ihr lacht beide, lautlos, bis euch die Knie weich werden. Danach bleiben sie es.', 12, 10],
-      ['Ganz leise ins Ohr: „Zimmer, jetzt.“', '„Und das Mousse?“, haucht {er}. „Das nehmen wir mit.“', 17, 5]]]] },
+      ['Ganz leise ins Ohr: „Zimmer, jetzt.“', '„Und die Mousse?“, haucht {er}. „Das nehmen wir mit.“', 17, 5]]]] },
   { id: 'regen', o: 'bar salon zimmer team', k: [
     ['Dachterrasse, Wolkenbruch. Alle sind hineingerannt, nur {N} nicht. {Er} steht mitten im Regen, die Arme ausgebreitet, und dreht sich zu dir um. „Kommst du? Oder bist du aus Zucker?“', [
       ['Hinausgehen, so wie du bist', 'In drei Sekunden bist du nass bis auf die Haut. „Na also“, sagt {er}, und der Blick, der folgt, ist trocken nicht zu erklären.', 15, 5],
@@ -109,7 +109,7 @@ export const NAECHTE = [
     ['„Wette“, sagt {N} und stellt zwei Gläser hin. „Wir sitzen uns gegenüber. Wer zuerst den anderen berührt, verliert.“ {Er} stützt das Kinn auf die Hand. „Ich gewinne so etwas immer.“', [
       ['„Und der Einsatz?“', '„Der Verlierer muss sagen, was er sich gerade wünscht. Und der Gewinner darf überlegen, ob er es erfüllt.“', 14, 3],
       ['„Ich verliere so etwas gern.“', '„Nicht zu früh“, warnt {er}. „Sonst macht es keinen Spaß.“', 15, 2],
-      ['Dich zurücklehnen und die Hände hinter den Kopf nehmen', '{Sein} Blick wandert. Nur kurz. Aber er wandert. „Unfair“, sagt {er}.', 14, 2]]],
+      ['Dich zurücklehnen und die Hände hinter den Kopf nehmen', '{Sein} Blick wandert nur für einen Augenblick nach unten, aber du hast es gesehen. „Das war unfair“, sagt {er}.', 14, 2]]],
     ['Zehn Minuten. {N} rührt mit dem Finger im Glas und leckt ihn ab, ohne dich aus den Augen zu lassen. „Heiß hier“, sagt {er} harmlos.', [
       ['Dich vorbeugen, bis nur noch ein Fingerbreit fehlt', 'Ihr teilt euch dieselbe Luft. Niemand berührt niemanden. Es ist die lauteste Lücke der Stadt.', 18, 2, [['Pusten, ganz leicht, auf {seine} Lippen', '{Er} schließt die Augen. „Das“, sagt {er} rau, „war eine Berührung.“ „Das war Wetter“, sagst du.', 16, 3], ['Flüstern: „Du bist dran.“', '{Er} öffnet den Mund, findet kein Wort und greift nach der Tischkante statt nach dir. Nur knapp.', 15, 4]]],
       ['Erzählen, was du tätest, wenn du verloren hättest', 'Du erzählst es sachlich, wie einen Dienstplan. Beim zweiten Punkt ist {sein} Glas leer, und {er} hat nichts getrunken.', 17, 3],

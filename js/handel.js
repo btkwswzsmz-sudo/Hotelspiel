@@ -108,7 +108,7 @@ export class Handel {
   }
   feilen() { const weg = this.gehe(null), q = form(this).start(this); if (weg && q.text) q.text = [this.fuell(weg), ...q.text]; return { ...q, ort: this.wo }; }
   feilschen() {
-    this.runde = 0; const k = this.mode === 'kauf', am = k ? '' : ' am Tag', Z = [.72, .83, .93].map(f => Math.min(f + rr(-.02, .02), this.f - .02)).map(f => ['geb', any([`„Ich biete Ihnen ${this.geld(this.preis(f))}${am}.“`, `„${this.geld(this.preis(f))}${am}. Das ist mein Angebot.“`, `„Bei ${this.geld(this.preis(f))}${am} unterschreibe ich.“`]), f]), P = misch(this.plaene()).slice(0, this.o.z === 'gut' ? 1 : 2);
+    this.runde = 0; const k = this.mode === 'kauf', am = k ? '' : ' am Tag', Z = [.72, .83, .93].map(f => Math.min(f + rr(-.02, .02), this.f - .02)).map(f => ['geb', any([`„Ich biete Ihnen ${this.geld(this.preis(f))}${am}.“`, `„${this.geld(this.preis(f))}${am}. Das ist mein Angebot.“`, `„Bei ${this.geld(this.preis(f))}${am} unterschreibe ich.“`]), f]).filter((z, i, L) => !L.slice(0, i).some(x => this.preis(x[2]) === this.preis(z[2]))), P = misch(this.plaene()).slice(0, this.o.z === 'gut' ? 1 : 2);
     return { text: [this.fuell(any(FEIL.frage))], mood: 'skeptisch', acts: [...Z, ...P, ['deal', `Zusagen: ${this.zahl()}`]] };
   }
   einwand() {

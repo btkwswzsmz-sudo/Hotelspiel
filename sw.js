@@ -1,4 +1,4 @@
-const V = 'hotel-57e36cbaccf5';
+const V = 'hotel-2b8d96a03079';
 const F = [
   './',
   'assets/buehne.webp',
@@ -233,6 +233,7 @@ const F = [
   'icons/icon-512.png',
   'index.html',
   'js/assets.js',
+  'js/assistenz.js',
   'js/blase.js',
   'js/city3d.js',
   'js/club.js',
@@ -255,7 +256,6 @@ const F = [
   'js/klang.js',
   'js/leben.js',
   'js/main.js',
-  'js/mehr.js',
   'js/mehr_flirt.js',
   'js/mehr_haus.js',
   'js/mini.js',

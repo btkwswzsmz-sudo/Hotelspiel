@@ -16,7 +16,8 @@ Hotelsimulator für iPhone und iPad mit echten Karten von Hamburg, Berlin, Münc
 - `js/people.js` `dress()`: Bademantel und Badekleidung in Pool und Spa; `js/stil.js` `kulisse()`: Vorhang, Servierwagen, Handtücher
 - `js/klang.js`: Musik, Raumgeräusche, Klänge und Vorlesen im Gespräch, alles im Gerät erzeugt
 - `js/frisch.js`: Gedächtnis gegen Wiederholungen, alle Dialoge wählen ihre Texte darüber
-- `js/mehr.js`, `js/mehr_flirt.js`, `js/mehr_haus.js`: zusätzliche Texte (unseriöse Angebote, Personal, Begegnungen, Bewerbungen, Stundenhotel; Test: `tests/vielfalt.test.mjs`)
+- `js/assistenz.js`: Assistenz über allen Häusern (Bewerbung mit Probeaufgaben, Tagesgeschäft, Jour fixe, Überblick) und Zahlen je Abteilung; Preis- und Qualitätshebel stehen in `js/sim.js` (`depOf`, `setDep`). Test: `tests/assistenz.test.mjs`
+- `js/mehr_flirt.js`, `js/mehr_haus.js`: zusätzliche Texte (unseriöse Angebote, Personal, Begegnungen, Bewerbungen, Stundenhotel; Test: `tests/vielfalt.test.mjs`)
 - `js/jobs.js`: Stellenanzeigen, Bewerbungen, Vorstellungsgespräche (Test: `tests/jobs.test.mjs`)
 - `js/haus.js`, `js/salon.js`, `js/hausview.js`: Klientel je Haus, Verkauf an Mitbewerber, Bordell als eigenes Gewerbe (Regeln, Gespräche, Ansichten; Test: `tests/haus.test.mjs`)
 - `js/motive.js`, `js/nachhall.js`, `js/date.js`: sinnliche Begebenheiten in Flirts, Beziehungsstand mit Morgen danach, Telefonbuch und Gefallen, private Dates mit Spielszenen und langen Geschichten (Test: `tests/nachhall.test.mjs`)

@@ -17,13 +17,14 @@ import * as EIN from './einrichten.js';
 import * as LEB from './leben.js';
 import * as HA from './handel.js';
 import * as HV from './hausview.js';
+import * as AS from './assistenz.js';
 import { fremd, bordelle, hotels, profil } from './haus.js';
 import { regie, teamSzene } from './regie.js';
 import { fresh, useHeard } from './frisch.js';
 import { wesen, faerbe } from './wesen.js';
 import { blick, stil, NAMEN, ortIn, ORTNAME, buehne } from './detail.js';
 import { zerlege } from './blase.js';
-import { STAFF, STAFF_TRAIT, STAFF_TALK } from './mehr.js';
+import { STAFF, STAFF_TRAIT, STAFF_TALK } from './mehr_haus.js';
 import { g, Scene, newBond, TEMPER, TAGNAME, HUSH } from './flirt.js';
 
 const $ = s => document.querySelector(s), E = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -97,7 +98,7 @@ function close() { if (sel.v && hv.h) { sel.v = null; sel.tt = 0; hv.refresh(tru
 function open(t) { if (H?.typ === 'bordell' && BD[t]) { sel.bd = BD[t]; t = 'bordell'; } const c = tab !== t; tab = t; if (S) setBook(S, view === 'city' ? city : null); const s = $('#sheet'); s.hidden = false; s._h = null; draw(); if (c) s.scrollTop = 0; tabs(); setTimeout(() => { if (view === 'hotel') setLabels([]); }, 0); }
 let acts = {}; const act = f => { const k = 'a' + Object.keys(acts).length; acts[k] = f; return `data-a="${k}"`; };
 function draw() { const s = $('#sheet'), y = s.scrollTop; acts = {}; const [t, h] = VIEW[tab](); s.innerHTML = `<header><h2>${t}</h2><button class="x" aria-label="Schließen" ${act(() => { if (tab === 'person') { sel.p = null; return open(sel.back || 'team'); } close(); if (view === 'hotel') hv.home(); })}>×</button></header>${h}`; s.scrollTop = y; if (tab === 'bau') { const q = s.querySelector('.stile'), a = q?.querySelector('[aria-pressed=true]'); if (a) q.scrollLeft = a.offsetLeft - q.offsetLeft - 40; EIN.bilder(); } s.querySelectorAll('[data-a]').forEach(b => { const f = acts[b.dataset.a]; if (b.matches('input,select')) { b.oninput = () => f(b.value, b); } else b.onclick = () => f(b); }); }
-function live() { const k = S.day + '|' + S.level; if (live.k === k || touchesDown) return; live.k = k; if (['geld', 'kette', 'bordell'].includes(tab) && !document.querySelector('#sheet input[type=range]:active')) draw(); }
+function live() { const k = S.day + '|' + S.level; if (live.k === k || touchesDown) return; live.k = k; if (['geld', 'kette', 'bordell', 'ueberblick'].includes(tab) && !document.querySelector('#sheet input[type=range]:active')) draw(); }
 const chips = (L, cur, f) => `<div class="chips">${L.map(([k, t]) => `<button aria-pressed="${k === cur}" ${act(() => { f(k); if (tab) draw(); })}>${t}</button>`).join('')}</div>`;
 const bar = (v, c) => `<div class="mbar"><i style="width:${Math.max(0, Math.min(100, v))}%;background:${c || (v > 60 ? 'var(--ok)' : v > 32 ? '#c98a16' : 'var(--bad)')}"></i></div>`;
 const stat = (t, v) => `<div class="stat"><span>${t}</span>${bar(v)}<b>${Math.round(v)}</b></div>`;
@@ -110,7 +111,7 @@ const NICE = { reinigung: 'Housekeeping' };
 EIN.init({ get S() { return S; }, get H() { return H; }, get hv() { return hv; }, get sel() { return sel; }, get tab() { return tab; }, act, draw, open, toast, rebuilt, save, E, eur, keur });
 const ctx = { get S() { return S; }, get H() { return H; }, get hv() { return hv; }, get cv() { return cv; }, get sel() { return sel; }, get tab() { return tab; }, get view() { return view; }, get city() { return city; }, weg: () => { H = S.hotels[0] || null; sel = {}; save(); return H ? go(H) : toCity(city); }, act, draw, open, toast, rebuilt, save, E, eur, keur, g, bar, chips, stat, go, jetzt: null, cityLabels, raum: a => tapArea(a), pic: (...a) => pic(...a), stage: (...a) => stage(...a), encounter: (...a) => encounter(...a), queue: f => queue(f), modal: (...a) => modal(...a), ask: (...a) => ask(...a), allBtn: () => allBtn(), toCity: c => toCity(c), loadCity: c => loadCity(c) };
 const VIEW = {
-  spiel: () => LEB.spiel(), kontakte: () => LEB.kontakte(), telefon: () => LEB.telefon(), club: () => LEB.clubView(), nacht: () => LEB.nacht(), klientel: () => HV.klientel(), verkauf: () => HV.verkauf(), bordell: () => HV.bordell(),
+  spiel: () => LEB.spiel(), kontakte: () => LEB.kontakte(), telefon: () => LEB.telefon(), club: () => LEB.clubView(), nacht: () => LEB.nacht(), klientel: () => HV.klientel(), assistenz: () => AS.assistenz(), ueberblick: () => AS.ueberblick(), verkauf: () => HV.verkauf(), bordell: () => HV.bordell(),
   karte() { const f = M.festNext(S, city); return [CITY[city], chips(Object.entries(CITY), city, k => toCity(k)) + `<p class="mut">${E(f[1][4])} in ${f[0]} Tagen. ${HV.text(S)}</p><p class="mut">Mit einem Finger verschieben, mit zweien zoomen und drehen. Kleine Punkte sind weitere Gebäude: antippen oder näher heranzoomen.</p><button class="btn alt" style="width:100%;margin-top:6px" ${act(() => open('liste'))}>Alle ${cv.C?.sites.length || ''} Gebäude als Liste</button>`]; },
   liste() {
     const ART = { miete: 'Günstige Miete', kauf: 'Günstiger Kauf', gross: 'Viele Zimmer', tour: 'Sehenswürdigkeiten', transit: 'Bahnhof', biz: 'Büros', fair: 'Messe', night: 'Nachtleben' }, k = ART[sel.lart] ? sel.lart : 'miete', zi = s => Math.floor(s.area * .62 / 24) * (s.floors - 1), X = cv.C.sites.map((s, i) => { const o = HA.objekt(S, city, i, s); return { s, i, o, t: HA.markt(city, s, o), h: S.hotels.find(h => h.city === city && h.idx === i), w: fremd(S, city, i) }; }), W = { miete: x => x.t.rent, kauf: x => x.t.buy, gross: x => -zi(x.s) }[k] || (x => -x.s.loc[k]), n = sel.lmehr || 12; X.sort((a, b) => W(a) - W(b));
@@ -143,7 +144,7 @@ const VIEW = {
   },
   team() {
     const C = M.capacity(H), r = sel.role; if (r) return [r === 'manager' ? 'Hotelmanager' : ROLES[r].name, r === 'manager' ? managers() : jobsView(r)];
-    const m = H.manager; return ['Personal', `<h3 style="margin-top:0">Hotelmanager</h3>${m ? personRow(m) + (H.report ? `<p class="mut">Bericht: ${E(H.report.t.join(' '))}${H.evNote ? ' ' + E(H.evNote) : ''}</p>` : '') + `<label class="mut">Ziel für den Manager<select ${act(v => { H.goal = v; })}>${Object.entries(M.GOALS).map(([k, t]) => `<option value="${k}" ${H.goal === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>` : S.level < 3 ? '<p class="mut">Ab Level 3 kannst du jedem Hotel einen Manager geben.</p>' : `<button class="btn go" style="width:100%" ${act(() => { sel.role = 'manager'; draw(); })}>Manager einstellen</button>`}${J2.apps(S, H).length ? `<h3>Neue Bewerbungen</h3>${J2.apps(S, H).map(appRow).join('')}` : ''}<h3>Bereiche</h3>${Object.keys(ROLES).filter(r => C[r].need > .0).map(r => loadRow(r, C)).join('')}<h3>Team (${H.staff.length})</h3>${H.staff.map(personRow).join('') || '<p class="mut">Noch niemand. Tippe oben auf „Suchen“ und schalte eine Anzeige.</p>'}`];
+    const m = H.manager; return ['Personal', `${AS.reihe()}<h3>Hotelmanager</h3>${m ? personRow(m) + (H.report ? `<p class="mut">Bericht: ${E(H.report.t.join(' '))}${H.evNote ? ' ' + E(H.evNote) : ''}</p>` : '') + `<label class="mut">Ziel für den Manager<select ${act(v => { H.goal = v; })}>${Object.entries(M.GOALS).map(([k, t]) => `<option value="${k}" ${H.goal === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>` : S.level < 3 ? '<p class="mut">Ab Level 3 kannst du jedem Hotel einen Manager geben.</p>' : `<button class="btn go" style="width:100%" ${act(() => { sel.role = 'manager'; draw(); })}>Manager einstellen</button>`}${bewerbungen(J2.apps(S, H), 'Neue Bewerbungen')}<h3>Bereiche</h3>${Object.keys(ROLES).filter(r => C[r].need > .0).map(r => loadRow(r, C)).join('')}<h3>Team (${H.staff.length})</h3>${H.staff.map(personRow).join('') || '<p class="mut">Noch niemand. Tippe oben auf „Suchen“ und schalte eine Anzeige.</p>'}`];
   },
   person() {
     const p = sel.p, mg = p.role === 'manager', t = p.talk === S.day; if (!mg && !H.staff.includes(p) || mg && H.manager !== p) { sel.p = null; tab = 'team'; return VIEW.team(); }
@@ -154,7 +155,7 @@ const VIEW = {
   },
   geld() {
     const c = H.last || H.day, r = M.rooms(H), X = Object.entries(c.rev).sort((a, b) => b[1] - a[1]), Y = Object.entries(c.cost).sort((a, b) => b[1] - a[1]), n = H.hist.slice(-21), mx = Math.max(1, ...n.map(x => Math.abs(x.net + x.inv))), loan = M.maxLoan(S);
-    return ['Zahlen', `<div class="kpi"><div><b>${M.roomCount(H) ? Math.round(H.guests.length / M.roomCount(H) * 100) : 0} %</b>belegt (${H.guests.length}/${M.roomCount(H)})</div><div><b>${H.rating.toFixed(2)}</b>Sterne</div><div><b>${Math.round(H.clean)}</b>Sauberkeit</div></div>
+    return ['Zahlen', `${AS.reihe()}<div class="kpi"><div><b>${M.roomCount(H) ? Math.round(H.guests.length / M.roomCount(H) * 100) : 0} %</b>belegt (${H.guests.length}/${M.roomCount(H)})</div><div><b>${H.rating.toFixed(2)}</b>Sterne</div><div><b>${Math.round(H.clean)}</b>Sauberkeit</div></div>
       ${HV.profilRow()}${EIN.preise()}${LEB.vertragRow()}
       <h3>Werbung</h3><select ${act(v => { H.ads = +v; })} aria-label="Werbung">${MARKETING.map((m, i) => `<option value="${i}" ${H.ads === i ? 'selected' : ''}>${m[0]}${m[1] ? `, ${m[1]} € am Tag` : ''}</option>`).join('')}</select>
       <h3>${H.last ? 'Gestern' : 'Heute bisher'}</h3><table>${X.map(([k, v]) => `<tr><td>${k}<td class="ok">${eur(v)}`).join('')}${Y.map(([k, v]) => `<tr><td>${k}<td>−${eur(v)}`).join('')}<tr class="sum"><td>Ergebnis<td class="${M.sum(c.rev) < M.sum(c.cost) ? 'bad' : 'ok'}">${eur(M.sum(c.rev) - M.sum(c.cost))}</table>
@@ -182,11 +183,15 @@ const managers = () => back2() + '<p class="mut">Der Manager stellt ein, passt P
 const ad = { tone: 'herzlich' };
 function jobsView(r) {
   const L = J2.apps(S, H, r), W = J2.postings(S, H).filter(x => x.role === r), n = W.reduce((a, x) => a + x.at.length, 0);
-  return back2() + (L.length ? `<h3>Bewerbungen</h3>${L.map(appRow).join('')}` : '') + (W.length ? `<p class="mut" style="margin-top:12px">${W.length > 1 ? `${W.length} Anzeigen laufen` : `Deine Anzeige läuft (${J2.ADS[W[0].ad].n})`}. ${n === 1 ? 'Eine Bewerbung ist' : 'Weitere Bewerbungen sind'} noch unterwegs.</p>` : '') +
+  return back2() + bewerbungen(L, 'Bewerbungen') + (W.length ? `<p class="mut" style="margin-top:12px">${W.length > 1 ? `${W.length} Anzeigen laufen` : `Deine Anzeige läuft (${J2.ADS[W[0].ad].n})`}. ${n === 1 ? 'Eine Bewerbung ist' : 'Weitere Bewerbungen sind'} noch unterwegs.</p>` : '') +
     `<h3>Anzeige schalten</h3><div class="seg wide">${Object.entries(J2.TONES).map(([k, t]) => `<button aria-pressed="${ad.tone === k}" ${act(() => { ad.tone = k; draw(); })}>${t.n}</button>`).join('')}</div><p class="adt">${E(J2.TONES[ad.tone].t(ROLES[r].one))}<small>${J2.TONES[ad.tone].d}</small></p>` +
     J2.ADS.map((a, i) => `<button class="per ad" ${S.cash < a.cost ? 'disabled' : ''} ${act(() => { if (J2.post(S, H, r, i, ad.tone)) { toast(['Du klebst den Zettel zwischen Umzugshilfe und entlaufene Katze.', 'Die Anzeige ist online. Jetzt heißt es warten.', 'Die Vermittlerin notiert alles und lächelt vielsagend.'][i]); draw(); save(); } })}><span style="color:inherit"><b>${a.n}</b><span>${a.d}</span></span><b>${eur(a.cost)}</b></button>`).join('') +
     `<h3>Sofort-Aushilfe</h3><p class="mut">Die Agentur schickt heute noch jemanden, nimmt aber drei Tageslöhne Gebühr.</p>` + S.pool.filter(p => p.role === r).slice(0, 2).map(p => `<div class="per">${pic(p)}<span style="color:inherit"><b>${E(p.name)}, ${p.age}</b><span>Können ${p.skill}, Ausdauer ${p.stamina}, Charme ${p.charm}</span><span>${r === 'begleitung' ? `Diskretion ${p.disc}` : TRAITS[p.trait][0]}, ${eur(p.wage)} am Tag</span></span><button class="btn alt" ${act(() => { const w = p.wage * 3; if (M.hire(S, H, p)) { M.pay(S, H, 'Personal', w); toast(`${p.name} gehört jetzt zum Team.`); draw(); } })}>Einstellen</button></div>`).join('');
 }
+// Bewerbungen lassen sich in der Liste mit einem Tipp löschen, die letzte auch zurückholen
+let geloescht = null;
+function bewerbungen(L, t) { const z = geloescht && geloescht.S === S && geloescht.h === H.id && S.day - geloescht.d < 1 ? `<p class="zur">Bewerbung von ${E(geloescht.L.length > 1 ? geloescht.L.length + ' Personen' : geloescht.L[0].name)} gelöscht. <button ${act(() => { S.apps.push(...geloescht.L); geloescht = null; draw(); save(); })}>Zurückholen</button></p>` : ''; return !L.length ? z : `<h3>${t}</h3>${L.map(p => `<div class="bew">${appRow(p)}<button class="weg" aria-label="Bewerbung von ${E(p.name)} löschen" ${act(() => weg([p]))}>×</button></div>`).join('')}${z}${L.length > 2 ? `<button class="btn alt" style="width:100%;margin-top:8px" ${act(() => weg(L))}>Alle ${L.length} löschen</button>` : ''}`; }
+const weg = L => { L = [...L]; L.forEach(p => J2.drop(S, p)); geloescht = { S, h: H.id, d: S.day, L }; draw(); save(); };
 const appRow = p => `<button class="per" ${act(() => application(p))}>${pic(p, 'gast', p.tone === 'frech' ? 'flirt' : 'laecheln')}<span style="color:inherit"><b>${E(p.name)}, ${p.age}</b><span>${ROLES[p.role].name}, Können etwa ${p.est[0]} bis ${p.est[1]}</span><span class="let">„${E(p.letter)}“</span></span></button>`;
 async function application(p) {
   const i = await modal(`<div class="row">${`<span class="pic big">${face(p, { role: 'gast', tier: tierOf(H), mood: p.tone === 'frech' ? 'flirt' : 'laecheln' })}</span>`}<div><h2>${E(p.name)}</h2><p>${p.age} Jahre, ${ROLES[p.role].one}<br>Können etwa ${p.est[0]} bis ${p.est[1]}<br>Wunschlohn ${eur(p.wage)} am Tag</p></div></div><p class="adt">„${E(p.letter)}“</p>`, [['Zum Gespräch einladen'], ['Ohne Gespräch einstellen'], ['Absagen'], ['Zurück']]);
@@ -222,7 +227,7 @@ const mgName = p => p.role === 'manager' ? 'Hotelmanager/in' : ROLES[p.role].one
 async function audit(p) { const r = M.audit(S, H); if (!r.bad) { await modal(`<h2>Saubere Bücher</h2><p>Alles stimmt bis auf den Cent. ${E(p.name)} ist ein wenig gekränkt, dass du gefragt hast.</p>`, [['Gut']]); return draw(); }
   const i = await modal(`<h2>Es fehlt Geld</h2><p>${eur(r.v)} sind verschwunden. ${eur(r.back)} hast du zurückgeholt. ${E(p.name)} sitzt vor dir und schaut auf die Tischplatte.</p>`, [['Fristlos entlassen'], ['Letzte Chance, mit klaren Regeln'], ['Anzeige erstatten']]); if (i === 0) H.manager = null; if (i === 1) { p.honest = Math.min(95, p.honest + (p.caught > 1 ? 3 : 25)); p.mood = M.clamp(p.mood - 10); } if (i === 2) { H.manager = null; H.rating = Math.max(1, H.rating - .04); S.cash += Math.round(r.v * .3); } sel.p = null; open('team'); }
 
-LEB.init(ctx); HV.init(ctx);
+LEB.init(ctx); HV.init(ctx); AS.init(Object.assign(ctx, { rede: (...a) => LEB.rede(...a), sprich: p => { sel.p = p; sel.back = 'ueberblick'; open('person'); } }));
 M.hooks.toast = toast;
 M.hooks.message = (t, d) => { S.msgs.unshift({ d: S.day, t: t + ': ' + d }); queue(() => modal(`<h2>${E(t)}</h2><p>${E(d)}</p>`, [['Weiter']])); };
 M.hooks.level = l => queue(() => modal(`<h2>Level ${l}</h2><p>${LEVEL_TEXT[l] ? 'Neu: ' + LEVEL_TEXT[l] + '.' : 'Dein Name spricht sich herum.'}</p>`, [['Weiter']]));
@@ -255,7 +260,7 @@ const wants = sx => S.likes === 'alle' || S.likes === sx;
 const HOT = { f: ['Female_Adult_11', 'Business_Female_03', 'Female_Adult_15', 'Female_Adult_14', 'Business_Female_01'], m: ['Business_Male_02', 'Business_Male_03', 'Male_Adult_08', 'Male_Adult_12', 'Business_Male_06'] };
 function stranger() { const sx = S.likes === 'alle' ? M.pick(['f', 'm']) : S.likes; return newBond(M.rnd, { id: 'x' + S.nid++, name: M.pick(NAMES[sx]) + ' ' + M.pick(NAMES.l), sex: sx, ch: M.pick(HOT[sx]) }); }
 async function salon() { const old = Object.values(S.bonds).filter(b => b.n && !b.team && b.love > 10 && S.day - b.last > 2), b = old.length && M.rnd() < .5 ? M.pick(old) : stranger(); const q = await encounter(b, 'salon'); if (q === null) return; const r = M.finishJob(S, H, 'begleitung', q.score); H.gossip = M.clamp(H.gossip + 3); toast(`${eur(r.tip)} von ${b.name}.`); save(); }
-async function meet(b) { if (S.day - b.last < 3) return toast(`${b.name.split(' ')[0]} braucht noch ein paar Tage.`); if (b.team && !S.hotels.some(h => h.staff.some(p => p.id === b.id))) return toast(`${b.name.split(' ')[0]} arbeitet nicht mehr hier.`); await encounter(b, b.team ? 'team' : H.areas.lounge ? 'salon' : H.areas.bar ? 'bar' : 'zimmer'); save(); }
+async function meet(b) { if (S.day - b.last < 3) return toast(`${b.name.split(' ')[0]} braucht noch ein paar Tage.`); if (b.team && !AS.imTeam(S, b.id)) return toast(`${b.name.split(' ')[0]} arbeitet nicht mehr hier.`); await encounter(b, b.team ? 'team' : H.areas.lounge ? 'salon' : H.areas.bar ? 'bar' : 'zimmer'); save(); }
 function romance() {
   if (!H?.open || busy) return; const L = Object.values(S.bonds).filter(b => b.love > 25 && b.v !== 'verletzt');
   for (const b of L) if (b.lie && M.rnd() < .06) { b.lie = 0; b.love = Math.max(0, b.love - 35); H.gossip = M.clamp(H.gossip + 12); queue(() => modal(`<div class="row">${pic(b, 'abend', 'sauer')}<h2>Die Lüge fliegt auf</h2></div><p>${E(b.name)} steht in der Lobby. „Da ist gar nichts, hast du gesagt.“ Die halbe Rezeption hört zu.</p>`, [['„Du hast recht. Es tut mir leid.“']])); }

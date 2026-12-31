@@ -11,6 +11,7 @@ import { fresh } from './frisch.js';
 import { faerbe } from './wesen.js';
 import { regie } from './regie.js';
 import { TIERS } from './data.js';
+import { imTeam } from './assistenz.js';
 import * as NA from './nachhall.js';
 import { Rendezvous, RAEUME, BOEGEN, BOGEN_N, raeume } from './date.js';
 let X; export const init = x => { X = x; hooks(); };
@@ -24,7 +25,7 @@ export async function rede(p, D, o = {}) {
   for (;;) {
     if (q.mode === 'vermitteln') { T.close(); const v = await vermittle(q); T = X.stage(p, o); s = ''; q = D.weiter(v, q.wer); continue; }
     bar(); if (o.nah) T.near(1 + o.nah(D)); const A = q.mode === 'ende' ? null : [...q.acts, ...(o.stop && !q.acts.some(a => a[0] === 'stop') ? [['stop', o.stop]] : [])];
-    const a = await T.show(q.text.filter(Boolean).map(t => g(t, p)), A?.map(a => [a[0], g(a[1], p), ...a.slice(2)]), q.mood, s, '', q.ort); if (q.mode === 'ende') break; s = said(a); q = faerbe(D.choose(a), p, X.S, zw, fb);
+    const a = await T.show(q.text.filter(Boolean).map(t => g(t, p)), A?.map(a => [a[0], g(a[1], p), ...a.slice(2)]), q.mood, s, '', q.ort); if (q.mode === 'ende') break; s = said(a); q = D.choose(a); if (!o.fest) q = faerbe(q, p, X.S, zw, fb);
   }
   if (q.nach) { await T.show([q.nach], null, q.nachM || q.mood); } T.close(); return q;
 }
@@ -44,7 +45,7 @@ export function telefon() {
   return ['Telefonbuch', (L.length ? `<p>Wer hier steht, hat dir die Nummer selbst gegeben. Tippe auf einen Namen für mehr.</p>` : '<p>Noch steht niemand darin. Nummern bekommst du nach guten Verhandlungen, gelungenen Flirts und gemeinsamen Nächten.</p>') + L.map(b => { const s = NA.stand(S, b) || 'offen', auf = sel.telb === b.id, B = BOGEN_N(b), e = NA.erinnert(b); return `<div class="it"><div class="per" style="border:0;padding:0" ><span ${bed(() => { sel.telb = auf ? null : b.id; draw(); })}>${X.pic(b.p || b, b.art === 'team' ? 'abend' : 'gast', s === 'verletzt' ? 'traurig' : s === 'verliebt' ? 'flirt' : 'laecheln')}</span><span style="color:inherit" ${bed(() => { sel.telb = auf ? null : b.id; draw(); })}><b>${E(b.name)}</b><span>${NA.ART_N[b.art] || 'Privat'}, ${tage(S, b)}</span><span class="${s === 'verletzt' ? 'bad' : s === 'verliebt' || s === 'gut' ? 'ok' : ''}">${NA.STAND[s]}</span></span>${mini('', 'Anrufen', () => anruf(b), b.ruf === S.day)}</div>${b.ver ? `<p class="mut">Du hast versprochen, anzurufen. Noch ${Math.max(0, 10 - S.day + b.ver)} Tage.</p>` : ''}${auf ? `<div style="margin-top:8px">${X.stat('Zuneigung', b.love)}${X.stat('Vertrauen', b.trust)}${e ? `<p class="mut">Euch verbindet: ${E(e.k)}.</p>` : ''}${b.dn ? `<p class="mut">${b.dn} private${b.dn > 1 ? '' : 's'} Date${b.dn > 1 ? 's' : ''}.</p>` : ''}${B ? `<p class="mut">Eure Geschichte: „${B.n}“, ${b.bo.i} von ${B.kap.length} Kapiteln.</p>` : ''}${(b.bogen || []).length ? `<p class="mut">Zusammen erlebt: ${b.bogen.map(k => `„${BOEGEN[k].n}“`).join(', ')}</p>` : ''}${breit('alt bad', 'Nummer löschen', () => X.ask(`${E(b.name)} löschen?`, 'Ihr könnt euch wieder begegnen, aber anrufen kannst du dann nicht mehr.', [['Behalten', () => {}], ['Löschen', () => { b.tel = 0; b.ver = 0; X.save(); draw(); }]]))}</div>` : ''}</div>`; }).join('') + X.allBtn()];
 }
 async function anruf(b) {
-  const { S, H } = X; if (b.team && !S.hotels.some(h => h.staff.some(p => p.id === b.id))) b.team = 0; const mh = S.hotels.find(h => h.vermieter?.id === b.id && h.own === 'miete' && (h.nachTag || 0) > S.day);
+  const { S, H } = X; if (b.team && !imTeam(S, b.id)) b.team = 0; const mh = S.hotels.find(h => h.vermieter?.id === b.id && h.own === 'miete' && (h.nachTag || 0) > S.day);
   b.ruf = S.day; const q = await rede(b, new NA.Anruf(S, b, { miete: !!mh, kauf: !!H }), { role: 'gast', sub: 'am Telefon', bars: ['Zuneigung'], kind: 'room', stop: 'Auflegen', wert: () => [b.love], nah: () => 0 }); X.save();
   if (q.kind === 'date') return date(b); if (q.kind === 'gef') return gefallen(b, q.art, q.stufe, mh); X.open('telefon');
 }

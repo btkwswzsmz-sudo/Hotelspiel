@@ -8,9 +8,10 @@ import { objekt, markt, kosten, anwenden, mieteHeute } from './handel.js';
 import { hotels, bordelle, maxBd, fremd, neuBd, bdDay, hausDay, profil, zieht } from './haus.js';
 import { nachhallDay, bund } from './nachhall.js';
 import { fresh } from './frisch.js';
+import { tagesblatt, assiLohn, assiDay, assiTick } from './assistenz.js';
 import { stil, passt } from './stildaten.js';
 import { STILE } from './stildaten.js';
-import { OFFERS, LATE, EVENTS2, REVIEWS2 } from './mehr.js';
+import { OFFERS, LATE, EVENTS2, REVIEWS2 } from './mehr_haus.js';
 import { STORIES, FESTE, NEWS, dateOf, MONTHS } from './stories.js';
 import { AREAS, ROOMS, ROLES, TRAITS, NAMES, CHAR_SEX, SEGMENTS, MARKETING, LEVELS, EVENTS, REVIEWS, TIER_NEED, maxHotels } from './data.js';
 
@@ -178,27 +179,42 @@ function arrive(S, h, a, cap) {
   if (a.seg === 'vip') hooks.toast(`${g.name} (VIP) ist in ${h.name} eingetroffen.`);
 }
 function rateArea(g, t, q, w, c = 100, m = 0) { t -= (100 - c) / 45; g.sat += w * (m * 1.6 + (t - g.tier) * 3.2 + (q - 62) * .13 + 2.2); }
+// ---------- Abteilungen: Preis (p) und Qualität (q: 0 sparen, 1 normal, 2 gehoben) ----------
+// Bei Preis 1 und normaler Qualität ändert sich nichts. Wer teurer wird, verkauft weniger und enttäuscht eher; gehobene Qualität trägt höhere Preise.
+export const QPREIS = [.9, 1, 1.16], QWARE = [.74, 1, 1.34], QGAST = [-15, 0, 8], QRUN = [.8, 1, 1.25], ELAST = { rest: .8, bar: .6, spa: .75, fahr: .5, sep: .45 };
+const NORM = { p: 1, q: 1 };
+export const depOf = (h, k) => k === 'zimmer' ? { p: h.price, q: h.dep?.zimmer?.q ?? 1 } : h.dep?.[k] || NORM;
+export function setDep(h, k, x) { if (k === 'zimmer' && x.p) { h.price = clamp(x.p, .6, 1.7); if (x.q === undefined) return; } h.dep ??= {}; h.dep[k] = { ...NORM, ...h.dep[k], ...x }; if (x.p) h.dep[k].p = Math.round(clamp(x.p, .6, 1.7) * 100) / 100; }
+// Wie viel ein Gast an Preis mitmacht: guter Service und ein guter Ruf tragen mehr
+export const duldung = (h, sq) => 1 + clamp((sq - 70) / 200 + (h.rating - 3.6) / 8, -.2, .25);
+export const zulauf = (h, k, sq, d = depOf(h, k)) => clamp(1 - (d.p / QPREIS[d.q] - 1) * ELAST[k] / duldung(h, sq), .2, 1.12);
+export const gastQ = d => { const r = d.p / QPREIS[d.q] - 1; return QGAST[d.q] - r * 45 - Math.max(0, r - .25) * 130; };
+// Ein Verkauf in einer Abteilung: v ist der übliche Preis, w der Anteil für Ware. Liefert false, wenn der Gast bei diesem Preis verzichtet
+function verkauf(S, h, k, titel, v, w, sq) {
+  const d = depOf(h, k), z = d.p === 1 && d.q === 1 ? 1 : zulauf(h, k, sq, d); if (z < 1 && rnd() > z) return 0; if (z > 1) v *= z;
+  const e = d.p === 1 ? v : Math.round(v * d.p), x = v * (w * QWARE[d.q] + (w ? 0 : [0, 0, .12][d.q])); earn(S, h, titel, e); if (x) { pay(S, h, 'Wareneinsatz', x); h.day.ware ??= {}; h.day.ware[k] = (h.day.ware[k] || 0) + x; } return e;
+}
 function tick(S, h) {
   const cap = h.load = capacity(h), m = S.min, a = h.areas, c = h.day;
   while (h.arrivals.length && h.arrivals[0].at <= m) arrive(S, h, h.arrivals.shift(), cap);
   shTick(S, h); spzTick(S, h);
-  if (m === 480 && a.rest) for (const g of h.guests) if (g.wish.rest) { const v = [0, 11, 16, 24, 38][a.rest]; earn(S, h, 'Restaurant', v); pay(S, h, 'Wareneinsatz', v * .3); g.spent += v; rateArea(g, a.rest, (cap.kueche.q + cap.service.q) / 2, .5, h.cond.rest, mag(h, 'rest', a.rest, g.seg)); }
-  if (m === 1170 && a.rest) for (const g of h.guests) if (g.wish.rest && rnd() < .55) { const v = Math.round([0, 17, 31, 58, 120][a.rest] * rr(.8, 1.3) * SEGMENTS[g.seg].pay); earn(S, h, 'Restaurant', v); pay(S, h, 'Wareneinsatz', v * .32); rateArea(g, a.rest, (cap.kueche.q + cap.service.q) / 2, .7, h.cond.rest, mag(h, 'rest', a.rest, g.seg)); }
-  if (m === 1320 && a.bar) for (const g of h.guests) if (g.wish.bar) { const v = Math.round([0, 13, 24, 42, 78][a.bar] * rr(.7, 1.5) * SEGMENTS[g.seg].pay); earn(S, h, 'Bar', v); pay(S, h, 'Wareneinsatz', v * .25); rateArea(g, a.bar, cap.service.q, .6, h.cond.bar, mag(h, 'bar', a.bar, g.seg)); }
+  if (m === 480 && a.rest) for (const g of h.guests) if (g.wish.rest) { const sq = (cap.kueche.q + cap.service.q) / 2, v = verkauf(S, h, 'rest', 'Restaurant', [0, 11, 16, 24, 38][a.rest], .3, sq); g.spent += v; rateArea(g, a.rest, sq + gastQ(depOf(h, 'rest')), .5, h.cond.rest, mag(h, 'rest', a.rest, g.seg)); }
+  if (m === 1170 && a.rest) for (const g of h.guests) if (g.wish.rest && rnd() < .55) { const sq = (cap.kueche.q + cap.service.q) / 2; verkauf(S, h, 'rest', 'Restaurant', Math.round([0, 17, 31, 58, 120][a.rest] * rr(.8, 1.3) * SEGMENTS[g.seg].pay), .32, sq); rateArea(g, a.rest, sq + gastQ(depOf(h, 'rest')), .7, h.cond.rest, mag(h, 'rest', a.rest, g.seg)); }
+  if (m === 1320 && a.bar) for (const g of h.guests) if (g.wish.bar) { verkauf(S, h, 'bar', 'Bar', Math.round([0, 13, 24, 42, 78][a.bar] * rr(.7, 1.5) * SEGMENTS[g.seg].pay), .25, cap.service.q); rateArea(g, a.bar, cap.service.q + gastQ(depOf(h, 'bar')), .6, h.cond.bar, mag(h, 'bar', a.bar, g.seg)); }
   if (m === 960) for (const g of h.guests) {
-    if (g.wish.spa && a.spa) { const v = Math.round([0, 32, 58, 95, 170][a.spa] * rr(.8, 1.2)); if (rnd() < .6) { earn(S, h, 'Spa', v); rateArea(g, a.spa, cap.wellness.q, .8, h.cond.spa, mag(h, 'spa', a.spa, g.seg)); } }
-    if (g.wish.pool && a.pool) { earn(S, h, 'Spa', [0, 6, 9, 14, 22][a.pool]); rateArea(g, a.pool, cap.wellness.q, .6, h.cond.pool, mag(h, 'pool', a.pool, g.seg)); }
-    if (g.wish.garage && a.garage) { const v = [0, 9, 15, 28, 55][a.garage]; earn(S, h, 'Fahrdienst', v); rateArea(g, a.garage, cap.fahrer.q, .3); }
+    if (g.wish.spa && a.spa) { const v = Math.round([0, 32, 58, 95, 170][a.spa] * rr(.8, 1.2)); if (rnd() < .6) { verkauf(S, h, 'spa', 'Spa', v, 0, cap.wellness.q); rateArea(g, a.spa, cap.wellness.q + gastQ(depOf(h, 'spa')), .8, h.cond.spa, mag(h, 'spa', a.spa, g.seg)); } }
+    if (g.wish.pool && a.pool) { verkauf(S, h, 'spa', 'Spa', [0, 6, 9, 14, 22][a.pool], 0, cap.wellness.q); rateArea(g, a.pool, cap.wellness.q + gastQ(depOf(h, 'spa')), .6, h.cond.pool, mag(h, 'pool', a.pool, g.seg)); }
+    if (g.wish.garage && a.garage) { verkauf(S, h, 'fahr', 'Fahrdienst', [0, 9, 15, 28, 55][a.garage], 0, cap.fahrer.q); rateArea(g, a.garage, cap.fahrer.q + gastQ(depOf(h, 'fahr')), .3); }
     for (const k of ['rest', 'bar', 'spa', 'pool']) if (g.wish[k] && !a[k]) g.sat -= 1.6;
   }
   if (m === 1380 && a.lounge) for (const g of h.guests) if (g.sep && cap.begleitung.n && rnd() < .8) {
     const b = pick(h.staff.filter(p => p.role === 'begleitung')); if (!eff(b)) continue;
-    const v = Math.round([0, 160, 260, 420, 720][a.lounge] * rr(.8, 1.25) * (.7 + b.charm / 200)); earn(S, h, 'Séparée', v); b.energy = clamp(b.energy - 7); g.sat += 4 + b.charm / 14; h.gossip = clamp(h.gossip + (b.trait === 'verschwiegen' ? .2 : b.trait === 'plauder' ? 5 : 2.2) * (1.2 - b.disc / 100) * (h.licence ? .5 : 1)); g.sep = false;
+    const v = Math.round([0, 160, 260, 420, 720][a.lounge] * rr(.8, 1.25) * (.7 + b.charm / 200)); g.sep = false; if (!verkauf(S, h, 'sep', 'Séparée', v, 0, 40 + b.charm / 2)) continue; b.energy = clamp(b.energy - 7); g.sat += 4 + b.charm / 14 + gastQ(depOf(h, 'sep')) * .2; h.gossip = clamp(h.gossip + (b.trait === 'verschwiegen' ? .2 : b.trait === 'plauder' ? 5 : 2.2) * (1.2 - b.disc / 100) * (h.licence ? .5 : 1));
   }
   if (m === 660) { // Auschecken
     for (const g of h.guests) {
       const p = roomPrice(h, g.tier, h.floors[g.fl] === g.tier ? g.fl : undefined); earn(S, h, 'Zimmer', p); g.n--; S.stats.nights++;
-      g.sat += (h.clean - 72) * .16 + (cap.reinigung.q - 60) * .06 + (a.lobby - g.tier) * 1.5 + (g.tier - 2) * .8 + mag(h, 'f' + g.fl, g.tier, g.seg) * 2.2 + mag(h, 'lobby', a.lobby, g.seg) - (100 - roomCond(h, g.tier)) * .13;
+      g.sat += (h.clean - 72) * .16 + (cap.reinigung.q - 60) * .06 + (a.lobby - g.tier) * 1.5 + (g.tier - 2) * .8 + mag(h, 'f' + g.fl, g.tier, g.seg) * 2.2 + mag(h, 'lobby', a.lobby, g.seg) - (100 - roomCond(h, g.tier)) * .13 + [-5, 0, 4][depOf(h, 'zimmer').q];
       if (g.n <= 0) leave(S, h, g);
     }
     h.guests = h.guests.filter(g => g.n > 0); h.day.load = Object.fromEntries(Object.entries(cap).map(([k, v]) => [k, v.load]));
@@ -217,11 +233,13 @@ function leave(S, h, g) {
   if (rnd() < .4) { h.reviews.unshift({ n: g.name, st, t: fresh(REVIEWS[st], rnd), d: S.day }); h.reviews.length = Math.min(h.reviews.length, 14); }
   const tip = st >= 4 ? Math.round(rr(3, 14) * (h.staff.some(p => p.trait === 'charmant') ? 1.5 : 1)) : 0; if (tip) earn(S, h, 'Trinkgeld', tip); addXp(S, st >= 4 ? 4 : st === 3 ? 2 : 0);
 }
+const BEREICH = { spa: 'spa', pool: 'spa', garage: 'fahr', lounge: 'sep' };
+export const laufend = (h, k) => Math.round(AREAS[k].run[h.areas[k]] * (BEREICH[k] ? QRUN[depOf(h, BEREICH[k]).q] : 1));
 function endDay(S, h) {
   const c = h.day, a = h.areas;
   if (h.raten) { const v = Math.min(h.raten.tag, h.raten.rest); pay(S, h, 'Kaufpreisrate', v); h.raten.rest -= v; if (h.raten.rest <= 0) { h.raten = null; hooks.toast(`${h.name} ist abbezahlt.`); } }
   if (h.own === 'miete') { const v = mieteHeute(S, h, sum(c.rev)); if (v) pay(S, h, 'Miete', v); } else pay(S, h, 'Grundsteuer', Math.round(h.value * .00006));
-  if (h.open) pay(S, h, 'Energie', Math.round(roomCount(h) * 2.2 + h.guests.length * 3.5)); let run = 0; for (const k in a) run += AREAS[k].run[a[k]]; if (run) pay(S, h, 'Betrieb', run);
+  if (h.open) pay(S, h, 'Energie', Math.round(roomCount(h) * 2.2 + h.guests.length * [2.2, 3.5, 3.5][depOf(h, 'zimmer').q])); if (depOf(h, 'zimmer').q === 2 && h.guests.length) pay(S, h, 'Zimmerbedarf', Math.round(h.guests.reduce((s, g) => s + 2 + g.tier * 2, 0))); let run = 0; for (const k in a) run += laufend(h, k); if (run) pay(S, h, 'Betrieb', run);
   if (h.ads) pay(S, h, 'Werbung', MARKETING[h.ads][1]);
   const wages = h.staff.reduce((s, p) => s + p.wage, 0) + (h.manager ? h.manager.wage : 0); if (wages) pay(S, h, 'Personal', wages);
   for (const p of [...h.staff, h.manager].filter(Boolean)) {
@@ -239,6 +257,7 @@ function endDay(S, h) {
   if (h.manager) managerDay(S, h);
   if (h.guests.length || h.open) addXp(S, Math.min(20, h.guests.length * .4));
   c.net = Math.round(sum(c.rev) - sum(c.cost)); c.occ = roomCount(h) ? h.guests.length / roomCount(h) : 0; c.rating = h.rating; c.d = S.day;
+  if (h.typ !== 'bordell') { (h.dh ??= []).push(tagesblatt(h, c, S.day)); if (h.dh.length > 14) h.dh.shift(); }
   h.last = c; h.hist.push({ d: S.day, rev: Math.round(sum(c.rev)), cost: Math.round(sum(c.cost)), inv: Math.round(c.cost.Ausbau || 0), net: c.net, occ: c.occ, r: h.rating }); if (h.hist.length > 60) h.hist.shift();
   h.day = blank(); h.assist = {};
 }
@@ -298,16 +317,16 @@ export function finishJob(S, h, role, score) { // score 0..1
 }
 
 export function step(S) {
-  S.min += STEP; if (S.min % 30 < STEP) jobTick(S);
+  S.min += STEP; if (S.min % 30 < STEP) { jobTick(S); assiTick(S); }
   if (S.min >= DAY) {
-    S.min = 0; let n = 0; for (const h of [...S.hotels]) { endDay(S, h); n += h.last.net; }
+    S.min = 0; let n = 0; assiLohn(S); for (const h of [...S.hotels]) { endDay(S, h); n += h.last.net; }
     if (S.loan) { const z = Math.round(S.loan * .0009); S.cash -= z; n -= z; }
     S.hist.push({ d: S.day, net: n, cash: Math.round(S.cash) }); if (S.hist.length > 90) S.hist.shift();
     S.day++; S.peak = Math.max(S.peak || 0, S.cash); hausDay(S); nachhallDay(S, t => { S.msgs.unshift({ d: S.day, t }); hooks.toast(t); }); if (S.day % 3 === 0) refreshPool(S);
     if (S.day % 45 === 0) { const n = pick(NEWS); S.ecoT = clamp(1 + (S.ecoT - 1) * .5 + n[1], .72, 1.3); hooks.message('Wirtschaft', n[0]); } S.eco += (S.ecoT - S.eco) * .06;
     for (const c of new Set(S.hotels.map(h => h.city))) { const f = festNext(S, c); if (f[0] === 5) hooks.message('In fünf Tagen', `${f[1][4]} beginnt. Die Nachfrage steigt um ${Math.round((f[1][3] - 1) * 100)} %. Passe Preise und Personal an.`); }
     if (dateOf(S.day).m === 0 && dateOf(S.day).d === 1 && S.day > 1) { const y = S.hist.slice(-90).reduce((a, b) => a + b.net, 0), tax = Math.max(0, Math.round(y * .12)); S.cash -= tax; hooks.message('Neues Jahr', `Jahr ${dateOf(S.day).y} beginnt. Steuern auf das letzte Quartal: ${tax.toLocaleString('de-DE')} €.`); }
-    if (S.cash < 0) { S.red++; if (S.red === 1 || S.red === 7) hooks.message('Konto im Minus', `Noch ${15 - S.red} Tage, dann bist du pleite. Nimm einen Kredit auf, verkaufe etwas oder senke Kosten.`); if (S.red >= 15) return hooks.broke(S); } else S.red = 0; for (const h of S.hotels) planArrivals(S, h); hooks.day(S);
+    if (S.cash < 0) { S.red++; if (S.red === 1 || S.red === 7) hooks.message('Konto im Minus', `Noch ${15 - S.red} Tage, dann bist du pleite. Nimm einen Kredit auf, verkaufe etwas oder senke Kosten.`); if (S.red >= 15) return hooks.broke(S); } else S.red = 0; for (const h of S.hotels) planArrivals(S, h); assiDay(S); hooks.day(S);
   }
   for (const h of S.hotels) {
     if (h.typ === 'bordell') { const b = h.bd; if (S.min === 1320 && b.offen && !b.zu && --b.ev <= 0) { b.ev = ri(3, 6); hooks.abend?.(h); } continue; }

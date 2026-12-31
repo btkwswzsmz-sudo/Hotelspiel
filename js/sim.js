@@ -4,6 +4,7 @@ import { jobTick } from './jobs.js';
 import { spzTick, spzDay, festHeute, festErgebnis } from './spielzimmer.js';
 import { gunstDay, schutz } from './gunst.js';
 import { clubTick, clubDay, nachtDay } from './club.js';
+import { casinoTick, casinoDay, casBedarf } from './casino.js';
 import { objekt, markt, kosten, anwenden, mieteHeute } from './handel.js';
 import { hotels, bordelle, maxBd, fremd, neuBd, bdDay, hausDay, profil, zieht } from './haus.js';
 import { nachhallDay, bund } from './nachhall.js';
@@ -41,8 +42,8 @@ export function acquire(S, city, idx, site, mode, name, D = null, typ = 'hotel')
   const bd = typ === 'bordell'; if ((bd ? bordelle(S).length >= maxBd(S.level) : hotels(S).length >= maxHotels(S.level)) || S.cash < price || fremd(S, city, idx)) return null;
   S.cash -= price;
   const h = { id: id(S), city, idx, site: { street: site.street, area: site.area, floors: site.floors, near: site.near, loc: site.loc, x: site.x, z: site.z }, name, own: mode, rent: mode === 'kauf' ? 0 : t.rent, value: t.buy,
-    areas: { lobby: 0, rest: 0, bar: 0, garage: 0, lounge: 0, spa: 0, pool: 0, spiel: 0, club: 0 }, look: {}, pt: [1, 1, 1, 1, 1], pf: {}, we: 0, floors: Array(Math.max(1, site.floors - 1)).fill(0), wing: false, staff: [], guests: [], price: 1, ads: 0, rating: 3.2, nrev: 0, clean: 90,
-    gossip: 0, licence: false, open: false, day: blank(), hist: [], reviews: [], boost: 1, boostDays: 0, assist: {}, load: {}, manager: null, goal: 'ausgewogen', report: null, arrivals: [], ev: 2, cond: { lobby: 100, rest: 100, bar: 100, garage: 100, lounge: 100, spa: 100, pool: 100, spiel: 100, club: 100 }, fc: Array(Math.max(1, site.floors - 1)).fill(100) };
+    areas: { lobby: 0, rest: 0, bar: 0, garage: 0, lounge: 0, spa: 0, pool: 0, spiel: 0, casino: 0, club: 0 }, look: {}, pt: [1, 1, 1, 1, 1], pf: {}, we: 0, floors: Array(Math.max(1, site.floors - 1)).fill(0), wing: false, staff: [], guests: [], price: 1, ads: 0, rating: 3.2, nrev: 0, clean: 90,
+    gossip: 0, licence: false, open: false, day: blank(), hist: [], reviews: [], boost: 1, boostDays: 0, assist: {}, load: {}, manager: null, goal: 'ausgewogen', report: null, arrivals: [], ev: 2, cond: { lobby: 100, rest: 100, bar: 100, garage: 100, lounge: 100, spa: 100, pool: 100, spiel: 100, casino: 100, club: 100 }, fc: Array(Math.max(1, site.floors - 1)).fill(100) };
   anwenden(S, h, t, mode, D, o); if (bd) neuBd(S, h); S.hotels.push(h); return h;
 }
 export const blank = () => ({ rev: {}, cost: {}, arr: 0, lost: 0 });
@@ -111,7 +112,7 @@ export function makePerson(S, role, q, sx) {
 }
 export const wageOf = p => Math.round((p.role === 'manager' ? 260 : ROLES[p.role].wage) * (.62 + p.skill / 130 + (p.stamina - 60) / 600));
 export function refreshPool(S) {
-  S.pool = []; for (const r of Object.keys(ROLES)) for (let i = 0; i < 4; i++) S.pool.push(makePerson(S, r, undefined, ROLES[r].extra && 'fm'[i % 2]));
+  S.pool = []; for (const r of Object.keys(ROLES)) for (let i = 0; i < 4; i++) S.pool.push(makePerson(S, r, undefined, ROLES[r].extra && (ROLES[r].extra.mix || 'fmfm')[i]));
   for (let i = 0; i < 4; i++) S.pool.push(makePerson(S, 'manager', rr(35, 90)));
 }
 // Nimmt eine Person oder ihre Nummer. Wer noch auf dem Bildschirm steht, bleibt einstellbar, auch wenn die Bewerberliste inzwischen gewechselt hat.
@@ -124,12 +125,12 @@ export function eff(p) {
   let e = .45 + p.skill / 110; if (p.trait === 'fleissig') e *= 1.15; if (p.trait === 'perfekt') e *= .93;
   return e * (.45 + .55 * p.energy / 100) * (.7 + .3 * p.mood / 100);
 }
-// Zusatzangebote im Spa gibt es erst, wenn jemand dafür eingestellt ist. Fehlt noch etwas dazu, steht hier, was
-export const angebot = (S, h, r) => { const x = ROLES[r].extra; return !x ? '' : (h.areas.spa || 0) < x.tier ? `Braucht das Spa in der Ausstattung „${TIERS[x.tier]}“` : S.level < x.level ? `Ab Level ${x.level}` : ''; };
+// Zusatzangebote in Spa und Casino gibt es erst, wenn jemand dafür eingestellt ist. Fehlt noch etwas dazu, steht hier, was
+export const angebot = (S, h, r) => { const x = ROLES[r].extra; return !x ? '' : (h.areas[ROLES[r].area] || 0) < x.tier ? `Braucht das ${ROLES[r].area === 'spa' ? 'Spa' : 'Casino'} in der Ausstattung „${TIERS[x.tier]}“` : S.level < x.level ? `Ab Level ${x.level}` : ''; };
 const im = (h, r) => h.staff.filter(p => p.role === r).length;
 export function demandOf(h) {
-  const occ = h.guests.length, n = roomCount(h), a = h.areas, meal = a.rest ? occ * (1 + .35 * a.rest) : 0;
-  return { empfang: .25 + occ / 26, reinigung: occ / 11 + .1 + extraClean(h), kueche: a.rest ? .2 + meal / 34 : 0, service: (a.rest ? .15 + meal / 38 : 0) + (a.bar ? .3 + occ / 45 : 0), wellness: (a.spa ? .4 + occ / 38 : 0) + (a.pool ? .3 + occ / 90 : 0), fahrer: a.garage ? .2 + occ / 55 : 0, technik: n / 75 + Object.values(a).reduce((x, y) => x + y, 0) * .03, begleitung: a.lounge ? .3 + occ / 40 : 0, massage: a.spa && im(h, 'massage') ? .3 + occ / 48 : 0, sauna: a.spa > 1 && im(h, 'sauna') ? .35 + occ / 90 : 0 };
+  const occ = h.guests.length, n = roomCount(h), [cr, an] = casBedarf(h), a = h.areas, meal = a.rest ? occ * (1 + .35 * a.rest) : 0;
+  return { empfang: .25 + occ / 26, reinigung: occ / 11 + .1 + extraClean(h), kueche: a.rest ? .2 + meal / 34 : 0, service: (a.rest ? .15 + meal / 38 : 0) + (a.bar ? .3 + occ / 45 : 0), wellness: (a.spa ? .4 + occ / 38 : 0) + (a.pool ? .3 + occ / 90 : 0), fahrer: a.garage ? .2 + occ / 55 : 0, technik: n / 75 + Object.values(a).reduce((x, y) => x + y, 0) * .03, begleitung: a.lounge ? .3 + occ / 40 : 0, massage: a.spa && im(h, 'massage') ? .3 + occ / 48 : 0, sauna: a.spa > 1 && im(h, 'sauna') ? .35 + occ / 90 : 0, croupier: cr, animation: an };
 }
 export function capacity(h) {
   const d = demandOf(h), out = {};
@@ -273,7 +274,7 @@ function endDay(S, h) {
   if (h.boostDays && !--h.boostDays) h.boost = 1; h.gossip = clamp(h.gossip - 1.2 + (h.open ? profil(h).ger || 0 : 0));
   if (h.gossip > 65 && schutz(S, h, 'presse')) { h.gossip -= 22; hooks.toast(`Über ${h.name} hätte etwas in der Zeitung gestanden. ${h.gunst.presse.name} hat es im Papierkorb vergessen.`); }
   if (h.gossip > 65 && rnd() < .3) { const f = h.licence ? 600 : 2800; pay(S, h, 'Bußgeld', f); h.rating = Math.max(1, h.rating - .12); h.gossip -= 30; hooks.toast(`Das Séparée von ${h.name} ist Stadtgespräch: ${f} € Bußgeld und ein Kratzer im Ruf.`); }
-  if (h.typ === 'bordell') bdDay(S, h); else { shDay(S, h); spzDay(S, h); gunstDay(S, h); clubDay(S, h); nachtDay(S, h); }
+  if (h.typ === 'bordell') bdDay(S, h); else { shDay(S, h); spzDay(S, h); gunstDay(S, h); clubDay(S, h); casinoDay(S, h); nachtDay(S, h); }
   if (h.manager) managerDay(S, h);
   if (h.guests.length || h.open) addXp(S, Math.min(20, h.guests.length * .4));
   c.net = Math.round(sum(c.rev) - sum(c.cost)); c.occ = roomCount(h) ? h.guests.length / roomCount(h) : 0; c.rating = h.rating; c.d = S.day;
@@ -353,7 +354,7 @@ export function step(S) {
     h.isWe = weekday(S) >= 4 && weekday(S) <= 5; if (h.open || h.guests.length) tick(S, h);
     if (h.open && S.min === 840) { const q = S.queue.find(q => q.h === h.id && q.day <= S.day); if (q) { S.queue = S.queue.filter(x => x !== q); const e = { id: q.id, ...STORIES[q.id], story: 1 }; if (!e.team || h.staff.length > 2) hooks.event(h, e); }
       else if (S.day % 6 === 0 && rnd() < .5) { const k = Object.keys(STORIES).find(k => STORIES[k].first && !(S.told[k] && S.day - S.told[k] < 420) && S.day >= STORIES[k].first * (S.order?.[k] ?? ((S.order ??= {})[k] = rr(.6, 2.2)))); if (k && (!STORIES[k].team || h.staff.length > 4)) { S.told[k] = S.day; hooks.event(h, { id: k, ...STORIES[k], story: 1 }); } } }
-    clubTick(S, h); if (S.min === 1200 && festHeute(S, h)) hooks.fest ? hooks.fest(h) : festErgebnis(S, h, 0);
+    clubTick(S, h); casinoTick(S, h); if (S.min === 1200 && festHeute(S, h)) hooks.fest ? hooks.fest(h) : festErgebnis(S, h, 0);
     if (h.open && S.min === 900 && S.day > 3 && S.day % 3 === 2 && h === S.hotels[Math.floor(S.day / 3) % S.hotels.length] && rnd() < .75) hooks.szene?.(h);
     if (h.open && S.min === 600 && --h.ev <= 0) {
       h.ev = ri(3, 5); const e = rollEvent(S, h); h.lastEv = e.id;
@@ -364,8 +365,8 @@ export function step(S) {
 }
 export function openHotel(S, h) { h.open = true; planArrivals(S, h); h.arrivals = h.arrivals.filter(a => a.at > S.min); if (S.min > 1200) return; for (let i = 0; i < 3; i++) h.arrivals.unshift({ seg: 'tour', at: S.min + 10 * i + 10 }); h.arrivals.sort((a, b) => a.at - b.at); }
 export const maxLoan = S => 60000 * S.level + S.hotels.reduce((s, h) => s + (h.own === 'kauf' ? h.value * .6 : 0), 0);
-export function migrate(S) { for (const r of ['massage', 'sauna']) if (S.pool && !S.pool.some(p => p.role === r)) for (let i = 0; i < 4; i++) S.pool.push(makePerson(S, r, undefined, 'fm'[i % 2])); S.queue ??= []; S.told ??= {}; S.msgs ??= []; S.eco ??= 1; S.ecoT ??= 1; S.red ??= 0; S.bonds ??= {}; for (const b of Object.values(S.bonds)) if (b.n && !b.v) { bund(S, b, b.team ? 'team' : null); if (b.love > 30) { b.tel = 1; b.v = 'paar'; } } S.posts ??= []; S.apps ??= [];
+export function migrate(S) { for (const r of ['massage', 'sauna', 'croupier', 'animation']) if (S.pool && !S.pool.some(p => p.role === r)) for (let i = 0; i < 4; i++) S.pool.push(makePerson(S, r, undefined, (ROLES[r].extra.mix || 'fmfm')[i])); S.queue ??= []; S.told ??= {}; S.msgs ??= []; S.eco ??= 1; S.ecoT ??= 1; S.red ??= 0; S.bonds ??= {}; for (const b of Object.values(S.bonds)) if (b.n && !b.v) { bund(S, b, b.team ? 'team' : null); if (b.love > 30) { b.tel = 1; b.v = 'paar'; } } S.posts ??= []; S.apps ??= [];
   // Ältere Spielstände, in denen der Abend mit dem Makler abgebrochen ist: vormerken, damit er weitergehen kann
   if (S.abend === undefined) { S.abend = null; for (const o of Object.values(S.objekte || {})) { const b = S.bonds[o.p?.id]; if (o.merk && !o.merk.fl && b?.er && !b.n && !b.tel && S.day - o.merk.tag < 30) S.abend = { p: o.p, ort: 'zimmer', hitze: 50 }; } }
-  for (const h of S.hotels) { h.areas.spiel ??= 0; h.areas.club ??= 0; h.look ??= {}; h.pt ??= [1, 1, 1, 1, 1]; h.pf ??= {}; h.we ??= 0; h.cond ??= Object.fromEntries(Object.keys(h.areas).map(k => [k, 100])); h.cond.spiel ??= 100; h.cond.club ??= 100; h.fc ??= h.floors.map(() => 100); } return S; }
+  for (const h of S.hotels) { h.areas.spiel ??= 0; h.areas.club ??= 0; h.areas.casino ??= 0; h.look ??= {}; h.pt ??= [1, 1, 1, 1, 1]; h.pf ??= {}; h.we ??= 0; h.cond ??= Object.fromEntries(Object.keys(h.areas).map(k => [k, 100])); h.cond.spiel ??= 100; h.cond.club ??= 100; h.cond.casino ??= 100; h.fc ??= h.floors.map(() => 100); } return S; }
 export { clamp, pick, rr, ri, rnd, locQ };

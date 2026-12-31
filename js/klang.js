@@ -32,7 +32,7 @@ const AKK = {
   ernst: [[[45, [60, 64, 69, 71]], [41, [60, 64, 69, 72]], [38, [57, 62, 65, 69]], [40, [56, 62, 64, 71]]]],
 };
 const FARBE = { froh: 'hell', laecheln: 'hell', ruhig: 'hell', staunen: 'hell', flirt: 'warm', warm: 'warm', muede: 'warm', ernst: 'ernst', skeptisch: 'ernst', sauer: 'ernst', traurig: 'ernst' };
-const ORT = { lobby: { bpm: 76, besen: 0, bass: 0 }, bar: { bpm: 68, besen: 1, bass: 1 }, lounge: { bpm: 58, besen: 1, bass: 1 }, room: { bpm: 52, besen: 0, bass: 0 }, club: { bpm: 118, besen: 1, bass: 1, kick: 1 } };
+const ORT = { lobby: { bpm: 76, besen: 0, bass: 0 }, bar: { bpm: 68, besen: 1, bass: 1 }, lounge: { bpm: 58, besen: 1, bass: 1 }, room: { bpm: 52, besen: 0, bass: 0 }, club: { bpm: 118, besen: 1, bass: 1, kick: 1 }, casino: { bpm: 64, besen: 1, bass: 1 } };
 let folge = AKK.hell[0], farbe = 'hell';
 function takt() {
   if (!A || !on) return; if (next < A.currentTime) next = A.currentTime + .08; const O = ORT[ort] || ORT.lobby, b = 60 / O.bpm;
@@ -48,11 +48,22 @@ function umgebung(o) {
   amb.forEach(x => { try { x.stop(); } catch {} }); amb = []; const L = o === 'room' ? [[260, .5, .05]] : o === 'lobby' ? [[420, .8, .06], [1100, 1.4, .012]] : [[380, .8, .1], [950, 1.5, .03]];
   for (const [f, q, v] of L) { const s = noise(), F = A.createBiquadFilter(), g = A.createGain(), l = A.createOscillator(), lg = A.createGain(); F.type = 'bandpass'; F.frequency.value = f; F.Q.value = q; g.gain.value = v; l.frequency.value = .13 + rnd() * .3; lg.gain.value = v * .45; l.connect(lg); lg.connect(g.gain); s.connect(F); F.connect(g); g.connect(room); s.start(0, rnd() * 2); l.start(); amb.push(s, l); }
 }
-let detail = 0; function kleinkram() { if (!on || !A || A.currentTime < detail) return; const t = A.currentTime + .1; detail = t + 6 + rnd() * 9; if (ort === 'bar' || ort === 'lounge') { const n = 93 + Math.floor(rnd() * 6); note(t, n, .5, .012, 'sine', 9000, room); note(t + .07, n + 5, .6, .009, 'sine', 9000, room); } else if (ort === 'lobby' && rnd() < .5) { note(t, 88, 1.4, .012, 'sine', 9000, room); note(t, 95, 1, .006, 'sine', 9000, room); } }
+let detail = 0; function kleinkram() { if (!on || !A || A.currentTime < detail) return; const t = A.currentTime + .1; detail = t + 6 + rnd() * 9; if (ort === 'bar' || ort === 'lounge' || ort === 'casino') { const n = 93 + Math.floor(rnd() * 6); note(t, n, .5, .012, 'sine', 9000, room); note(t + .07, n + 5, .6, .009, 'sine', 9000, room); } else if (ort === 'lobby' && rnd() < .5) { note(t, 88, 1.4, .012, 'sine', 9000, room); note(t, 95, 1, .006, 'sine', 9000, room); } }
 
 const KLANG = { froh: [[72, 0], [76, .09], [79, .18]], laecheln: [[72, 0], [76, .1]], flirt: [[69, 0], [76, .12], [81, .26]], warm: [[65, 0], [72, .14]], staunen: [[67, 0], [73, .08], [79, .16]], skeptisch: [[66, 0], [65, .16]], ernst: [[57, 0]], sauer: [[50, 0], [51, .02], [44, .12]], traurig: [[69, 0], [67, .2], [64, .42]], muede: [[62, 0], [57, .25]] };
 export function stimmung(m) { laune = m; if (on && A && ton.musik && KLANG[m]) KLANG[m].forEach(([n, d]) => epiano(A.currentTime + .04 + d, n, 1.1, .05)); }
 export function tipp() { if (on && A && ton.musik) note(A.currentTime + .005, 84, .09, .03, 'triangle', 2600); }
+// Klänge am Spieltisch, alles gerechnet: Kugel, Karten, Jetons
+let roll = null; export function spielton(k, v = 1) {
+  if (!ton.musik || !ctx() || A.state !== 'running') return; const t = A.currentTime + .005, zisch = (d, f, q, a) => { const s = noise(), F = A.createBiquadFilter(), g = A.createGain(); F.type = 'bandpass'; F.frequency.value = f; F.Q.value = q; g.gain.setValueAtTime(a, t); g.gain.exponentialRampToValueAtTime(.0006, t + d); s.connect(F); F.connect(g); g.connect(out); s.start(t, rnd() * 2); s.stop(t + d + .02); };
+  if (k === 'roll') { spielton('stopp'); const s = noise(), F = A.createBiquadFilter(), g = A.createGain(); F.type = 'bandpass'; F.frequency.value = 900; F.Q.value = 2.2; g.gain.value = 0; s.connect(F); F.connect(g); g.connect(out); s.start(t, rnd() * 2); roll = { s, F, g }; }
+  if (k === 'tempo' && roll) { roll.F.frequency.setTargetAtTime(420 + 900 * v, t, .08); roll.g.gain.setTargetAtTime(.34 * v, t, .06); }
+  if (k === 'stopp' && roll) { roll.g.gain.setTargetAtTime(0, t, .05); try { roll.s.stop(t + .3); } catch {} roll = null; }
+  if (k === 'klack') { note(t, 91 + rnd() * 5, .07, .16 * v, 'triangle', 6000, out); note(t, 60, .05, .12 * v, 'square', 900, out); }
+  if (k === 'karte') zisch(.13, 3100, .8, .9 * v); if (k === 'flip') { zisch(.06, 1700, 1, .8 * v); }
+  if (k === 'chip') { note(t, 98 + rnd() * 4, .06, .1 * v, 'triangle', 9000, out); note(t + .035, 101 + rnd() * 3, .05, .07 * v, 'triangle', 9000, out); }
+  if (k === 'gewinn') [72, 76, 79, 84].forEach((n, i) => note(t + i * .09, n, .7, .09, 'triangle', 5000, out)); if (k === 'pech') [62, 58].forEach((n, i) => note(t + i * .16, n, .6, .08, 'triangle', 1400, out));
+}
 const blende = () => { if (!A) return; const t = A.currentTime, m = on && ton.musik; bus.gain.cancelScheduledValues(t); room.gain.cancelScheduledValues(t); bus.gain.setTargetAtTime(m ? (ducked ? .32 : .85) : 0, t, .35); room.gain.setTargetAtTime(m ? (ducked ? .3 : .7) : 0, t, .5); };
 export function beginn(o) { ort = ORT[o] ? o : 'lobby'; on = true; if (!ton.musik || !ctx()) return; A.resume?.().catch(() => {}); step = 0; next = 0; detail = A.currentTime + 4; umgebung(ort); clearInterval(timer); timer = setInterval(() => { takt(); kleinkram(); }, 180); takt(); blende(); }
 export function ende() { stumm(); on = false; blende(); clearInterval(timer); setTimeout(() => { if (!on) { amb.forEach(x => { try { x.stop(); } catch {} }); amb = []; } }, 1800); }

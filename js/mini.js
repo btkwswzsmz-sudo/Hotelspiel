@@ -3,6 +3,7 @@ import { ROOMS } from './data.js';
 import { face } from './face.js';
 import { fresh } from './frisch.js';
 import { rr, ri, pick, rnd } from './sim.js';
+import { ROT, trifft, quote } from './casino.js';
 const $ = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstElementChild; };
 export const JOBS = {
   empfang: { role: 'empfang', t: 'Rezeption', d: 'Finde für jeden Gast das passende Zimmer.', kind: 'lobby', how: 'Lies den Wunsch und tippe auf den Schlüssel, der in allen Punkten passt.' },
@@ -12,6 +13,7 @@ export const JOBS = {
   bar: { role: 'service', t: 'Bar', d: 'Mixe Drinks nach Augenmaß.', kind: 'bar', need: 'bar', how: 'Halte „Einschenken“, bis die Linie erreicht ist, und lass rechtzeitig los.' },
   wellness: { role: 'wellness', t: 'Massage', d: 'Halte Rhythmus und Druck.', kind: 'spa', need: 'spa', how: 'Tippe, wenn der wandernde Ring genau auf dem Kreis liegt.' },
   sauna: { role: 'sauna', t: 'Aufguss', d: 'Heiz dem Saal ein, ohne dass jemand flüchtet.', kind: 'spa', need: 'spa', how: 'Gieß auf und wedle mit dem Handtuch. Halte die Hitze im grünen Bereich, er wandert mit jedem Akt nach oben.' },
+  croupier: { role: 'croupier', t: 'Croupier', d: 'Zahl richtig aus, bevor der Tisch unruhig wird.', kind: 'casino', need: 'casino', how: 'Die Kugel ist gefallen. Rechne den Gewinn aus und tippe auf den richtigen Betrag: Zahl 35-fach, Dutzend und Kolonne 2-fach, Rot, Schwarz und die übrigen einfach.' },
   fahrer: { role: 'fahrer', t: 'Fahrdienst', d: 'Fahre einen Gast über echte Straßen zum Hotel.', kind: 'garage', need: 'garage', how: 'Der Wagen fährt selbst. Du entscheidest an jeder Kreuzung. Die goldene Säule ist dein Hotel.' },
   technik: { role: 'technik', t: 'Haustechnik', d: 'Verbinde die Rohre, bevor der Keller vollläuft.', kind: 'garage', how: 'Tippe auf ein Rohr, um es zu drehen. Das Wasser soll von links oben nach rechts unten fließen.' },
 };
@@ -26,6 +28,13 @@ export function play(id, P, ctx) {
   });
 }
 const G = {
+  croupier(U, ctx, end) {
+    let r = 0, ok = 0, t = 0, lim = 16, busy = true; const off = loop(d => { if (busy) return; t -= d; U.T.textContent = Math.max(0, Math.ceil(t)) + ' s'; if (t <= 0) ans(null); }), N = { rot: 'Rot', schwarz: 'Schwarz', gerade: 'Gerade', ungerade: 'Ungerade', tief: '1 bis 18', hoch: '19 bis 36' }, T = f => f[0] === 'n' ? 'die ' + f.slice(1) : f[0] === 'd' ? `das ${f[1]}. Dutzend` : N[f]; let btns = [], gut = 0;
+    const next = () => { if (r++ >= 5) return end(ok / 5); const z = ri(1, 36), w = r < 3 ? [5, 10, 20] : [5, 15, 20, 25, 35], M = ['rot', 'schwarz', 'gerade', 'ungerade', 'tief', 'hoch', 'd1', 'd2', 'd3', 'n' + z, 'n' + z, 'n' + ri(1, 36)], E = []; for (let q = 0; q < 200 && E.length < (r > 2 ? 3 : 2); q++) { const f = pick(M); if (!E.some(e => e[0] === f) && (E.length || trifft(f, z))) E.push([f, pick(w)]); }
+      gut = E.reduce((s, [f, b]) => s + (trifft(f, z) ? b * quote(f) : 0), 0); const L = new Set([gut]); for (const v of [E.reduce((s, [f, b]) => s + b * quote(f), 0), gut + pick(w), Math.max(5, gut - pick(w)), gut * 2]) if (L.size < 3 && v > 0) L.add(v); while (L.size < 3) L.add(gut + ri(1, 12) * 5); const O = [...L].sort((a, b) => a - b), g = ctx.guest();
+      U.b.innerHTML = `<div class="row"><span class="pic">${face(g, { role: 'gast', crop: true, mood: 'laecheln' })}</span><div><p style="font-size:22px;margin:0"><b class="kz ${ROT.has(z) ? 'rot' : 'sw'}">${z}</b> ${ROT.has(z) ? 'Rot' : 'Schwarz'}</p><p style="margin:4px 0 0">${E.sort(() => rnd() - .5).map(([f, b]) => `${b} € auf ${T(f)}`).join('<br>')}</p></div></div><p>${fresh(['„Und? Was bekomme ich?“', '„Ich habe es schon ausgerechnet. Mal sehen, ob Sie es auch können.“', '„Bitte in großen Scheinen. Ich habe schmale Taschen.“', '„Meine Frau sagt, ich gewinne nie. Zählen Sie laut.“', '„Schnell, bevor ich es wieder setze.“'], rnd)}</p><div class="keys">${O.map((v, i) => `<button data-i="${i}" style="min-height:74px"><b>${v} €</b>Gewinn</button>`).join('')}</div>`; btns = [...U.b.querySelectorAll('.keys button')]; btns.forEach((b, i) => { b.v = O[i]; b.onclick = () => ans(i); }); t = lim = Math.max(9, 18 - r * 1.6); busy = false; };
+    const ans = async i => { if (busy) return; busy = true; const g = btns.findIndex(b => b.v === gut); btns[g].classList.add('r'); if (i === g) ok += .6 + .4 * t / lim; else if (i !== null) btns[i].classList.add('f'); await wait(900); next(); }; next(); return off;
+  },
   empfang(U, ctx, end) {
     let r = 0, ok = 0, t = 0, busy = true, lim = 14; const off = loop(d => { if (busy) return; t -= d; U.T.textContent = Math.ceil(t) + ' s'; if (t <= 0) ans(null); }); let good, btns;
     const W = [['ruhig', 'ruhig, bitte nicht zur Straße', 'zur Straße'], ['oben', 'weit oben', 'unten'], ['Wanne', 'mit Badewanne', 'Dusche'], ['Balkon', 'mit Balkon', 'ohne Balkon'], ['Lift', 'nah am Aufzug', 'am Ende des Flurs']];

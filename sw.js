@@ -1,4 +1,4 @@
-const V = 'hotel-f27634e87c5d';
+const V = 'hotel-d96117340af6';
 const F = [
   './',
   'assets/buehne.webp',
@@ -138,6 +138,14 @@ const F = [
   'assets/rooms/bar4.webp',
   'assets/rooms/car1.bin',
   'assets/rooms/car1.webp',
+  'assets/rooms/casino1.bin',
+  'assets/rooms/casino1.webp',
+  'assets/rooms/casino2.bin',
+  'assets/rooms/casino2.webp',
+  'assets/rooms/casino3.bin',
+  'assets/rooms/casino3.webp',
+  'assets/rooms/casino4.bin',
+  'assets/rooms/casino4.webp',
   'assets/rooms/garage1.bin',
   'assets/rooms/garage1.webp',
   'assets/rooms/garage2.bin',
@@ -235,6 +243,7 @@ const F = [
   'js/assets.js',
   'js/assistenz.js',
   'js/blase.js',
+  'js/casino.js',
   'js/city3d.js',
   'js/club.js',
   'js/data.js',
@@ -275,6 +284,8 @@ const F = [
   'js/stimme_werk.js',
   'js/stunden.js',
   'js/szenen.js',
+  'js/tisch.js',
+  'js/tisch3d.js',
   'js/verlauf.js',
   'js/verlauf_flirt.js',
   'js/wesen.js',

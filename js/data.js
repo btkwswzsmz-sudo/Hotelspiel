@@ -18,6 +18,8 @@ export const AREAS = {
     packs: ['', 'Becken mit Plastikliegen', 'Schwimmbad mit Holzliegen', 'Travertin und Mosaiksäulen', 'Goldmosaik und Marmorsäulen'] },
   spiel:  { name: 'Spielzimmer', cost: [0, 14000, 36000, 82000, 190000], run: [0, 25, 45, 80, 150], need: 2,
     packs: ['', 'Verschlossener Kellerraum mit Vorhang und Sofa', 'Schallgedämmter Salon mit Garderobe', 'Themenzimmer mit Spiegeln und eigenem Zugang', 'Privatsuite hinter einer Tür ohne Nummer'] },
+  casino: { name: 'Hinterzimmer-Casino', cost: [0, 16000, 46000, 118000, 275000], run: [0, 40, 85, 165, 330], need: 1,
+    packs: ['', 'Roter Vorhang, Spieltische, Bar und ein Klopfzeichen', 'Dunkles Holz, Messing, ein Tresor mit Meinung', 'Salon mit Kronleuchtern, Samt und Geheimgang', 'Schwarzer Marmor, Goldgitter, Bühne im Séparée-Licht'] },
   club:   { name: 'Club', cost: [0, 26000, 72000, 165000, 360000], run: [0, 45, 90, 170, 320], need: 3,
     packs: ['', 'Kellertreppe, Tanzfläche, eine Discokugel mit Vergangenheit', 'Leuchtboden, ordentliche Boxen, zwei Nischen', 'Lichtanlage, lange Bar, Séparées mit Samt', 'Zwei Räume, zwei Welten und eine Schlange bis zur Straßenecke'] },
 };
@@ -36,6 +38,8 @@ export const ROLES = {
   wellness:  { name: 'Spa-Betreuung', one: 'Spa-Fachkraft', wage: 122, area: 'spa', chars: ['Medical_Female_01', 'Medical_Male_01'] },
   massage:   { name: 'Massage', one: 'Masseur/in', wage: 126, area: 'spa', chars: ['Medical_Female_01', 'Medical_Male_01'], extra: { tier: 1, level: 2, t: 'Gebuchte Massagen, auch für Gäste von außerhalb. Manche buchen nur bei einer Frau, manche nur bei einem Mann: Mit beiden im Team sagst du niemandem ab.' } },
   sauna:     { name: 'Sauna', one: 'Saunameister/in', wage: 134, area: 'spa', chars: ['Medical_Male_01', 'Medical_Female_01'], extra: { tier: 2, level: 4, t: 'Zwei Aufgüsse am Abend mit Eintritt. Gute Saunameister machen daraus eine kleine Show, über die im ganzen Haus geredet wird.' } },
+  croupier:  { name: 'Spieltische', one: 'Croupier/Croupière', wage: 132, area: 'casino', chars: ['Business_Female_04', 'Business_Male_03', 'Business_Female_03', 'Business_Male_02'], extra: { tier: 1, level: 1, t: 'Je Spieltisch braucht es eine Person mit ruhigen Händen. Gute Croupiers und Croupièren machen weniger Fehler, halten das Spiel flott und bleiben höflich, wenn jemand flucht.' } },
+  animation: { name: 'Animation & Bar', one: 'Animationsdame/-herr', wage: 138, area: 'casino', chars: ['Female_Adult_11', 'Female_Adult_15', 'Female_Adult_14', 'Business_Male_02'], extra: { tier: 1, level: 1, mix: 'fffm', t: 'Im Abendkleid oder Smoking: begrüßen, Glück wünschen, Gläser füllen, die Bar führen. Die Gäste bleiben länger und trinken mehr. Mehr als gute Unterhaltung gehört nicht zur Stelle.' } },
   fahrer:    { name: 'Fahrdienst', one: 'Fahrer/in', wage: 108, area: 'garage', chars: ['Pilot_Male_02', 'Business_Female_01'] },
   technik:   { name: 'Haustechnik', one: 'Haustechniker/in', wage: 120, area: 'garage', chars: ['Construction_Male_05'] },
   begleitung:{ name: 'Séparée', one: 'Gesellschafter/in', wage: 210, area: 'lounge', chars: ['Female_Adult_11', 'Business_Male_02', 'Business_Female_03'] },

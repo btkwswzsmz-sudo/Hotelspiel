@@ -46,7 +46,7 @@ def build(name,t,mode,res=int(os.environ.get('RES','768')),spp=int(os.environ.ge
         L.color=c; o=bpy.data.objects.new('l',L);o.location=p; sc.collection.objects.link(o)
         if k=='WIN': o.rotation_euler=(-math.pi/2,0,0)
     # weiches Fülllicht von vorn (offene Seite)
-    L=bpy.data.lights.new('f','AREA');L.shape='RECTANGLE';L.size=b.W;L.size_y=2.6;L.energy=b.W*(7.5 if name not in('lounge','bar') else 3.6);L.color=(1,.95,.90);o=bpy.data.objects.new('f',L);o.location=(b.W/2,-1.6,2.1);o.rotation_euler=(math.radians(78),0,0);sc.collection.objects.link(o)
+    L=bpy.data.lights.new('f','AREA');L.shape='RECTANGLE';L.size=b.W;L.size_y=2.6;L.energy=b.W*(7.5 if name not in('lounge','bar','casino') else 3.6);L.color=(1,.95,.90);o=bpy.data.objects.new('f',L);o.location=(b.W/2,-1.6,2.1);o.rotation_euler=(math.radians(78),0,0);sc.collection.objects.link(o)
     w=bpy.data.worlds.new('w');sc.world=w;w.use_nodes=True;w.node_tree.nodes['Background'].inputs[0].default_value=(.8,.85,1,1);w.node_tree.nodes['Background'].inputs[1].default_value=.18
     sc.render.engine='CYCLES';cy=sc.cycles;cy.samples=spp;cy.max_bounces=5;cy.diffuse_bounces=4;cy.sample_clamp_indirect=4;cy.sample_clamp_direct=20;cy.caustics_reflective=False;cy.caustics_refractive=False;cy.transparent_max_bounces=6
     sc.render.threads_mode='FIXED';sc.render.threads=int(os.environ.get('TH','4'))

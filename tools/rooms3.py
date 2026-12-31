@@ -323,7 +323,104 @@ def lounge(b,t):
     if t>2: b.chandelier(3.3,3.9,2.5,.42,m,26)
     b.plant(.6,1.6,1.05,(.1,.1,.1) if t<4 else GOLD,0,'paint' if t<4 else 'metal')
     b.spot('stand',4.5,2.6,-150);b.spot('stand',2.3,2.4,150)
-AREAS=dict(lobby=lobby,bar=bar,rest=rest,kitchen=kitchen,room=room,spa=spa,pool=pool,garage=garage,lounge=lounge)
+def spieltisch(b,k,t,x,y,rot,m):
+    # Roulette, Blackjack, Poker. Filz, Holzrand, Messing, Chips und Karten
+    fz=[0,(.05,.30,.16),(.04,.26,.16),(.05,.10,.30),(.38,.03,.07)][t]; hz=['','tx_oak','tx_walnut','tx_walnut','tx_nero'][t]; led=[0,(.16,.10,.07),(.12,.07,.05),(.07,.05,.05),(.05,.04,.05)][t]
+    CH=[(.75,.06,.08),(.05,.12,.45),(.92,.90,.84),(.03,.03,.035),(.05,.38,.16)]
+    def chips(px,py,z,n):
+        for i in range(n): b.cyl(px+b.r.uniform(-.002,.002),py+b.r.uniform(-.002,.002),z+i*.009,.026,.008,'gloss',CH[(i*3+int(px*50))%5] if n<5 else CH[int(abs(px*37+py*11))%5],12)
+    def karte(px,py,z,a,rot=False): b.box(px,py,z,.063,.092,.002,'gloss',(.75,.10,.12) if rot else (.96,.96,.93),0,rot=(0,0,a))
+    with b.at(x,y,rot):
+        if k=='roulette':
+            for i in(-.95,.95): b.box(i,0,0,.32,.62,.80,hz,(1,1,1),.03); b.box(i,0,0,.40,.70,.06,'metal',m,.01)
+            b.box(0,0,.80,2.75,1.18,.09,hz,(1,1,1),.05,3); b.box(0,0,.875,2.62,1.05,.03,'tx_samt',fz,.02); b.box(0,-.585,.86,2.75,.07,.07,'gloss',led,.03,3);b.box(0,.585,.86,2.75,.07,.07,'gloss',led,.03,3);b.box(1.36,0,.86,.07,1.2,.07,'gloss',led,.03,3)
+            for i in range(12):
+                for j in range(3): b.box(-.28+i*.115,-.12+j*.15,.905,.105,.14,.0015,'paint',(.62,.05,.07) if (i+j*2+i//4)%2 else (.03,.03,.035),0)
+            b.box(-.40,.03,.905,.10,.44,.0015,'paint',(.05,.45,.18),0)
+            for j in range(3): b.box(-.12+j*.46,-.30,.905,.45,.14,.0015,'paint',(.93,.80,.50),0); b.box(-.12+j*.46,-.30,.9055,.435,.125,.0015,'tx_samt',fz,0)
+            # Kessel
+            with b.at(-.92,.02,0,.905):
+                b.lathe(0,0,0,[(.40,0),(.42,.05),(.415,.10),(.39,.105),(.37,.07),(.30,.045),(.27,.05)],hz,(1,1,1),36); b.lathe(0,0,.035,[(.275,.01),(.205,.0),(.19,.02),(.10,.045),(.04,.06),(0,.06)],'tx_walnut',(1,1,1),36)
+                for i in range(37):
+                    a=2*math.pi*i/37; b.box(.24*math.cos(a),.24*math.sin(a),.043,.055,.034,.004,'gloss',(.05,.45,.18) if i==0 else (.62,.05,.07) if i%2 else (.03,.03,.035),0,rot=(0,0,math.degrees(a)))
+                b.lathe(0,0,.09,[(.03,0),(.035,.02),(.012,.05),(.02,.08),(.012,.10),(0,.105)],'metal',m,16)
+                for a in range(0,360,90): q=math.radians(a+20); b.tube((0,0,.12),(.12*math.cos(q),.12*math.sin(q),.115),.007,'metal',m,6); b.sph(.12*math.cos(q),.12*math.sin(q),.115,.014,'metal',m,8)
+                b.sph(.21,.10,.06,.012,'gloss',(.98,.98,.96),8)
+            for i in range(9): chips(-.15+b.r.random()*1.2,-.30+b.r.random()*.45,.907,b.r.randint(1,5))
+            for i in range(6): chips(.30+i*.07,.42,.907,10)
+            b.spot('croupier',.1,1.0,0); b.spot('spiel',.75,-1.0,180);b.spot('spiel',-.05,-1.05,180);b.spot('spiel',1.75,-.2,-90)
+        elif k=='black':
+            bm=bmesh.new()
+            def halb(r,z,h,mat,col,n=26):
+                bm=bmesh.new(); lo=[];hi=[]
+                for i in range(n+1): a=math.pi+math.pi*i/n; lo.append(bm.verts.new((r*math.cos(a),r*.80*math.sin(a)+.30,z)));hi.append(bm.verts.new((r*math.cos(a),r*.80*math.sin(a)+.30,z+h)))
+                bm.faces.new(hi);bm.faces.new(lo[::-1])
+                for i in range(n+1): j=(i+1)%(n+1); bm.faces.new((lo[i],lo[j],hi[j],hi[i]))
+                b.add(bm,mat,col)
+            bm.free(); b.cyl(0,0,0,.34,.05,'metal',m,26); b.cyl(0,0,0,.13,.82,hz,(1,1,1),20,.20); halb(1.08,.80,.07,hz,(1,1,1)); halb(1.10,.865,.035,'gloss',led); halb(.99,.872,.034,'tx_samt',fz)
+            for i in range(5):
+                a=math.radians(205+i*32.5); px,py=.72*math.cos(a),.58*math.sin(a)+.30; b.lathe(px,py,.9065,[(.055,0),(.062,.0015),(.055,.0025)],'paint',(.93,.80,.50),20)
+                if i!=2: chips(px,py,.908,b.r.randint(2,5)); karte(px*.78,py*.72+.10,.909,i*14-28); karte(px*.78+.025,py*.72+.115,.912,i*14-24)
+            karte(-.05,.16,.909,0); karte(.03,.16,.909,0,True); b.box(.62,.17,.906,.13,.20,.09,'gloss',(.03,.03,.035),.012,rot=(-8,0,-25)); b.box(-.25,.23,.906,.5,.08,.018,'metal',m,.004)
+            for i in range(7): chips(-.46+i*.065,.23,.92,7)
+            b.spot('croupier',0,.80,0)
+            for a,rr in((215,-58),(325,58)): q=math.radians(a); b.spot('spiel',1.28*math.cos(q),1.1*math.sin(q)+.2,rr+180 if 0 else (125 if a<270 else -125))
+        else:
+            for i in(-.55,.55): b.cyl(i,0,0,.24,.05,'metal',m,24); b.cyl(i,0,0,.09,.70,hz,(1,1,1),18,.14)
+            def oval(ra,rb,z,h,mat,col,n=40):
+                b.lathe(0,0,0,[(0,0)],mat,col) if 0 else None
+                bm=bmesh.new(); lo=[];hi=[]
+                for i in range(n): a=2*math.pi*i/n; c,s=math.cos(a),math.sin(a); e=abs(c)**.75*(1 if c>0 else -1),abs(s)**.75*(1 if s>0 else -1); lo.append(bm.verts.new((ra*e[0],rb*e[1],z)));hi.append(bm.verts.new((ra*e[0],rb*e[1],z+h)))
+                bm.faces.new(hi);bm.faces.new(lo[::-1])
+                for i in range(n): j=(i+1)%n; bm.faces.new((lo[i],lo[j],hi[j],hi[i]))
+                b.add(bm,mat,col)
+            oval(1.18,.66,.68,.06,hz,(1,1,1)); oval(1.20,.68,.735,.045,'gloss',led); oval(1.04,.53,.742,.042,'tx_samt',fz)
+            for i in range(5): karte(-.18+i*.085,.02,.786,0)
+            for i in range(9): chips(b.r.uniform(-.15,.15),-.16+b.r.uniform(-.05,.05),.787,b.r.randint(1,4))
+            for px,py,a in((-.8,-.18,60),(.8,-.18,-60),(-.45,-.38,15),(.45,-.38,-15)): karte(px,py,.786,a,True);karte(px+.03,py+.012,.789,a+12,True);chips(px*1.12+.10,py*.95,.786,6);chips(px*1.12+.16,py*.95,.786,4)
+            b.glass(.95,.12,.78,.15,(.85,.45,.10)); b.spot('croupier',0,1.0,0)
+def casino(b,t):
+    W=9.8;m=[0,(.62,.50,.32),BRASS,BRASS,GOLD][t]; R=[0,(.34,.05,.08),(.40,.04,.09),(.42,.02,.08),(.46,.02,.07)][t]
+    b.shell(W,['','laminat','walnut','teppich_blau','nero'][t],['','tapete_streif','panel','tapete_deko','tapete_deko'][t],[0,(.55,.30,.28),(.90,.80,.78),(1,.80,.78),(1,.82,.80)][t],ceil=(.10,.07,.08),down=0,trim=[0,(.25,.14,.10),(.2,.12,.08),BRASS,GOLD][t],wains=[0,None,None,('tx_walnut',(1,1,1),.95),('tx_nero',(1,1,1),.95)][t],floorc=[0,(.55,.42,.36),(.85,.75,.70),(1,.75,.78),(1,1,1)][t])
+    # Samtvorhang, Spiegel, kleine Bühne
+    for x0,x1 in((3.0,4.35),(6.05,7.3)): b.curtain(x0,x1,D-.30,.02,3.15,R,'tx_samt',.07,.21); b.box((x0+x1)/2,D-.33,1.15,x1-x0+.02,.05,.05,'metal',m,.01) if t>1 else None
+    b.box(5.2,D-.15,.35,1.8,.05,2.45,'mirror' if t>1 else 'paint',(.72,.60,.60) if t>1 else (.16,.05,.07),.01); b.box(5.2,D-.17,2.82,1.9,.04,.035,'glow',(1,.28,.30),0);b.box(5.2,D-.17,.32,1.9,.04,.035,'glow',(1,.28,.30),0); b.light(5.2,D-.6,1.6,44,(1,.34,.32),.9); b.lights.append((Vector((W/2,3.0,H-.1)),[0,46,50,54,54][t],(1,.72,.55),W*.7,'AREA',3.2))
+    b.cyl(5.2,6.05,0,.85,.14,'gloss' if t>2 else 'tx_walnut',(.05,.03,.035) if t>2 else (1,1,1),40); b.lathe(5.2,6.05,.03,[(.855,0),(.862,.02),(.855,.04)],'glow',(1,.45,.30),40)
+    b.cyl(5.62,5.72,.14,.10,.02,'metal',m,16); b.tube((5.62,5.72,.15),(5.62,5.72,1.52),.010,'metal',m); b.tube((5.62,5.72,1.52),(5.56,5.76,1.60),.012,'metal',m); b.sph(5.55,5.77,1.63,.035,'metal',(.75,.75,.78),10,1.25); b.spot('buehne',5.25,6.02,0,.14)
+    # Bar links hinten
+    bx,by,bw=1.55,4.85,2.3; b.box(bx,by,0,bw,.5,1.04,['','tx_walnut','tx_samt','tx_samt','tx_nero'][t],[0,(.8,.7,.65),R,(.10,.03,.10),(1,1,1)][t],.02)
+    if t>1:
+        for i in range(11): b.box(bx-bw/2+.12+i*.206,by-.26,.06,.03 if t>3 else .045,.03,.94,'metal',m,.006)
+    b.box(bx,by-.05,1.04,bw+.14,.72,.05,['','tx_walnut','tx_walnut','tx_nero','tx_marmor'][t],(1,1,1),.015); b.box(bx,by-.36,.93,bw,.02,.03,'glow',(1,.40,.28),0); b.light(bx,by-.6,.85,12,(1,.42,.28),bw*.4)
+    for i in range(3): b.stool(bx-.72+i*.72,by-.80,R if t!=3 else (.10,.12,.30),m)
+    b.box(bx,D-.33,0,bw,.40,.92,'tx_walnut' if t<4 else 'tx_nero',(1,1,1)); b.box(bx,D-.13,1.0,bw,.03,1.9,'mirror',(.75,.66,.66),0)
+    for k in range([0,2,3,4,4][t]):
+        z=1.12+k*.44; b.box(bx,D-.24,z,bw-.1,.22,.028,'paint' if t<3 else 'glass2',(.25,.14,.10) if t<3 else (.95,.9,1),.004); b.box(bx,D-.15,z-.016,bw-.2,.02,.012,'glow',(1,.45,.30),0)
+        for i in range(int(bw/.12)):
+            if b.r.random()<.88: b.bottle(bx-bw/2+.12+i*.12,D-.25,z+.028,b.r.choice([(.30,.12,.03),(.05,.18,.08),(.62,.38,.10),(.75,.78,.80),(.45,.03,.07),(.10,.06,.22),(.85,.60,.20)]),b.r.uniform(.24,.33))
+        b.light(bx,D-.5,z+.12,5,(1,.50,.32),bw*.4)
+    for i in range(3): b.glass(bx-.8+i*.62,by-.16,1.09,.17,r_c(b,i))
+    b.spot('barkeep',bx,by+.72,0)
+    # Kasse mit Gitter und Tresor rechts hinten
+    kx=8.62; b.box(kx,5.35,0,2.0,.42,1.05,['','tx_oak','tx_walnut','tx_walnut','tx_nero'][t],(1,1,1),.02); b.box(kx,5.30,1.05,2.06,.56,.04,'tx_nero' if t>1 else 'tx_walnut',(1,1,1),.01); b.box(kx,5.35,2.35,2.0,.12,.34,['','tx_oak','tx_walnut','tx_walnut','tx_nero'][t],(1,1,1),.02)
+    for i in range(15): b.tube((kx-.95+i*.136,5.35,1.09),(kx-.95+i*.136,5.35,2.35),.009,'metal',m,6) if not 6<i<9 else b.tube((kx-.95+i*.136,5.35,1.42),(kx-.95+i*.136,5.35,2.35),.009,'metal',m,6)
+    b.box(kx,5.35,1.40,1.95,.025,.03,'metal',m,.004); b.box(kx,5.27,2.44,.62,.01,.16,'glow',(1,.55,.25),0); b.light(kx,5.9,2.2,14,(1,.70,.42),.3)
+    b.box(kx+.25,D-.55,0,.95,.72,1.45,'gloss',(.06,.07,.08),.03); b.box(kx+.25,D-.925,.08,.82,.04,1.28,'metal',(.38,.40,.43),.02); b.lathe(kx+.10,D-.95,.80,[(.12,0),(.13,.02),(.10,.04),(.0,.045)],'metal',m,20,rot=(90,0,0))
+    for a in(0,60,120): q=math.radians(a); b.tube((kx+.10-.15*math.cos(q),D-1.0,.80-.15*math.sin(q)),(kx+.10+.15*math.cos(q),D-1.0,.80+.15*math.sin(q)),.010,'metal',m,6)
+    for i in range(5+t*2): b.box(kx-.62+(i%4)*.09,5.38,1.09+(i//4)*.022,.075,.15,.02,'paint',(.42,.55,.40) if i%2 else (.60,.52,.38),.003)
+    # Tische
+    spieltisch(b,'roulette',t,2.25,2.35,0,m); spieltisch(b,'poker',t,5.25,3.55,0,m); spieltisch(b,'black',t,7.95,2.45,0,m)
+    for x,y,r in((3.72,3.55,90),(6.78,3.55,-90),(5.25,2.55,180)): b.chair(x,y,r,R,m,'tx_samt',None if t>2 else (.30,.18,.12),'spiel')
+    for x,y,r in((6.95,1.55,140),(8.95,1.55,-140)): b.stool(x,y,R,m,r)
+    # Licht tief über den Tischen
+    for x,y,w in((1.45,2.35,.27),(2.75,2.35,.27),(5.25,3.55,.36),(7.95,2.35,.33)): b.pendant(x,y,2.02 if y<3 else 1.95,w,[0,(.10,.22,.14),m,m,GOLD][t],[0,46,46,48,46][t],'metal',(1,.76,.50))
+    if t>2: b.chandelier(5.2,5.0,2.55,.40 if t==3 else .52,m,24); b.box(5.0,2.2,0,9.4,4.0,.012,'tx_teppich_smaragd' if 0 else 'tx_samt',(.20,.03,.06) if t==3 else (.24,.02,.05),.003)
+    for x in(.13,W-.13):
+        for y in(1.4,3.2): b.box(x,y,1.75,.05,.12,.26,'metal',m,.01); b.sph(x+(.09 if x<1 else -.09),y,1.98,.055,'glow',(1,.55,.35),10); b.light(x+(.2 if x<1 else -.2),y,2.0,15,(1,.55,.38),.06)
+    b.plant(3.15,6.15,.95,(.10,.08,.08) if t<4 else GOLD,0,'paint' if t<4 else 'metal')
+    b.picture(9.3,1.4,D-.1,.6,.8,m,t+31) if 0 else None
+    b.spot('stand',4.0,1.3,150);b.spot('stand',6.4,1.2,-150);b.spot('stand',3.6,4.7,40);b.spot('kasse',kx,4.6,180)
+AREAS=dict(casino=casino,lobby=lobby,bar=bar,rest=rest,kitchen=kitchen,room=room,spa=spa,pool=pool,garage=garage,lounge=lounge)
 def rohbau(b,t):
     W=6.6; b.shell(W,'beton','beton',(1,1,1),ceil=(.55,.55,.54),floorc=(.9,.9,.9),trim=(.5,.5,.5)); b.window(3.3,.8,1.6,1.7,(.7,.7,.7)); 
     for i in range(3): b.box(1.2+.05*i,4.6,.02+i*.12,1.3,.8,.11,'tx_oak',(.8,.75,.65),.01)

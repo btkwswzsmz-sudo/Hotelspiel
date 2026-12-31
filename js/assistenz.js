@@ -20,6 +20,7 @@ export const ABT = {
   fahr: { n: 'Fahrdienst', im: 'beim Fahrdienst', rev: ['Fahrdienst'], r: ['fahrer'], a: ['garage'], hebel: 1 },
   sep: { n: 'Séparée', im: 'im Séparée', rev: ['Séparée'], r: ['begleitung'], a: ['lounge'], hebel: 1 },
   club: { n: 'Club', im: 'im Club', rev: ['Club', 'Clubmiete', 'Automat', 'Unter der Theke'], r: [], a: ['club'], c: ['Club'] },
+  casino: { n: 'Casino', im: 'im Casino', rev: ['Casino'], r: ['croupier', 'animation'], a: ['casino'], c: ['Casino'] },
   spiel: { n: 'Spielzimmer & Feste', im: 'bei Spielzimmer und Festen', rev: ['Spielzimmer', 'Boutique', 'Veranstaltung'], r: [], a: ['spiel'], c: ['Spielzimmer', 'Boutique', 'Veranstaltung'] },
   stunden: { n: 'Stundenzimmer', im: 'bei den Stundenzimmern', rev: ['Stundenzimmer'], r: [], a: [], c: ['Wäsche'] },
 };
@@ -117,7 +118,7 @@ export function vorschlaege(S, h) {
   const rc = M.renoCost(h), zu = Math.min(...Object.keys(h.areas).filter(k => h.areas[k]).map(k => h.cond[k]), ...h.fc.filter((_, i) => h.floors[i])); if (rc > 800 && zu < 62 && S.cash > rc * 3) add(L, S, h, { id: 'reno', art: 'reno', wer: 'qual', w: 40 + (62 - zu) * 4, kurz: `Renovieren für ${eu(rc)}`, t: any(TXT.reno), o: { V: eu(rc) }, tun: () => M.renovate(S, h) });
   return L.sort((x, y) => y.w - x.w);
 }
-const abtVon = r => ({ empfang: 'zimmer', reinigung: 'zimmer', technik: 'zimmer', kueche: 'rest', service: 'rest', wellness: 'spa', massage: 'spa', sauna: 'spa', fahrer: 'fahr', begleitung: 'sep' })[r];
+const abtVon = r => ({ empfang: 'zimmer', reinigung: 'zimmer', technik: 'zimmer', kueche: 'rest', service: 'rest', wellness: 'spa', massage: 'spa', sauna: 'spa', fahrer: 'fahr', begleitung: 'sep', croupier: 'casino', animation: 'casino' })[r];
 const wert = (h, k) => { const T = (h.dh || []).slice(-3); return mittel(T.map(t => t.A[k] ? t.A[k][0] - t.A[k][1] : 0)); };
 export function umsetzen(S, v, halb) { const a = buero(S); a.dreh ??= {}; if (v.wer === 'qual' && v.k) a.dreh[v.h.id + 'q' + v.k] = S.day + 21; if (v.wer === 'preis') { const z = a.dreh[v.h.id + 'p' + v.k] ??= [0, 0]; z[v.art === 'preis+' ? 0 : 1] = S.day + 12; } if (v.k && ['preis', 'qual'].includes(v.wer)) { a.spur.push({ h: v.h.id, k: v.k, d: S.day, t: v.kurz, vor: Math.round(wert(v.h, v.k)) }); while (a.spur.length > 12) a.spur.shift(); } halb ? v.halb[1]() : v.tun(); a.nein[v.key] = S.day + (v.art === 'stelle' ? 2 : 5); M.addXp(S, 6); }
 export const ablehnen = (S, v) => { buero(S).nein[v.key] = S.day + 10; };

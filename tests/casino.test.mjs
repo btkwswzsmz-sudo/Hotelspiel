@@ -1,0 +1,56 @@
+// Casino: Kasse, Personal, Razzien, Spielregeln, Mitspieler, Texte
+import assert from 'node:assert';
+import * as M from '../js/sim.js';
+import * as C from '../js/casino.js';
+import { g } from '../js/flirt.js';
+import { ROLES, CHAR_SEX } from '../js/data.js';
+let x = 7; const R = () => { x = (x * 16807) % 2147483647; return x / 2147483647; }; M.R.f = R;
+const site = { street: 'Testweg 1', area: 420, floors: 5, near: 'Bahnhof', loc: { tour: 50, transit: 60, biz: 50, fair: 30, night: 60 }, x: 0, z: 0 };
+const haus = (t = 1, level = 1) => { const S = M.newGame({ cash: 5e6 }); S.level = level; const h = M.acquire(S, 'hamburg', 0, site, 'miete', 'Test'); h.areas.lobby = 1; h.floors = [1, 1, 1, 1]; h.open = true; h.areas.casino = t; return [S, h]; };
+const stell = (S, h, r, n, skill = 60) => { for (let i = 0; i < n; i++) h.staff.push(Object.assign(M.makePerson(S, r, skill), { skill, charm: 60 })); };
+const nacht = (S, h) => { h.staff.forEach(p => { p.energy = 80; p.mood = 75; }); S.day++; return C.casinoNacht(S, h); };
+
+// Von Anfang an möglich, gemischt besetzbar
+{ const S = M.newGame({}); assert.equal(M.angebot(S, { areas: { casino: 1 } }, 'croupier'), ''); assert.match(M.angebot(S, { areas: { casino: 0, spa: 4 } }, 'animation'), /Casino/); const P = S.pool.filter(p => p.role === 'croupier'); assert.deepEqual(new Set(P.map(p => p.sex)), new Set(['f', 'm'])); const A = S.pool.filter(p => p.role === 'animation'); assert.equal(A.filter(p => p.sex === 'f').length, 3); assert.ok([...P, ...A].every(p => p.age >= 25)); for (const r of ['croupier', 'animation']) assert.ok(ROLES[r].chars.every(c => CHAR_SEX[c])); const s0 = M.newGame({}); const h = { site, areas: { casino: 0 } }; assert.equal(M.canArea(s0, h, 'casino', 1), s0.cash < M.areaCost(h, 'casino', 1) ? 'Zu wenig Geld' : ''); console.log('Startgeld', s0.cash, 'Casino', M.areaCost(h, 'casino', 1)); }
+// Ertrag je Stufe
+for (const [t, lv, n, an, sk] of [[1, 1, 1, 0, 45], [1, 1, 2, 1, 50], [2, 1, 4, 2, 58], [3, 2, 6, 3, 68], [4, 4, 9, 4, 80]]) {
+  const [S, h] = haus(t, lv), c = C.casino(h); c.on = true; c.tische = { roulette: Math.ceil(n / 3), black: Math.floor((n + 1) / 3), poker: Math.floor(n / 3) }; c.ruf = 25 + t * 10; stell(S, h, 'croupier', n, sk); stell(S, h, 'animation', an, sk); let s = 0, mies = 0, wer = 0, G = 0; const N = 400; for (let i = 0; i < N; i++) { const L = nacht(S, h); s += L.netto; mies += L.netto < 0; G += L.g; c.tresor = 0; } const lohn = h.staff.reduce((a, p) => a + p.wage, 0) + [0, 40, 85, 165, 330][t];
+  console.log(`Stufe ${t}, ${n} Tische, ${an} Animation: ${Math.round(s / N)} € je Nacht, Löhne ${lohn}, Verlustnächte ${Math.round(mies / N * 100)} %, ${Math.round(G / N)} Gäste, Ruf ${Math.round(c.ruf)}, Heat ${Math.round(c.heat)}`);
+  assert.ok(s / N > lohn, `Stufe ${t} lohnt sich`); assert.ok(s / N < lohn + 13000); assert.ok(mies / N < .3);
+}
+// Verrucht und dreist zieht die Polizei an, dezent nicht
+{ const lauf = (o, tage = 200) => { const [S, h] = haus(2, 3), c = C.casino(h); Object.assign(c, { on: true, tische: { roulette: 2, black: 1, poker: 1 } }, o); stell(S, h, 'croupier', 4); stell(S, h, 'animation', 2); let z = 0; const m = M.hooks.message; M.hooks.message = () => z++; for (let i = 0; i < tage; i++) { nacht(S, h); C.casinoDay(S, h); assert.ok(c.tresor >= 0 && Number.isFinite(S.cash) && c.heat >= 0 && c.heat <= 100 && c.ruf >= 0 && c.ruf <= 100); } M.hooks.message = m; return { raz: c.raz, heat: c.heat }; };
+  const leise = lauf({ stil: 0, show: 1, wasch: 1 }), laut = lauf({ stil: 2, show: 3, limit: 2, trick: true, spaeh: 0, wasch: 2 }); console.log('Razzien in 200 Nächten: dezent', leise.raz, 'verrucht und dreist', laut.raz); assert.ok(leise.raz <= 2 && laut.raz >= 5); }
+// Tresor: nur Gewaschenes landet auf dem Konto
+{ const [S, h] = haus(1), c = C.casino(h); c.on = true; c.tresor = 5000; c.wasch = 0; const k = S.cash; C.casinoDay(S, h); assert.equal(S.cash, k); assert.equal(c.tresor, 5000); c.wasch = 1; c.ev = 9; C.casinoDay(S, h); assert.equal(c.tresor, 5000 - C.waschMax(h)); assert.equal(S.cash - k, Math.round(C.waschMax(h) * .88)); assert.equal(h.day.rev.Casino, S.cash - k); }
+// Tische kaufen, höchstens nach Ausstattung
+{ const [S, h] = haus(1), c = C.casino(h); assert.ok(C.kaufTisch(S, h, 'black')); assert.ok(!C.kaufTisch(S, h, 'poker')); h.areas.casino = 2; assert.ok(C.kaufTisch(S, h, 'poker')); assert.ok(C.wegTisch(S, h, 'poker')); assert.equal(C.tischzahl(h), 2); }
+// Razzien und Vorfälle: jede Antwort, jeder Ausgang, saubere Texte
+{ const bad = /undefined|NaN|\{\w|\bobject\b/; for (let i = 0; i < 400; i++) { const [S, h] = haus(1 + i % 4), c = C.casino(h); c.on = true; c.tresor = 9000; stell(S, h, 'croupier', 2, 20 + i % 70); for (const [k, t] of C.razziaWahl(S, h)) { assert.ok(!bad.test(t)); c.zu = 0; c.tresor = 9000; const r = C.razzia(S, h, k); assert.ok(r.length === 2 && !bad.test(r.join())); assert.ok(c.tresor >= 0); } }
+  const [S, h] = haus(2); stell(S, h, 'croupier', 2); stell(S, h, 'animation', 2); const ids = new Set(); for (let i = 0; i < 300; i++) { const { v, p } = C.vorfall(S, h); ids.add(v.id); assert.equal(v.o.length, 3); assert.ok(p.age >= 25); for (let j = 0; j < 3; j++) for (const t of [v.t, v.d, v.o[j][0], C.vorfallFolge(S, h, v, j)]) assert.ok(t && !bad.test(g(t, p)), g(t, p)); } assert.equal(ids.size, C.VORFALL.length); }
+// Roulette
+{ const E = { n17: 1, rot: 1, schwarz: 1, d2: 1, k2: 1, tief: 1 }; assert.equal(C.rouletteZahlt(E, 17), 36 + 2 + 3 + 3 + 2); assert.equal(C.rouletteZahlt(E, 0), 1.5); assert.equal(new Set(C.KESSEL).size, 37); for (const f of ['rot', 'n5', 'd1', 'k3', 'hoch', 'gerade']) { let s = 0; for (let z = 0; z < 37; z++) s += C.rouletteZahlt({ [f]: 1 }, z); assert.ok(Math.abs(s - (C.quote(f) === 1 ? 36.5 : 36)) < 1e-9, f); } }
+// Black Jack
+{ const K = (w, f = 0) => C.WERT.indexOf(w) + 13 * f; assert.deepEqual(C.bjWert([K('A'), K('K')]), { s: 21, weich: true }); assert.deepEqual(C.bjWert([K('A'), K('A', 1), K('9')]), { s: 21, weich: true }); assert.deepEqual(C.bjWert([K('A'), K('9'), K('5')]), { s: 15, weich: false }); assert.ok(C.istBJ([K('A'), K('10')]) && !C.istBJ([K('7'), K('7'), K('7')]));
+  assert.equal(C.bjTipp([K('8'), K('8', 1)], K('10'), 1, 1), 'p'); assert.equal(C.bjTipp([K('10'), K('6')], K('6'), 1), 's'); assert.equal(C.bjTipp([K('10'), K('6')], K('10'), 1), 'h'); assert.equal(C.bjTipp([K('6'), K('5')], K('6'), 1), 'd'); assert.equal(C.bjTipp([K('10'), K('K')], K('6'), 1, 0), 's'); assert.equal(C.bjTipp([K('5'), K('5', 1)], K('5'), 1, 1), 'd'); }
+// Poker: Hände, Vergleich, Töpfe
+{ const P = s => s.split(' ').map(x => 'shdc'.indexOf(x.at(-1)) * 13 + C.WERT.indexOf(x.slice(0, -1))), r = s => C.rang(C.hand7(P(s)));
+  const T = [['As Ks Ds Bs 10s 2h 3d', 8], ['5h 4h 3h 2h Ah Ks Kd', 8], ['9s 9h 9d 9c Kd 2s 3s', 7], ['9s 9h 9d Kc Kd 2s 2h', 6], ['9s 9h 9d Kc Kd Ks 2h', 6], ['2s 5s 9s Ks Ds 3h 4h', 5], ['5h 4s 3h 2c Ah Ks 9d', 4], ['10h 9s 8h 7c 6h 6s 6d', 4], ['9s 9h 9d Kc Dd 2s 3h', 3], ['9s 9h Kd Kc Dd Ds 3h', 2], ['9s 9h 2d Kc Dd 5s 3h', 1], ['9s 7h 2d Kc Dd 5s 3h', 0]]; for (const [s, w] of T) assert.equal(r(s), w, s);
+  assert.ok(C.hand7(P('Ks Kh 2d 5c 7d 9s Bh')) > C.hand7(P('Ds Dh Ad 5c 7d 9s Bh'))); assert.ok(C.hand7(P('Ks Kh Ad 5c 7d 9s 2h')) > C.hand7(P('Kd Kc Dd 5s 7h 9c 2c'))); assert.ok(C.hand7(P('6h 5h 4h 3h 2h As Kd')) > C.hand7(P('5h 4h 3h 2h Ah Ks Kd'))); assert.equal(C.handName(C.hand7(P('As Ks Ds Bs 10s 2h 3d'))), 'Royal Flush');
+  // Gegenprobe: beste Fünf aus sieben über alle 21 Teilmengen
+  for (let i = 0; i < 1500; i++) { const D = C.blatt(1, R).slice(0, 7), a = C.hand7(D); let b = 0; for (let x = 0; x < 7; x++) for (let y = x + 1; y < 7; y++) b = Math.max(b, C.hand7(D.filter((_, k) => k !== x && k !== y))); assert.equal(a, b, D.map(C.name).join(' ')); }
+  const Z = C.toepfe([{ ges: 50 }, { ges: 100 }, { ges: 100 }, { ges: 30, pass: true }]); assert.deepEqual(Z, [{ betrag: 180, wer: [0, 1, 2] }, { betrag: 100, wer: [1, 2] }]);
+  assert.ok(Math.abs(C.chanceP(P('As Ah'), [], 1, 3000, R) - .85) < .03); }
+// Tausende Pokerrunden: Geld bleibt erhalten, jede Runde endet, niemand gewinnt immer
+{ const typen = Object.keys(C.TYP), W = {}; let n = 0, show = 0; for (let s = 0; s < 260; s++) { const P = [0, 1, 2, 3].map(i => ({ name: 'P' + i, geld: 2000 + i * 700 * (s % 3), typ: typen[(i + s) % 5] })), H = new C.Holdem(P, 40, R), summe = P.reduce((a, p) => a + p.geld, 0); for (let r = 0; r < 12 && P.filter(p => p.geld > 0).length > 1; r++) { H.gib(); let k = 0; while (!H.ende) { assert.ok(k++ < 200, 'hängt'); if (H.am === null) { H.weiter(); continue; } const i = H.am, z = i === 0 && s % 2 ? [['pass'], ['mit'], ['hoch', H.minHoch(0) + ri(0, 400)]][ri(0, 2)] : H.denke(i); H.zug(...z); } assert.equal(P.reduce((a, p) => a + p.geld, 0), summe); assert.equal(H.ende.netto.reduce((a, b) => a + b, 0), 0); assert.ok(P.every(p => p.geld >= 0)); n++; show += H.ende.offen; H.ende.netto.forEach((v, i) => W[P[i].typ] = (W[P[i].typ] || 0) + v / 40); } }
+  function ri(a, b) { return a + Math.floor(R() * (b - a + 1)); } console.log(n, 'Pokerrunden, aufgedeckt', Math.round(show / n * 100) + ' %', W); }
+// Alte Spielstände bekommen das Casino nachgereicht
+{ const [S, h] = haus(1); h.casino = undefined; delete h.areas.casino; delete h.cond.casino; S.pool = S.pool.filter(p => !['croupier', 'animation'].includes(p.role)); const T = M.migrate(JSON.parse(JSON.stringify(S))); assert.equal(T.hotels[0].areas.casino, 0); assert.equal(T.hotels[0].cond.casino, 100); assert.equal(T.pool.filter(p => p.role === 'croupier').length, 4); for (let i = 0; i < 700; i++) M.step(T); assert.ok(Number.isFinite(T.cash)); }
+// Ganzer Betrieb über Wochen, auch mit Hotelmanager
+{ M.hooks.event = M.hooks.toast = M.hooks.message = M.hooks.broke = M.hooks.level = () => {}; const [S, h] = haus(2, 3); stell(S, h, 'empfang', 1); stell(S, h, 'reinigung', 3); stell(S, h, 'croupier', 3); stell(S, h, 'animation', 1); const c = C.casino(h); Object.assign(c, { on: true, tische: { roulette: 1, black: 1, poker: 1 } }); for (let i = 0; i < 30 * 1440 / M.STEP; i++) M.step(S); assert.ok(c.nacht > 20 && Number.isFinite(S.cash), c.nacht); const C2 = M.capacity(h); assert.ok(C2.croupier.need > 0 && C2.animation.need > 0); console.log('30 Tage:', c.nacht, 'Nächte, Umsatz', Math.round(c.ums), 'Tresor', Math.round(c.tresor), 'Energie', h.staff.filter(p => p.role === 'croupier').map(p => Math.round(p.energy))); }
+// Gesagtes am Tisch: Platzhalter gehen auf, jede Rolle hat an jedem Tisch genug Anfänge
+{ const P = [{ name: 'Max Kranz', sex: 'm' }, { name: 'Ida Rot', sex: 'f' }], roh = [...Object.values(C.ANFANG).flat(), ...Object.values(C.REDE).flat(), ...C.NEINT, ...C.EINLADUNG, ...C.FUNKEN.flatMap(f => [f.t, ...f.o.flatMap(o => o.slice(0, 2))])];
+  for (const t of roh) { for (const p of P) { const z = g(t.replace('{R}', 'stehen bleiben'), p); assert(!/[{}]|undefined/.test(z), z); } assert.equal((t.match(/„/g) || []).length, (t.match(/“/g) || []).length, t); assert(!/ [–—] /.test(t), t); }
+  assert.equal(new Set(roh).size, roh.length); for (const f of C.FUNKEN) assert(f.o.length === 3 && f.o.every(o => o[2] > 5 && o[2] < 20));
+  for (const s of 'rbp') for (const w of 'cag') assert(C.FUNKEN.filter(f => (f.s === '*' || f.s.includes(s)) && (f.w === '*' || f.w.includes(w))).length >= 5, s + w); }
+console.log('ok');

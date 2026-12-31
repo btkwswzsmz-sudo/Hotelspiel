@@ -4,7 +4,7 @@ import { CHAR_SEX } from './data.js';
 import { FIG, ZEILEN } from './figuren.js';
 import { inTracht, suedlich } from './haus.js';
 const TONE = { Business_Female_01: 'd', Male_Adult_12: 't' }, dunkel = t => t === 'd' || t === 't';
-const GRUPPE = { empfang: 'U', fahrer: 'U', manager: 'U', service: 'S', kueche: 'K', technik: 'T', reinigung: 'R', wellness: 'R', massage: 'R', sauna: 'R', begleitung: 'B' };
+const GRUPPE = { empfang: 'U', fahrer: 'U', manager: 'U', service: 'S', kueche: 'K', technik: 'T', reinigung: 'R', wellness: 'R', massage: 'R', sauna: 'R', begleitung: 'B', croupier: 'S', animation: 'B' };
 // Einstellungen im Blatt: 0 ruhig, 1 lachend, 2 ernst, 3 nachdenklich, 4 staunend, 5 traurig, 6 verärgert, 7 Flirt nah, 8 Lächeln nah
 export const MOODS = { ruhig: [0, 8], laecheln: [8, 1], froh: [1, 8], flirt: [7, 8], warm: [8, 7], skeptisch: [3, 0], ernst: [2, 0], sauer: [6, 2], traurig: [5, 5], staunen: [4, 4], muede: [5, 0] };
 const NASS = { bad: 'b', mantel: 'm' };

@@ -5,9 +5,10 @@ export const progress = { done: 0, total: 1, cb: null };
 const tickP = () => { progress.done++; progress.cb?.(progress.done / progress.total); };
 
 let packs = null; // Ersatzweg, falls ein Hoster .bin nicht ausliefert: tools/pakete.py
+const pakete = () => packs ??= Promise.all([0, 1, 2, 3].map(i => json(`assets/paket${i}.json`))).then(L => Object.assign({}, ...L));
 export async function bin(url) {
   let b; const r = packs && !url.includes('/cities/') ? null : await fetch(url).catch(() => null);
-  if (r?.ok) b = await r.arrayBuffer(); else if (url.includes('/cities/')) b = Uint8Array.from(atob((await json(url.replace('.bin', '.json')))[url]), c => c.charCodeAt(0)).buffer; else { packs ??= Promise.all([0, 1, 2, 3].map(i => json(`assets/paket${i}.json`))).then(L => Object.assign({}, ...L)); const t = (await packs)[url]; if (!t) throw new Error(url + ' fehlt'); b = Uint8Array.from(atob(t), c => c.charCodeAt(0)).buffer; } const u = new Uint8Array(b, 0, 2);
+  if (r?.ok) b = await r.arrayBuffer(); else if (url.includes('/cities/')) b = Uint8Array.from(atob((await json(url.replace('.bin', '.json')))[url]), c => c.charCodeAt(0)).buffer; else { const t = (await pakete())[url]; if (!t) throw new Error(url + ' fehlt'); b = Uint8Array.from(atob(t), c => c.charCodeAt(0)).buffer; } const u = new Uint8Array(b, 0, 2);
   if (u[0] === 0x1f && u[1] === 0x8b) b = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   return b;
 }
@@ -61,7 +62,7 @@ export function loadRoom(k) {
     g.setIndex(new THREE.BufferAttribute(new (h.big ? Uint32Array : Uint16Array)(b, o, h.ni), 1));
     h.groups.forEach(([, s, c], i) => g.addGroup(s, c, i));
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(h.W * 1000, 3300, -7000), Math.hypot(h.W, 4, 7) * 1000);
-    const lm = await new Promise((ok, no) => TL.load(`assets/rooms/${k}.webp`, ok, undefined, no)); lm.flipY = false; lm.colorSpace = THREE.SRGBColorSpace; lm.channel = 1; 
+    const lm = await (async () => { const u = `assets/rooms/${k}.webp`, t = packs && (await packs)[u]; return TL.loadAsync(t ? 'data:image/webp;base64,' + t : u); })(); lm.flipY = false; lm.colorSpace = THREE.SRGBColorSpace; lm.channel = 1; 
     const mk = f => h.groups.map(([m]) => ['sky', 'glow', 'glass', 'glass2', 'water'].includes(m) ? sharedMat(m) : lmMat(m, lm, h.lm * f));
     const f = 1.12 * (h.name === 'kitchen' ? .68 : h.name === 'pool' ? .8 : ['bar', 'lounge', 'spa'].includes(h.name) ? 1.35 : 1); tickP(); return { k, h, g, lm, f, on: mk(f), dark: null, mk };
   })();

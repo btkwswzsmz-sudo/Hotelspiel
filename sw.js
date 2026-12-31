@@ -1,4 +1,4 @@
-const V = 'hotel-67005c72880b';
+const V = 'hotel-f27634e87c5d';
 const F = [
   './',
   'assets/buehne.webp',

@@ -5,7 +5,7 @@ const W = new URL('../assets/stimme/', import.meta.url), CACHE = 'stimmen-modell
 const b64 = s => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s); const q = atob(s), b = new Uint8Array(q.length); for (let i = 0; i < q.length; i++) b[i] = q.charCodeAt(i); return b; };
 const teil = async pfad => { // aus dem Speicher des Browsers, sonst laden und dort ablegen
   let C = null; try { C = await caches.open(CACHE); const h = await C.match(pfad); if (h) return new Uint8Array(await h.arrayBuffer()); } catch {}
-  const r = await fetch(pfad); if (!r.ok) throw new Error('Datei fehlt, ' + r.status); const b = b64(await r.json()); try { await C?.put(pfad, new Response(b.slice())); } catch {} return b;
+  const r = await fetch(pfad); if (!r.ok) throw new Error('Datei fehlt, ' + r.status); let b = b64(await r.json()); if (b[0] === 0x1f && b[1] === 0x8b) b = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); try { await C?.put(pfad, new Response(b.slice())); } catch {} return b;
 };
 async function laden() {
   const pl = new URL('plan.json', W).href; let P; try { const r = await fetch(pl); P = await r.json(); try { await (await caches.open(CACHE)).put(pl, new Response(JSON.stringify(P))); } catch {} } catch (x) { P = await (await (await caches.open(CACHE)).match(pl)).json(); }

@@ -194,7 +194,7 @@ function bonds() { const L = Object.values(S.bonds).filter(b => b.n).sort((a, b)
 
 // ---------- Fenster ----------
 function modal(html, B) { paused++; const m = $('#modal'); m.hidden = false; m.innerHTML = `<div class="card" role="dialog" aria-modal="true">${html}<div style="display:grid;gap:8px">${B.map((b, i) => `<button class="btn ${i ? 'alt' : 'go'}" data-i="${i}"${B.every(b => b[0].length < 30) ? ' style="text-align:center"' : ''}>${E(b[0])}</button>`).join('')}</div></div>`; return new Promise(r => m.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { paused--; m.hidden = true; m.innerHTML = ''; r(+b.dataset.i); })); }
-const Q = []; let qr = false; async function queue(f) { Q.push(f); if (qr) return; qr = true; while (Q.length) { while (busy) await new Promise(r => setTimeout(r, 400)); await Q.shift()(); } qr = false; }
+const Q = []; let qr = false; async function queue(f) { Q.push(f); if (qr) return; qr = true; while (Q.length) { while (busy) await new Promise(r => setTimeout(r, 400)); try { await Q.shift()(); } catch (e) { console.error(e); frei(); } } qr = false; }
 async function ask(t, d, B) { const i = await modal(`<h2>${E(t)}</h2><p>${E(d)}</p>`, B); await B[i][1]?.(); }
 const TALK = {
   lob: p => p.energy < 35 ? ['t', { mood: 3 }] : ['h', { mood: 10 }],
@@ -227,7 +227,12 @@ M.hooks.day = () => { save(); romance(); };
 M.hooks.broke = () => queue(async () => { const d = dateOf(S.day), xp = Math.min(280, Math.round(S.xp * .06)); store.set(LEG, xp); store.del(KEY); const y = S; paused++; await modal(`<h2>Pleite</h2><p>Die Bank hat die Schlösser getauscht. Du hast ${d.y > 1 ? `${d.y - 1} Jahre und ` : ''}${(y.day - 1) % 360} Tage durchgehalten, ${y.stats.guests} Gäste empfangen und Level ${y.level} erreicht.</p><p>Deine Erfahrung bleibt: Du startest neu mit ${xp} Punkten Vorsprung.</p>`, [['Noch einmal von vorn']]); paused = 0; S = null; H = null; titleMenu(); });
 
 // ---------- Mitarbeiten ----------
-const inPlay = on => { busy = on; $('#play').hidden = !on; $('#top').hidden = on; $('#tabs').hidden = on; if (on) { close(); $('#tabs').hidden = true; $('#hint').hidden = true; $('#hint')._t = 'x'; setLabels([]); } else { $('#play').innerHTML = ''; $('#play').className = ''; tabs(); hotelLabels(); } };
+const inPlay = on => { busy = on; $('#play').hidden = !on; $('#top').hidden = on; $('#tabs').hidden = on; if (on) { close(); $('#tabs').hidden = true; $('#hint').hidden = true; $('#hint')._t = 'x'; setLabels([]); } else { $('#play').innerHTML = ''; $('#play').className = ''; tabs(); view === 'city' ? cityLabels() : hotelLabels(); } };
+// Sicherheitsnetz: Bricht ein Gespräch durch einen Fehler ab, ist danach immer alles wieder bedienbar
+const frei = () => { if (!S || $('#play').hidden && !$('#cur')?.classList.contains('on')) return; $('#cur')?.classList.remove('on'); K.ende(); hv.frozen = false; hv.uhr = null; hv.fr = 0; cv.endDrive?.(); if (H) view = view === 'city' && cv.drive ? 'hotel' : view; inPlay(false); if (view === 'hotel') hv.home(); save(); toast('Hier ist etwas schiefgegangen. Dein Spielstand ist gesichert, es geht weiter.'); };
+// Nur echte Programmfehler im Spiel zählen, nicht etwa eine abgewiesene Tonausgabe
+const bruch = e => e instanceof Error && !(e instanceof DOMException) && !/klang|stimme|vendor/.test(e.stack || '') && frei();
+addEventListener('unhandledrejection', e => bruch(e.reason)); addEventListener('error', e => bruch(e.error));
 const anyGuest = () => { const g = H.guests.length ? M.pick(H.guests) : null; if (g) return g; const s = SEGMENTS[M.pick(Object.keys(SEGMENTS))], c = M.pick(s.chars); return { ch: c, sex: CHAR_SEX[c], name: M.pick(NAMES[CHAR_SEX[c]]) + ' ' + M.pick(NAMES.l) }; };
 async function job(id, ev) {
   const J = JOBS[id]; inPlay(true); let m = hv.mods.filter(m => m.kind === J.kind && m.t); m = J.kind === 'room' ? M.pick(m) : m[0]; const lift = hv.lift; hv.lift = cw < 800 ? 1.5 : .8; if (m) { hv.look(m); if (cw < 800) hv.view.td *= J.kind === 'room' ? 1 : .8; } if (id === 'reinigung') { hv.frozen = true; hv.clearPeople(); }
@@ -297,7 +302,7 @@ async function negotiate(p) {
 }
 async function encounter(b, place, F = {}) {
   const riv = Object.values(S.bonds).filter(x => x !== b && x.love > 22 && S.day - x.last < 15)[0], sc = new Scene(M.rnd, b, place, riv?.name.split(' ')[0], S.naechte ??= {}, { ...F, S }), TM = TEMPER[b.t];
-  const T = stage(b, { role: 'abend', sub: `${b.age}, ${TM.name.toLowerCase()}: ${TM.hint.replace(/\u00ad/g, '')}`, bars: ['Knistern', 'Vertrauen'], kind: { salon: 'lounge', zimmer: 'room', bar: 'bar', team: H.areas.bar ? 'bar' : 'lobby' }[place] });
+  const T = stage(b, { role: 'abend', sub: `${b.age}, ${TM.name.toLowerCase()}: ${TM.hint.replace(/\u00ad/g, '')}`, bars: ['Knistern', 'Vertrauen'], kind: { salon: 'lounge', zimmer: 'room', bar: 'bar', team: H?.areas.bar ? 'bar' : 'lobby' }[place] });
   const cur = $('#cur') || (() => { const d = document.createElement('div'); d.id = 'cur'; d.innerHTML = '<i></i><i></i>'; document.body.append(d); d.offsetWidth; return d; })();
   let q = sc.start(), h = sc.heat, t = sc.trust, said = '';
   for (;;) {
@@ -306,7 +311,7 @@ async function encounter(b, place, F = {}) {
     const a = await T.show(q.text, q.mode === 'ende' ? null : [...q.acts, ['stop', 'Aufhören und gehen']], mood, said); if (q.mode === 'ende') break; said = a[1][0] === '„' ? a[1] : ''; q = sc.choose(a[0] === 'stop' ? ['stop', '', ''] : a); q.text = q.text.filter(Boolean);
   }
   if (q.after.length) { cur.classList.add('on'); await new Promise(r => setTimeout(r, 1500)); $('#play .mt').hidden = true; T.near(1); const z = T.show(q.after, null, q.kind === 'cold' ? 'ruhig' : 'warm'); await new Promise(r => setTimeout(r, 500)); cur.classList.remove('on'); await z; }
-  b.last = S.day; S.bonds[b.id] = b; T.close(); M.addXp(S, Math.round(10 + q.score * 25)); await LEB.danach(b, q);
+  b.last = S.day; S.bonds[b.id] = b; T.close(); M.addXp(S, Math.round(10 + q.score * 25)); await LEB.danach(b, q); if (!H) return q;
   if (b.team) { const p = H.staff.find(p => p.id === b.id); if (p) p.mood = M.clamp(p.mood + (q.kind === 'hot' ? 16 : q.kind === 'warm' ? 8 : 0)); H.gossip = M.clamp(H.gossip + (p?.trait === 'plauder' ? 8 : 2)); if (Object.values(S.bonds).filter(x => x.team && x.love > 20).length > 1) { H.staff.forEach(p => S.bonds[p.id] && p.id !== b.id && (p.mood = M.clamp(p.mood - 10))); toast('Im Team wird getuschelt. Jemand ist eifersüchtig.'); } } else { const g = H.guests.find(g => g.id === b.id); if (g) g.sat = M.clamp(g.sat + q.score * 25 - 4); if (q.kind === 'hot') H.rating = Math.min(5, H.rating + .015); }
   return q;
 }
@@ -315,7 +320,7 @@ async function encounter(b, place, F = {}) {
 async function exportSave() { save(); const t = btoa(unescape(encodeURIComponent(JSON.stringify(S)))); const i = await modal(`<h2>Spielstand sichern</h2><p>Kopiere den Code und bewahre ihn zum Beispiel in deinen Notizen auf.</p><input id="code" readonly value="${t}">`, [['Fertig']]); }
 async function importSave() { let v = ''; const p = modal('<h2>Spielstand laden</h2><p>Füge deinen Code ein. Das aktuelle Spiel wird ersetzt.</p><input id="code" autocomplete="off">', [['Laden'], ['Abbrechen']]); $('#code').oninput = e => v = e.target.value.trim(); if (await p === 0) { try { const s = JSON.parse(decodeURIComponent(escape(atob(v)))); if (!s.hotels) throw 0; start(s); } catch { toast('Dieser Code passt nicht.'); } } }
 const confirmRestart = () => ask('Neu anfangen?', 'Der aktuelle Spielstand wird gelöscht.', [['Abbrechen', () => {}], ['Löschen und neu starten', () => { store.del(KEY); S = null; H = null; titleMenu(); }]]);
-async function start(s) { S = M.migrate(s); useHeard(S); setBook(S); $('#title').hidden = true; paused = 0; Q.length = 0; H = S.hotels.find(h => h.id === S.cur) || S.hotels[0] || null; top(); tabs(); if (H) await go(H); else await toCity(city); K.eigeneStart(); if (!K.ton.eigen && K.eigen.z === 'aus' && !store.get('hotel-gefragt')) { store.set('hotel-gefragt', '1'); queue(() => ask('Zehn eigene Stimmen', 'Jede Figur kann mit ihrer eigenen Stimme sprechen, Flirts langsam und verführerisch. Dafür lädt das Gerät einmalig 160 MB, am besten im WLAN. Es sind künstliche Stimmen. Du findest den Schalter auch unter dem Hotelnamen oben links.', [['Jetzt laden', () => K.eigeneLaden()], ['Später', () => {}]])); } }
+async function start(s) { S = M.migrate(s); useHeard(S); setBook(S); $('#title').hidden = true; paused = 0; Q.length = 0; H = S.hotels.find(h => h.id === S.cur) || S.hotels[0] || null; top(); tabs(); if (H) await go(H); else await toCity(city); LEB.abendOffen(); K.eigeneStart(); if (!K.ton.eigen && K.eigen.z === 'aus' && !store.get('hotel-gefragt')) { store.set('hotel-gefragt', '1'); queue(() => ask('Zehn eigene Stimmen', 'Jede Figur kann mit ihrer eigenen Stimme sprechen, Flirts langsam und verführerisch. Dafür lädt das Gerät einmalig 160 MB, am besten im WLAN. Es sind künstliche Stimmen. Du findest den Schalter auch unter dem Hotelnamen oben links.', [['Jetzt laden', () => K.eigeneLaden()], ['Später', () => {}]])); } }
 let np = { player: '', likes: 'alle' };
 function titleMenu() {
   view = 'hotel'; close(); ['#top', '#tabs', '#hint', '#play'].forEach(k => $(k).hidden = true); setLabels([]); demo(); const raw = cloud?.newer || store.get(KEY), T = $('#title'); T.hidden = false; let old = null; try { old = raw && JSON.parse(raw); } catch {}

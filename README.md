@@ -4,7 +4,7 @@ Hotelsimulator für iPhone und iPad mit echten Karten von Hamburg, Berlin, Münc
 - Start lokal: `python3 -m http.server` im Ordner, dann `http://localhost:8000`
 - Offline: `sw.js` speichert beim ersten Öffnen alle Dateien. Nach jeder Änderung `sh tools/sw.sh` ausführen.
 - Test der Wirtschaft: `node tests/sim.test.mjs`
-- `js/sim.js` Wirtschaft, `js/stories.js` Langzeitgeschichten, `js/flirt.js` Dialoge, `js/mini.js` Minispiele, `js/hotel3d.js` und `js/city3d.js` Grafik, `js/main.js` Oberfläche
+- `js/sim.js` Wirtschaft, `js/data.js` Stammdaten und Langzeitgeschichten, `js/flirt.js` Dialoge, `js/mini.js` Minispiele, `js/hotel3d.js` und `js/city3d.js` Grafik, `js/main.js` Oberfläche
 - `tools/` enthält die Skripte, mit denen Räume, Figuren und Karten erzeugt wurden (Arbeitsstand).
 - Quellen und Lizenzen: `LIZENZEN.md`
 
@@ -23,6 +23,7 @@ Hotelsimulator für iPhone und iPad mit echten Karten von Hamburg, Berlin, Münc
 - `js/motive.js`, `js/nachhall.js`, `js/date.js`: sinnliche Begebenheiten in Flirts, Beziehungsstand mit Morgen danach, Telefonbuch und Gefallen, private Dates mit Spielszenen und langen Geschichten (Test: `tests/nachhall.test.mjs`)
 - `js/regie.js`, `js/naechte.js`, `js/handel_texte.js`: wechselnder Aufbau aller Gespräche, besondere Nächte, Texte der Verhandlung
 - `js/verlauf.js`, `js/verlauf_flirt.js`, `js/einschub.js`: Bausteine für Verhandlung, Flirt, Abend, Morgen, Telefon und eigene Szenen je Gesprächsart. `zieh()` sperrt Gezogenes, bis gut zwei Drittel des Vorrats dran waren. `tests/wege.test.mjs` misst die Zahl der Wege
+- `js/liebe.js`: Treffpunkte mit Risiko und Störungen, parallele Beziehungen (Herzenssachen), Annäherungen aus allen Gruppen, Honigfalle
 - `js/wesen.js`: 24 Persönlichkeiten mit eigener Sprache, Vorlieben, Szenen und Flirts. Jede Person behält ihre (`p.w`), auch im Spielstand; dazu der Ton jeder Stadt (`STADT`)
 - `js/nah.js`: die letzte Strecke vor der Abblende (nur Text, Andeutung)
 - `js/detail.js`: kleine Bilder von Gegenständen passend zum Text, aus `assets/detail.webp` (selbst in Blender gebaut, 6 Spalten). Nur Gegenstände, nie Menschen. Neue Motive: `REIHE`, `NAMEN`, `SUCHE`

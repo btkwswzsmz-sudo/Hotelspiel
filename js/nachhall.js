@@ -92,7 +92,7 @@ export class Morgen {
   choose(a) {
     const b = this.b, S = this.S, k = a[0], w = b.will || 'leicht'; let t, m = 'warm'; b.kon = S.day;
     if (k === 'mz') { b.love = clamp(b.love + a[2][2] / 2); if (b.zw !== S.day && rnd() < .45) { b.zw = S.day; const i = zieh(S, 'mo', MORGENDS.map((_, i) => i)), q = MORGENDS[i]; return { text: [a[2][1], any(['Eine halbe Stunde später.', 'Dann ist es kurz still.', 'Der Kaffee ist inzwischen kalt.', 'Draußen wird es lauter, drinnen nicht.']) + ' ' + q[0]], mood: 'froh', acts: mische(q[1]).map(a => ['mz', a[0], a]) }; } return this.frage([a[2][1]]); }
-    if (k === 'tel') { b.tel = 1; return { mode: 'ende', tel: 1, text: [any(['Eingetragen. {N} schaut dir dabei über die Schulter. „Mit Ausrufezeichen, bitte.“', 'Du speicherst sie. Dein Telefon fragt: „Kategorie?“ Du lässt das Feld leer und lächelst.'])], mood: 'froh' }; }
+    if (k === 'tel') { b.tel = 1; return { mode: 'ende', tel: 1, text: [any(['Eingetragen. {N} schaut dir dabei über die Schulter. „Mit Ausrufezeichen, bitte.“', 'Du speicherst sie. Dein Telefon will eine Kategorie wissen. Du lässt das Feld leer und lächelst.'])], mood: 'froh' }; }
     if (k === 'ohne') return { mode: 'ende', text: [any(['Du lässt es bei diesem einen Morgen. Auch das ist eine Art, etwas schön zu lassen.', '„Der Zufall kann das besser als wir“, sagst du. {N} hebt die Tasse darauf.'])], mood: 'ruhig' };
     if (k === 'mo') { b.love = clamp(b.love + a[2][2]); t = a[2][1]; m = 'froh'; }
     if (k === 'mehr') { b.v = w === 'mehr' ? 'paar' : 'leicht'; b.love = clamp(b.love + (w === 'mehr' ? 14 : 5)); t = any(MO_RE['mehr' + w]); m = w === 'mehr' ? 'froh' : 'laecheln'; }

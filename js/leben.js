@@ -37,6 +37,9 @@ export async function danach(b, q) {
   const D = new NA.Morgen(S, b, q.kind), r = await rede(b, D, { role: 'abend', sub: q.kind === 'hot' ? 'am nächsten Morgen' : 'zum Abschied', ...(q.kind === 'hot' && { grund: 'zimmer' }), bars: ['Zuneigung'], kind: 'room', wert: () => [b.love], nah: () => .12 }); if (r.tel) X.toast(`${b.name.split(' ')[0]} steht jetzt in deinem Telefonbuch.`); X.save();
 }
 
+// Jemand ist verletzt: hingehen und es klären
+export const aussprache = b => { let ok = null; return rede(b, { start: () => NA.klaer(b), choose: a => { if (a[0] !== 'kl') return { mode: 'ende', text: ['Du gehst wieder. Manches braucht einen besseren Tag.'], mood: 'traurig' }; const [j, t] = NA.klaere(X.S, b, a[2]); ok = j; return { mode: 'ende', text: [t], mood: j ? 'warm' : 'traurig' }; } }, { role: 'abend', sub: 'ist verletzt', kind: 'lobby', bars: ['Zuneigung'], wert: () => [b.love], fest: 1, stop: 'Gehen' }).then(() => ok); };
+
 // ---------- Telefonbuch ----------
 export const telRow = () => { const n = NA.buch(X.S).length; return `<div class="it"><h4>Telefonbuch<span class="mut" style="font-weight:400">${n ? `${n} Kontakt${n > 1 ? 'e' : ''}` : 'leer'}</span></h4><p class="mut">Anrufen, plaudern, einen Gefallen erbitten oder ein privates Date verabreden.</p><button class="btn alt" style="margin-top:8px" ${bed(() => X.open('telefon'))}>Aufschlagen</button></div>`; };
 const tage = (S, b) => { const d = S.day - Math.max(b.kon || 0, b.last || 0); return d < 1 ? 'heute gesprochen' : d === 1 ? 'gestern gesprochen' : `zuletzt vor ${d} Tagen`; };

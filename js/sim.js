@@ -12,8 +12,8 @@ import { tagesblatt, assiLohn, assiDay, assiTick } from './assistenz.js';
 import { stil, passt } from './stildaten.js';
 import { STILE } from './stildaten.js';
 import { OFFERS, LATE, EVENTS2, REVIEWS2 } from './mehr_haus.js';
-import { STORIES, FESTE, NEWS, dateOf, MONTHS } from './stories.js';
-import { AREAS, ROOMS, ROLES, TRAITS, NAMES, CHAR_SEX, SEGMENTS, MARKETING, LEVELS, EVENTS, REVIEWS, TIER_NEED, maxHotels } from './data.js';
+import { STORIES, FESTE, NEWS, dateOf, MONTHS } from './data.js';
+import { AREAS, ROOMS, ROLES, TIERS, TRAITS, NAMES, CHAR_SEX, SEGMENTS, MARKETING, LEVELS, EVENTS, REVIEWS, TIER_NEED, maxHotels } from './data.js';
 
 export const R = { f: Math.random };
 const rnd = () => R.f(), rr = (a, b) => a + rnd() * (b - a), ri = (a, b) => Math.floor(rr(a, b + 1)), pick = a => a[Math.floor(rnd() * a.length)];
@@ -100,8 +100,8 @@ export function sellHotel(S, h) { const v = h.own === 'kauf' ? Math.round(h.valu
 // ---------- Personal ----------
 // Vornamen nicht doppelt vergeben: zuerst zählen Bewerber und das eigene Team, dann die Vermittlung
 function vorname(S, sex) { const von = L => new Set(L.map(p => p.name.split(' ')[0])), nah = von([...(S.apps || []), ...(S.hotels || []).flatMap(h => [...h.staff, h.manager].filter(Boolean))]), fern = von(S.pool || []), A = NAMES[sex], B = A.filter(n => !nah.has(n)), C = B.filter(n => !fern.has(n)); return pick(C.length ? C : B.length ? B : A); }
-export function makePerson(S, role, q) {
-  q = q ?? rr(20, 78); const ch = role === 'manager' ? pick(['Business_Female_03', 'Business_Male_02', 'Business_Female_04', 'Business_Male_03', 'Male_Adult_03', 'Female_Adult_14']) : pick(ROLES[role].chars);
+export function makePerson(S, role, q, sx) {
+  q = q ?? rr(20, 78); const ch = role === 'manager' ? pick(['Business_Female_03', 'Business_Male_02', 'Business_Female_04', 'Business_Male_03', 'Male_Adult_03', 'Female_Adult_14']) : pick(sx ? ROLES[role].chars.filter(c => CHAR_SEX[c] === sx) : ROLES[role].chars);
   const sex = CHAR_SEX[ch], skill = Math.round(clamp(q + rr(-12, 12), 8, 98)), stamina = Math.round(rr(30, 95)), tr = Object.keys(TRAITS);
   const p = { id: id(S), name: vorname(S, sex) + ' ' + pick(NAMES.l), sex, age: ri(25, 58), ch, role, skill, stamina, charm: Math.round(rr(20, 95)), disc: Math.round(rr(25, 95)), energy: 100, mood: Math.round(rr(65, 90)), trait: pick(tr), days: 0, off: 0, train: 0 };
   p.fair = wageOf(p); p.wage = Math.round(p.fair * rr(.94, 1.1));
@@ -111,11 +111,11 @@ export function makePerson(S, role, q) {
 }
 export const wageOf = p => Math.round((p.role === 'manager' ? 260 : ROLES[p.role].wage) * (.62 + p.skill / 130 + (p.stamina - 60) / 600));
 export function refreshPool(S) {
-  S.pool = []; for (const r of Object.keys(ROLES)) for (let i = 0; i < 4; i++) S.pool.push(makePerson(S, r));
+  S.pool = []; for (const r of Object.keys(ROLES)) for (let i = 0; i < 4; i++) S.pool.push(makePerson(S, r, undefined, ROLES[r].extra && 'fm'[i % 2]));
   for (let i = 0; i < 4; i++) S.pool.push(makePerson(S, 'manager', rr(35, 90)));
 }
 // Nimmt eine Person oder ihre Nummer. Wer noch auf dem Bildschirm steht, bleibt einstellbar, auch wenn die Bewerberliste inzwischen gewechselt hat.
-export function hire(S, h, who) { const i = S.pool.findIndex(p => p === who || p.id === who), p = i < 0 ? who : S.pool.splice(i, 1)[0]; if (!p?.role || h.staff.includes(p) || h.manager === p) return null; pay(S, h, 'Personal', p.wage); if (p.role === 'manager') h.manager = p; else h.staff.push(p); if (i >= 0) S.pool.push(makePerson(S, p.role)); return p; }
+export function hire(S, h, who) { const i = S.pool.findIndex(p => p === who || p.id === who), p = i < 0 ? who : S.pool.splice(i, 1)[0]; if (!p?.role || h.staff.includes(p) || h.manager === p) return null; pay(S, h, 'Personal', p.wage); if (p.role === 'manager') h.manager = p; else h.staff.push(p); if (i >= 0) S.pool.push(makePerson(S, p.role, undefined, ROLES[p.role]?.extra && p.sex)); return p; }
 export function fire(S, h, p) { pay(S, h, 'Abfindung', p.wage * 5); if (h.manager === p) h.manager = null; else h.staff = h.staff.filter(x => x !== p); h.staff.forEach(q => q.mood = clamp(q.mood - 3)); }
 export const trainCost = p => Math.round((p.role === 'manager' ? 1100 : 380) + p.skill * 9);
 export function train(S, h, p) { const c = trainCost(p); if (S.cash < c || p.train) return false; pay(S, h, 'Schulung', c); p.train = 2; return true; }
@@ -124,9 +124,12 @@ export function eff(p) {
   let e = .45 + p.skill / 110; if (p.trait === 'fleissig') e *= 1.15; if (p.trait === 'perfekt') e *= .93;
   return e * (.45 + .55 * p.energy / 100) * (.7 + .3 * p.mood / 100);
 }
+// Zusatzangebote im Spa gibt es erst, wenn jemand dafür eingestellt ist. Fehlt noch etwas dazu, steht hier, was
+export const angebot = (S, h, r) => { const x = ROLES[r].extra; return !x ? '' : (h.areas.spa || 0) < x.tier ? `Braucht das Spa in der Ausstattung „${TIERS[x.tier]}“` : S.level < x.level ? `Ab Level ${x.level}` : ''; };
+const im = (h, r) => h.staff.filter(p => p.role === r).length;
 export function demandOf(h) {
   const occ = h.guests.length, n = roomCount(h), a = h.areas, meal = a.rest ? occ * (1 + .35 * a.rest) : 0;
-  return { empfang: .25 + occ / 26, reinigung: occ / 11 + .1 + extraClean(h), kueche: a.rest ? .2 + meal / 34 : 0, service: (a.rest ? .15 + meal / 38 : 0) + (a.bar ? .3 + occ / 45 : 0), wellness: (a.spa ? .4 + occ / 38 : 0) + (a.pool ? .3 + occ / 90 : 0), fahrer: a.garage ? .2 + occ / 55 : 0, technik: n / 75 + Object.values(a).reduce((x, y) => x + y, 0) * .03, begleitung: a.lounge ? .3 + occ / 40 : 0 };
+  return { empfang: .25 + occ / 26, reinigung: occ / 11 + .1 + extraClean(h), kueche: a.rest ? .2 + meal / 34 : 0, service: (a.rest ? .15 + meal / 38 : 0) + (a.bar ? .3 + occ / 45 : 0), wellness: (a.spa ? .4 + occ / 38 : 0) + (a.pool ? .3 + occ / 90 : 0), fahrer: a.garage ? .2 + occ / 55 : 0, technik: n / 75 + Object.values(a).reduce((x, y) => x + y, 0) * .03, begleitung: a.lounge ? .3 + occ / 40 : 0, massage: a.spa && im(h, 'massage') ? .3 + occ / 48 : 0, sauna: a.spa > 1 && im(h, 'sauna') ? .35 + occ / 90 : 0 };
 }
 export function capacity(h) {
   const d = demandOf(h), out = {};
@@ -194,6 +197,21 @@ function verkauf(S, h, k, titel, v, w, sq) {
   const d = depOf(h, k), z = d.p === 1 && d.q === 1 ? 1 : zulauf(h, k, sq, d); if (z < 1 && rnd() > z) return 0; if (z > 1) v *= z;
   const e = d.p === 1 ? v : Math.round(v * d.p), x = v * (w * QWARE[d.q] + (w ? 0 : [0, 0, .12][d.q])); earn(S, h, titel, e); if (x) { pay(S, h, 'Wareneinsatz', x); h.day.ware ??= {}; h.day.ware[k] = (h.day.ware[k] || 0) + x; } return e;
 }
+// ---------- Massage und Sauna ----------
+export const MASSAGE = [0, 46, 72, 108, 170], AUFGUSS = [0, 0, 12, 18, 28];
+const aussen = h => clamp((h.rating - 3) * 1.6, 0, 3.2);
+function massagen(S, h, cap) {
+  const T = h.staff.filter(p => p.role === 'massage' && eff(p) > .25); if (!T.length) return; const frei = new Map(T.map(p => [p, Math.max(1, Math.round(eff(p) * 3.4))])), a = h.areas.spa, L = h.guests.filter(g => g.wish.spa ? rnd() < .55 : rnd() < .06), z = aussen(h) * (.35 + a * .12); for (let n = z + rnd(); n >= 1; n--) L.push(null);
+  for (const g of L) {
+    const w = rnd(), mag = w < .24 ? 'f' : w < .38 ? 'm' : '', K = T.filter(p => frei.get(p) > 0 && (!mag || p.sex === mag)); if (!K.length) { h.day.mleer = (h.day.mleer || 0) + 1; if (mag && !T.some(p => p.sex === mag)) h.day.mw = mag; if (g) g.sat -= .8; continue; }
+    const p = pick(K), q = clamp(45 + p.skill * .55), v = verkauf(S, h, 'spa', 'Massage', Math.round(MASSAGE[a] * rr(.85, 1.2)), .05, q); if (!v) continue; frei.set(p, frei.get(p) - 1); p.energy = clamp(p.energy - 1.6); h.day.mass = (h.day.mass || 0) + 1; if (g) { g.spent += v; g.sat += (p.skill - 40) / 11 + gastQ(depOf(h, 'spa')) * .15; } else h.rating = clamp(h.rating + (p.skill - 48) / 26000, 1, 5);
+  }
+}
+function aufguss(S, h, cap) {
+  const T = h.staff.filter(p => p.role === 'sauna' && eff(p) > .25); if (!T.length) return; const p = T.sort((x, y) => (y.skill + y.charm) - (x.skill + x.charm))[S.min === 1260 && T.length > 1 ? 1 : 0], a = h.areas.spa, show = (p.skill + p.charm) / 2, platz = [0, 0, 12, 16, 22][a], L = h.guests.filter(g => rnd() < (g.wish.spa ? .6 : g.wish.pool ? .4 : .05)), z = Math.round(aussen(h) * (.6 + show / 60) * rr(.7, 1.3)); while (L.length < platz && L.filter(x => !x).length < z) L.push(null);
+  for (const g of L.slice(0, platz)) { const v = verkauf(S, h, 'spa', 'Sauna', AUFGUSS[a], .08, clamp(40 + show * .6)); if (!v) continue; h.day.auf = (h.day.auf || 0) + 1; if (g) { g.spent += v; g.sat += (show - 35) / 14; } } if (L.length > platz) h.day.voll = 1; p.energy = clamp(p.energy - 3);
+  if (L.length > 5 && show > 72) h.rating = clamp(h.rating + .0015, 1, 5);
+}
 function tick(S, h) {
   const cap = h.load = capacity(h), m = S.min, a = h.areas, c = h.day;
   while (h.arrivals.length && h.arrivals[0].at <= m) arrive(S, h, h.arrivals.shift(), cap);
@@ -207,6 +225,8 @@ function tick(S, h) {
     if (g.wish.garage && a.garage) { verkauf(S, h, 'fahr', 'Fahrdienst', [0, 9, 15, 28, 55][a.garage], 0, cap.fahrer.q); rateArea(g, a.garage, cap.fahrer.q + gastQ(depOf(h, 'fahr')), .3); }
     for (const k of ['rest', 'bar', 'spa', 'pool']) if (g.wish[k] && !a[k]) g.sat -= 1.6;
   }
+  if ((m === 840 || m === 1080) && a.spa) massagen(S, h, cap);
+  if ((m === 1140 || m === 1260) && a.spa > 1) aufguss(S, h, cap);
   if (m === 1380 && a.lounge) for (const g of h.guests) if (g.sep && cap.begleitung.n && rnd() < .8) {
     const b = pick(h.staff.filter(p => p.role === 'begleitung')); if (!eff(b)) continue;
     const v = Math.round([0, 160, 260, 420, 720][a.lounge] * rr(.8, 1.25) * (.7 + b.charm / 200)); g.sep = false; if (!verkauf(S, h, 'sep', 'Séparée', v, 0, 40 + b.charm / 2)) continue; b.energy = clamp(b.energy - 7); g.sat += 4 + b.charm / 14 + gastQ(depOf(h, 'sep')) * .2; h.gossip = clamp(h.gossip + (b.trait === 'verschwiegen' ? .2 : b.trait === 'plauder' ? 5 : 2.2) * (1.2 - b.disc / 100) * (h.licence ? .5 : 1));
@@ -344,7 +364,7 @@ export function step(S) {
 }
 export function openHotel(S, h) { h.open = true; planArrivals(S, h); h.arrivals = h.arrivals.filter(a => a.at > S.min); if (S.min > 1200) return; for (let i = 0; i < 3; i++) h.arrivals.unshift({ seg: 'tour', at: S.min + 10 * i + 10 }); h.arrivals.sort((a, b) => a.at - b.at); }
 export const maxLoan = S => 60000 * S.level + S.hotels.reduce((s, h) => s + (h.own === 'kauf' ? h.value * .6 : 0), 0);
-export function migrate(S) { S.queue ??= []; S.told ??= {}; S.msgs ??= []; S.eco ??= 1; S.ecoT ??= 1; S.red ??= 0; S.bonds ??= {}; for (const b of Object.values(S.bonds)) if (b.n && !b.v) { bund(S, b, b.team ? 'team' : null); if (b.love > 30) { b.tel = 1; b.v = 'paar'; } } S.posts ??= []; S.apps ??= [];
+export function migrate(S) { for (const r of ['massage', 'sauna']) if (S.pool && !S.pool.some(p => p.role === r)) for (let i = 0; i < 4; i++) S.pool.push(makePerson(S, r, undefined, 'fm'[i % 2])); S.queue ??= []; S.told ??= {}; S.msgs ??= []; S.eco ??= 1; S.ecoT ??= 1; S.red ??= 0; S.bonds ??= {}; for (const b of Object.values(S.bonds)) if (b.n && !b.v) { bund(S, b, b.team ? 'team' : null); if (b.love > 30) { b.tel = 1; b.v = 'paar'; } } S.posts ??= []; S.apps ??= [];
   // Ältere Spielstände, in denen der Abend mit dem Makler abgebrochen ist: vormerken, damit er weitergehen kann
   if (S.abend === undefined) { S.abend = null; for (const o of Object.values(S.objekte || {})) { const b = S.bonds[o.p?.id]; if (o.merk && !o.merk.fl && b?.er && !b.n && !b.tel && S.day - o.merk.tag < 30) S.abend = { p: o.p, ort: 'zimmer', hitze: 50 }; } }
   for (const h of S.hotels) { h.areas.spiel ??= 0; h.areas.club ??= 0; h.look ??= {}; h.pt ??= [1, 1, 1, 1, 1]; h.pf ??= {}; h.we ??= 0; h.cond ??= Object.fromEntries(Object.keys(h.areas).map(k => [k, 100])); h.cond.spiel ??= 100; h.cond.club ??= 100; h.fc ??= h.floors.map(() => 100); } return S; }

@@ -94,7 +94,7 @@ export class Gunst {
     const p = this.p, S = this.S, h = this.h, k = a[0], c = a[2] || 0, mag = p.hang.includes(k), base = pr(S, h, p); let w = { geld: c / base * (mag ? 46 : 27), naechte: mag ? 52 : 26, dienst: mag ? 48 : 25, ehre: mag ? 50 : 16, abend: mag ? 58 : 12 }[k];
     if (k === 'selbst') { const lust = p.hang.includes('abend') || p.hang.includes('ehre'); w = (lust ? 46 : 24) + p.rel * .15; }
     if (k === 'loesung') { w = 20 + p.moral * .72 + (this.d.ehrlich ? 16 : 0) + (this.d.plausch || 0) * 4; }
-    if (k === 'dienst' && !this.v) { const L = h.staff.filter(s => s.role === (h.areas.spa ? 'wellness' : 'service') && !s.off && !s.train && s.age >= 25); if (L.length) { this.frage = a; return { mode: 'vermitteln', art: 'dienst', wer: pick(L) }; } }
+    if (k === 'dienst' && !this.v) { const L = h.staff.filter(s => (h.areas.spa ? ['wellness', 'massage'].includes(s.role) : s.role === 'service') && !s.off && !s.train && s.age >= 25); if (L.length) { this.frage = a; return { mode: 'vermitteln', art: 'dienst', wer: pick(L) }; } }
     if (k === 'abend' && !this.v) { this.frage = a; return { mode: 'vermitteln', art: 'abend', wer: this.begleiter() }; }
     if (this.v) { w += this.v.q; this.b = this.v.wer; }
     const ja = w + p.rel * .45 + rr(-8, 8) - p.groll * 8 > 30 + p.moral * .62;

@@ -91,6 +91,7 @@ export class Hotel3D {
       if (s.role === 'empfang') { if (i < 3) say(s.id, s.ch, s.sex, s.role, 'lobby', ['desk'], i % 2 ? 'worktable' : 'idle', 1e9); }
       else if (s.role === 'kueche') { if (H < 23) say(s.id, s.ch, s.sex, s.role, 'kitchen', ['cook', 'pass'], 'worktable', 18); }
       else if (s.role === 'service') { if (h.areas.bar && i === 1 && H > 11) say(s.id, s.ch, s.sex, s.role, 'bar', ['barkeep'], 'worktable', 16); else if (h.areas.rest) say(s.id, s.ch, s.sex, s.role, 'rest', ['serve', 'pass'], 'docs', 9); }
+      else if (s.role === 'massage' || s.role === 'sauna') { if (h.areas.spa && H > 9 && H < 23) say(s.id, s.ch, s.sex, s.role, 'spa', s.role === 'massage' ? ['massage', 'stand'] : ['stand', 'massage'], s.role === 'massage' ? 'worktable' : 'idle', 25); }
       else if (s.role === 'wellness') h.areas.spa ? say(s.id, s.ch, s.sex, s.role, 'spa', ['massage', 'stand'], 'worktable', 25) : say(s.id, s.ch, s.sex, s.role, 'pool', ['stand'], 'idle', 25);
       else if (s.role === 'fahrer') say(s.id, s.ch, s.sex, s.role, i % 2 ? 'garage' : 'lobby', ['car', 'stand'], 'idle', 30); else if (s.role === 'technik') say(s.id, s.ch, s.sex, s.role, H < 14 ? 'garage' : 'room', ['stand', 'dirt'], 'work', 20);
       else if (s.role === 'reinigung') { if (H > 8 && H < 18) say(s.id, s.ch, s.sex, s.role, 'room', ['dirt', 'bedL', 'bedR'], 'work', 8); else if (H < 21) say(s.id, s.ch, s.sex, s.role, 'lobby', ['stand'], 'work', 12); }

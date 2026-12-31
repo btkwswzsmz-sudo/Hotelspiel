@@ -5,12 +5,12 @@ import { NAECHTE, WEGE_N, DANN } from './naechte.js';
 import { stand, erinnert, waehle, merke, szene, klaer, klaere } from './nachhall.js';
 import { zieh } from './verlauf.js';
 import { wesen, ruf } from './wesen.js';
-import { HIN, KLEID, HAUT, TUER, GLUT } from './nah.js';
+import { HIN, KLEID, HAUT, TUER, GLUT, KOPF } from './nah.js';
 import { ABENDE } from './verlauf_flirt.js';
 import { ANSCHLUSS, anrede } from './motive.js';
 // Begegnungen: Schritt für Schritt gesteuerte Dialoge zwischen Erwachsenen.
 // Regeln: alle Figuren sind mindestens 25, alles ist freiwillig, ein Nein gilt ohne Nachteil, vor dem Sex blendet die Szene ab.
-const F = { seins: 'ihres', er: 'sie', Er: 'Sie', ihn: 'sie', Ihn: 'Sie', ihm: 'ihr', Ihm: 'Ihr', sein: 'ihr', Sein: 'Ihr', seine: 'ihre', Seine: 'Ihre', seinen: 'ihren', seiner: 'ihrer', seinem: 'ihrem', seines: 'ihres' };
+const F = { seins: 'ihres', er: 'sie', Er: 'Sie', ihn: 'sie', Ihn: 'Sie', ihm: 'ihr', Ihm: 'Ihr', sein: 'ihr', Sein: 'Ihr', seine: 'ihre', Seine: 'Ihre', seinen: 'ihren', Seinen: 'Ihren', Seinem: 'Ihrem', Seiner: 'Ihrer', Seines: 'Ihres', seiner: 'ihrer', seinem: 'ihrem', seines: 'ihres' };
 export const g = (t, p) => t.replace(/\{N\}s(?![a-zäöüß])/g, /[sxzß]$/.test(p.name.split(' ')[0]) ? '{N}’' : '{N}s').replace(/\{(\w+)\}/g, (_, k) => k === 'N' ? p.name.split(' ')[0] : p.sex === 'f' ? (F[k] ?? k) : k);
 
 export const TEMPER = {
@@ -111,6 +111,7 @@ export const JEALOUS_ACTS = [['ehrlich', '„Ja. Ich habe dir nie etwas anderes 
 // Kein guter letzter Satz, aber zu viel Knistern, um jetzt aufzuhören
 const DOCH = ['Einen Moment lang steht es auf der Kippe. Dann lacht {er} leise und zieht dich am Kragen wieder heran. „Weiter. Aber mach es besser.“', '„Das war nicht dein bester Einfall“, sagt {N} an deinem Mund. „Zum Glück hattest du heute schon ein paar gute.“', '{N} schüttelt den Kopf, und {sein} Lächeln verrät {ihn}. „Sei still und küss mich noch einmal.“', '„Daran üben wir noch“, murmelt {er}. {Seine} Hände haben längst beschlossen, bei dir zu bleiben.', '{Er} hebt eine Augenbraue, dann beide Arme um deinen Hals. „Ich verzeihe dir. Heute verzeihe ich viel.“', 'Kurz schaut {N} zur Tür und dann wieder zu dir. „Ich könnte jetzt gehen“, sagt {er}. „Ich will aber nicht.“', '„Fast hättest du es verdorben.“ {N} legt dir einen Finger auf die Lippen und nimmt ihn langsam wieder weg. „Fast.“', '{Er} atmet hörbar aus. „Vergiss das Reden. Darin sind wir beide gerade nicht gut.“ Der Kuss danach ist es sehr wohl.'];
 const WEITER_H = ['{Ihn} an der Hand nehmen', 'Die Tür mit dem Fuß zuschieben', '„Komm.“', 'Das Licht dimmen', 'Nicht länger warten', '„Bleib heute Nacht bei mir.“'], any2 = s => s.tx(s.pick(WEITER_H));
+const BLATT = '\f';
 export const HUSH = ['Blicke', 'Worte', 'Wünsche', 'Nähe', 'Verführung'];
 
 for (const t in LINES) LINES[t].forEach((a, i) => a.push(...X2.LINES2[t][i])); ACTS.forEach((a, i) => a.push(...X2.ACTS2[i])); for (const t in REACT) for (const q in REACT[t]) REACT[t][q].push(...X2.REACT2[t][q]);
@@ -130,18 +131,18 @@ export class Scene {
     if (this.F) { const T = [this.pick(ANSCHLUSS[this.F.art] || ANSCHLUSS.sonst)]; T.push(this.zeile()); return this.ask(T); }
     const T = [b.n && e && !b.er.wi && b.er.tag !== this.S.day ? (b.er.wi = 1, anrede(this.pick(e.wi), true)) : this.pick(b.n ? AGAIN : PLACES[this.place])]; if (this.rival && b.n && !b.lie) return { text: [...T, this.pick(JEALOUS)].map(t => this.tx(t)), mode: 'eifer', acts: JEALOUS_ACTS.map(a => [a[0], this.tx(a[1]), a[2]]) }; if (this.nacht) return this.stueck([]); T.push(this.zeile()); return this.ask(T); }
   // Näher als Worte: Hier spricht erst die Person, dann das Temperament, dann der Abend
-  zeile() { const r = this.R(); if (this.ph > 2 && r < .4) return this.pick(GLUT[this.ph]); if (this.ph > 3 && r < .55 && this.we) return this.pick(this.we.nah); return this.pick(LINES[this.b.t][this.ph]); }
+  zeile() { const r = this.R(); if (this.ph > 2 && r < .4) return this.pick(GLUT[this.ph]); if (this.ph > 3 && r < .55 && this.we) return this.pick(this.we.nah); const L = LINES[this.b.t][this.ph], o = L.filter(t => !/\?“/.test(t)); return this.pick(o.length ? o : L); }
   // Eine Flirtszene, die nur mit dieser Persönlichkeit möglich ist
   eigen() { const z = this.we.fs[1]; this.b.wf = 1; this.mode = 'thema'; return { text: [this.tx(z[0])], mode: 'thema', acts: z[1].map(a => ['w', this.tx(a[0]), a[1], a[2] * .55, 4]) }; }
   // Die letzte Strecke vor der Abblende: ausziehen, Haut an Haut, die Tür. Danach gehört die Nacht den beiden
-  haut(T) { if (this.lo) T = T.map(x => x === this.lo ? this.pick(DOCH) : x); const L = [['kleid', KLEID], ['haut', HAUT], ...(this.R() < .5 ? [['haut', HAUT]] : []), ['tuer', TUER]]; this.weg = L.map(([k, V]) => [k, V[zieh(this.S, 'h' + k, V.map((_, i) => i))]]); this.mode = 'haut'; this.hz = null; const t = this.place !== 'zimmer' && !this.F ? [this.pick(HIN)] : []; return { text: [...this.fit(T), ...t.map(x => this.tx(x))], mode: 'haut', acts: [['weiter', any2(this)]] }; }
+  haut(T) { if (this.lo) T = T.map(x => x === this.lo ? this.pick(DOCH) : x); const L = [['kleid', KLEID], ['haut', HAUT], ...(this.R() < .5 ? [['haut', HAUT]] : []), ['tuer', TUER]]; this.weg = L.map(([k, V]) => [k, V[zieh(this.S, 'h' + k, V.map((_, i) => i))]]); this.mode = 'haut'; this.hz = null; const t = this.place !== 'zimmer' && !this.F ? [this.pick(HIN)] : []; if (!T.some(Boolean) && !t.length) T = [this.pick(GLUT[4])]; return { text: [...this.fit(T), ...t.map(x => this.tx(x))], mode: 'haut', acts: [['weiter', any2(this)]] }; }
   hautschritt(a) {
     if (a[0] === 'w') { this.heat = Math.min(100, this.heat + 6); this.trust = Math.min(100, this.trust + 3); const [k, r, z] = [this.hz[0], a[2], this.we && !this.nahw && this.R() < .5 ? (this.nahw = 1, ruf(this.we, 'nah')) : '']; if (!this.weg.length) { this.fertig = 1; return this.end('hot', [a[2]]); } return { text: [r, z].filter(Boolean).map(t => this.tx(t)), mode: 'haut', nah: k, acts: [['weiter', 'Weiter']] }; }
     this.hz = this.weg.shift(); const [k, z] = this.hz; return { text: [this.tx(z[0])], mode: 'haut', nah: k, acts: z[1].map(o => ['w', this.tx(o[0]), o[1]]) };
   }
-  stueck(T) { const q = this.nacht.k[this.schritt++]; this.mode = 'nacht'; return { text: [...T.filter(Boolean), q[0]].map(t => this.tx(t)), mode: 'nacht', acts: q[1].map(o => ['w', this.tx(o[0]), ...o.slice(1)]) }; }
+  stueck(T) { const q = this.nacht.k[this.schritt++]; this.mode = 'nacht'; return { text: [...T.filter(Boolean), T.filter(Boolean).length ? BLATT : '', q[0]].filter(Boolean).map(t => this.tx(t)), mode: 'nacht', acts: q[1].map(o => ['w', this.tx(o[0]), ...o.slice(1)]) }; }
   // Auf dem Handy soll die letzte Zeile ohne Scrollen lesbar sein, darum fallen Zwischentexte weg
-  fit(T) { T = T.filter(Boolean); while (T.length > 2 && T.join('').length > 190) T.splice(1, 1); return T.map(t => this.tx(t)); }
+  fit(T) { T = T.filter(Boolean); return T.map(t => this.tx(t)); }
   ask(T) {
     const A = ACTS[this.ph], L = TEMPER[this.b.t].like, s = fresh(A, this.R, A.length), best = s.filter(a => L[a[0]] >= 2)[0], rest = []; for (const a of s) if (rest.length < 3 && a !== best && a[0] !== best[0] && !rest.some(x => x[0] === a[0])) rest.push(a); [best, ...rest].forEach(heard); this.mode = 'akt';
     return { text: this.fit(T), mode: 'akt', acts: [best, ...rest].sort(() => this.R() - .5).map(a => [a[0], this.tx(a[1]), a[2]]) };
@@ -151,10 +152,10 @@ export class Scene {
     if (a[0] === 'stop') return this.end('stop');
     if (this.mode === 'klaer') { const [ok, t] = klaere(this.S, b, a[2]); if (!ok) return this.end('cold', [t]); this.st = 'gut'; this.trust = Math.max(48, this.trust); this.heat = Math.max(24, this.heat); if (this.nacht) return this.stueck([t]); return this.ask([t, this.zeile()]); }
     if (this.mode === 'warte') return this.erzaehl(); if (this.mode === 'haut') return this.hautschritt(a);
-    if (this.mode === 'nacht') { this.heat = Math.max(0, Math.min(100, this.heat + a[3])); this.trust = Math.max(0, Math.min(100, this.trust + a[4] * .8)); if (a[5]) return { text: [this.tx(a[2])], mode: 'nacht', acts: a[5].map(o => ['w', this.tx(o[0]), ...o.slice(1)]) }; if (this.schritt < this.nacht.k.length) return this.stueck([a[2]]); if (this.heat > 74 && this.R() < .45) return this.end('hot', [a[2]]); return this.ask([a[2], this.pick(DANN)]); }
-    if (this.mode === 'nein') { this.trust += 14; if (a[0] === 'ende') return this.end('warm', T); T.push(this.zeile()); return this.ask(T); }
-    if (this.mode === 'thema') { this.heat = Math.max(0, Math.min(100, this.heat + a[3])); this.trust = Math.max(0, Math.min(100, this.trust + a[4])); if (a[5]) return { text: this.fit([a[2]]), mode: 'thema', acts: a[5].map(o => ['w', this.tx(o[0]), ...o.slice(1)]) }; T.push(this.zeile()); return this.ask(T); }
-    if (this.mode === 'wende') { this.heat += a[3]; this.trust += a[4]; this.heat = Math.max(0, Math.min(100, this.heat)); this.trust = Math.max(0, Math.min(100, this.trust)); T.push(this.zeile()); return this.ask(T); }
+    if (this.mode === 'nacht') { this.heat = Math.max(0, Math.min(100, this.heat + a[3])); this.trust = Math.max(0, Math.min(100, this.trust + a[4] * .8)); if (a[5]) return { text: [this.tx(a[2])], mode: 'nacht', acts: a[5].map(o => ['w', this.tx(o[0]), ...o.slice(1)]) }; if (this.schritt < this.nacht.k.length) return this.stueck([a[2]]); if (this.heat > 74 && this.R() < .45) return this.end('hot', [a[2]]); return this.ask([a[2], BLATT, this.pick(DANN)]); }
+    if (this.mode === 'nein') { this.trust += 14; if (a[0] === 'ende') return this.end('warm', T); return this.weiter(T); }
+    if (this.mode === 'thema') { this.heat = Math.max(0, Math.min(100, this.heat + a[3])); this.trust = Math.max(0, Math.min(100, this.trust + a[4])); if (a[5]) return { text: this.fit([a[2]]), mode: 'thema', acts: a[5].map(o => ['w', this.tx(o[0]), ...o.slice(1)]) }; if (this.mz === 1 && this.m && this.offen) { this.offen = 0; return this.seite(T, this.erzaehl()); } if (this.kopfn && this.R() < .55) { this.sub++; if (this.sub > 3) return this.next(T); } return this.weiter(T); }
+    if (this.mode === 'wende') { this.heat += a[3]; this.trust += a[4]; this.heat = Math.max(0, Math.min(100, this.heat)); this.trust = Math.max(0, Math.min(100, this.trust)); return this.weiter(T); }
     if (this.mode === 'lead') { this.mode = 'akt'; if (a[0] === 'an') { this.heat += L.folgen >= 1 ? 18 : 12; this.trust += 4; T.push(this.pick(REACT[b.t].hi)); } else if (a[0] === 'dreh') { this.heat += L.fuehren >= 1 || L.necken >= 2 ? 17 : 7; T.push(this.pick(L.fuehren >= 1 || L.necken >= 2 ? REACT[b.t].hi : REACT[b.t].mid)); } else { this.trust += 9; this.heat -= 3; T.push(this.pick(X2.LEAD.ok)); } return this.next(T); }
     if (['ehrlich', 'charme', 'luege'].includes(a[0])) { if (a[0] === 'ehrlich') { this.trust += 12; } if (a[0] === 'charme') this.heat += 8; if (a[0] === 'luege') { b.lie = 1; this.heat += 4; } if (this.nacht) return this.stueck([a[2], T.at(-1)].slice(0, 1)); T.push(this.zeile()); return this.ask(T); }
     const v = L[a[0]] ?? 0, q = v >= 2 ? 'hi' : v >= 1 ? 'mid' : 'lo', rep = this.lastTag === a[0] ? .5 : 1; this.lastTag = a[0];
@@ -164,18 +165,22 @@ export class Scene {
   next(T) {
     const b = this.b; this.heat = Math.max(0, Math.min(100, this.heat)); this.sub++;
     if (this.heat < 8 && this.oi > 0) return this.end('cold', T);
-    if (this.ph > 0 && this.ph < 4 && (this.themen || 0) < 2 && this.sub === 1 && this.R() < .55) { this.themen = (this.themen || 0) + 1; this.mode = 'thema'; const q = this.pick(THEMEN); T.push(q[0]); if (T.length > 2) T.splice(1, T.length - 2); return { text: this.fit(T), mode: 'thema', acts: q[1].map(o => ['w', this.tx(o[0]), ...o.slice(1)]) }; }
-    if (this.S && this.we && !b.wf && this.ph > 1 && this.sub === 1 && this.R() < .5) { const q = this.eigen(); return { ...q, text: [...this.fit([T[0]]), ...q.text] }; }
+    if (this.ph > 0 && this.ph < 4 && (this.themen || 0) < 2 && this.sub === 1 && this.R() < .55) { this.themen = (this.themen || 0) + 1; this.mode = 'thema'; const q = this.pick(THEMEN); T.push(BLATT, q[0]); return { text: this.fit(T), mode: 'thema', acts: q[1].map(o => ['w', this.tx(o[0]), ...o.slice(1)]) }; }
+    if (this.S && this.we && !b.wf && this.ph > 1 && this.sub === 1 && this.R() < .5) { const q = this.eigen(); return { ...q, text: [...this.fit(T), BLATT, ...q.text] }; }
     // Zwischen zwei Sätzen passiert etwas, und ihr kommt beide darauf zurück
-    if (this.S && this.mz < 2 && this.ph > 0 && this.ph < 4 && this.sub === 1 && (this.mz || this.R() < .8)) { this.m ??= waehle(this.S, b); this.mode = 'warte'; return { text: this.fit(T), mode: 'warte', acts: [['weiter', 'Weiter', '']] }; }
+    if (this.S && this.mz < 2 && this.ph > 0 && this.ph < 4 && this.sub === 1 && (this.mz || this.R() < .8)) { this.m ??= waehle(this.S, b); if (!T.filter(Boolean).length) return this.erzaehl(); this.mode = 'warte'; return { text: this.fit(T), mode: 'warte', acts: [['weiter', 'Weiter', '']] }; }
     // Wer sich gut versteht, bleibt länger in jedem Abschnitt
     if (this.sub >= (this.ph && this.heat > 45 && this.trust > 55 ? 3 : 2)) { this.sub = 0; this.oi++; const need = [0, 18, 34, 48, 60][Math.round(this.oi / this.O.length * 5)] ?? 0; if (this.oi < this.O.length) this.ph = this.O[this.oi]; if (this.oi >= this.O.length) return this.end(this.heat > 62 ? 'hot' : 'warm', T); if (this.heat < need) return this.end(this.oi > 2 ? 'warm' : 'cold', T); }
-    if (this.ph >= 3 && !this.noDone && this.R() < (this.trust < 45 ? .55 : .16)) { this.noDone = true; this.mode = 'nein'; T.push(this.pick(NOS)); return { text: this.fit(T), mode: 'nein', acts: NO_ACTS.map(a => [a[0], this.tx(a[1]), a[2]]) }; }
-    if (this.ph >= 2 && !this.lead2 && this.R() < (b.t === 'souveraen' || b.t === 'verspielt' ? .5 : .22)) { this.lead2 = true; this.mode = 'lead'; const [x, y, z, w] = this.pick(TAKEOVER); T.push(x); return { text: this.fit(T), mode: 'lead', acts: [['an', this.tx(y), 'Du lässt dich darauf ein.'], ['dreh', this.tx(z), 'Du drehst den Spieß um.'], ['nein', this.tx(w), 'Du sagst es freundlich und ohne Umweg.']] }; }
-    if (this.ph > 0 && this.ph < 4 && !this.wended && this.R() < .3) { this.wended = true; this.mode = 'wende'; const w = this.pick(X2.WENDE); T.push(w[0]); if (T.length > 2) T.splice(1, T.length - 2); return { text: this.fit(T), mode: 'wende', acts: w[1].map(o => ['w', this.tx(o[0]), o[1], o[2], o[3]]) }; }
-    T.push(this.zeile()); return this.ask(T);
+    if (this.ph >= 3 && !this.noDone && this.R() < (this.trust < 45 ? .55 : .16)) { this.noDone = true; this.mode = 'nein'; T.push(BLATT, this.pick(NOS)); return { text: this.fit(T), mode: 'nein', acts: NO_ACTS.map(a => [a[0], this.tx(a[1]), a[2]]) }; }
+    if (this.ph >= 2 && !this.lead2 && this.R() < (b.t === 'souveraen' || b.t === 'verspielt' ? .5 : .22)) { this.lead2 = true; this.mode = 'lead'; const [x, y, z, w] = this.pick(TAKEOVER); T.push(BLATT, x); return { text: this.fit(T), mode: 'lead', acts: [['an', this.tx(y), 'Du lässt dich darauf ein.'], ['dreh', this.tx(z), 'Du drehst den Spieß um.'], ['nein', this.tx(w), 'Du sagst es freundlich und ohne Umweg.']] }; }
+    if (this.ph > 0 && this.ph < 4 && !this.wended && this.R() < .3) { this.wended = true; this.mode = 'wende'; const w = this.pick(X2.WENDE); T.push(BLATT, w[0]); return { text: this.fit(T), mode: 'wende', acts: w[1].map(o => ['w', this.tx(o[0]), o[1], o[2], o[3]]) }; }
+    return this.weiter(T);
   }
-  erzaehl() { const e = szene(this.m, this.mz++, true); merke(this.S, this.b, this.m, this.place); this.mode = 'thema'; return { text: [this.tx(e[0])], mode: 'thema', acts: e[1].map(a => ['w', this.tx(a[0]), a[1], a[2] * .55, 4]) }; }
+  // Wie es weitergeht: meistens eine Szene zum Ausmalen mit eigenen Antworten, sonst ein Satz und deine nächste Geste. Immer auf einer neuen Seite
+  weiter(T) { const k = this.ph > 0 && this.S && (this.kopfn || 0) < 4 && this.R() < .72 && this.kopf(); if (!k) T.push(BLATT, this.zeile()); return k ? this.seite(T, k) : this.ask(T); }
+  seite(T, q) { const t = this.fit(T); return { ...q, text: [...t, ...(t.length ? [BLATT] : []), ...q.text] }; }
+  kopf() { const st = this.ph > 3 ? 3 : this.ph > 1 ? 2 : 1, L = KOPF.filter(k => k.s === st), z = L[zieh(this.S, 'kk' + st, L.map((_, i) => i))]; this.kopfn = (this.kopfn || 0) + 1; this.mode = 'thema'; return { text: [this.tx(anrede(z.t, true))], mode: 'thema', acts: z.a.map(a => ['w', this.tx(anrede(a[0], true)), anrede(a[1], true), a[2] * .5, 3]) }; }
+  erzaehl() { const e = szene(this.m, this.mz++, true); this.offen = this.mz === 1; merke(this.S, this.b, this.m, this.place); this.mode = 'thema'; return { text: [this.tx(e[0])], mode: 'thema', acts: e[1].map(a => ['w', this.tx(a[0]), a[1], a[2] * .55, 4]) }; }
   end(k, T = []) {
     if (k === 'hot' && this.S && !this.fertig) return this.haut(T);
     const b = this.b; b.n++; b.trust = Math.min(100, Math.round(this.trust)); if (k === 'stop') { T.push('Du richtest dich auf, lächelst und sagst: „Hier höre ich auf.“ {N} nickt. „Danke, dass du es sagst.“'); b.love += 1; return { text: this.fit(T), mode: 'ende', kind: 'warm', score: .45, after: [] }; }

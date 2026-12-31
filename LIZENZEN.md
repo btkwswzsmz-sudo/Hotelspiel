@@ -9,6 +9,7 @@
   - Lizenztexte: https://creativecommons.org/licenses/by/3.0/ und https://creativecommons.org/licenses/by/4.0/
 - Musik und Klänge: entstehen im Programm selbst (js/klang.js), keine fremden Aufnahmen
 - Detailbilder (assets/detail.webp): selbst in Blender gebaut, keine fremden Vorlagen
+- Schauplätze (assets/buehne.webp): 20 Räume, selbst in Blender gebaut, keine fremden Vorlagen
 - three.js: © three.js authors, MIT-Lizenz
 - Eigene Stimmen (assets/stimme): Sprachmodell Supertonic 3 von Supertone Inc., Modell unter BigScience Open RAIL-M (https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE, mit Nutzungsbeschränkungen, die auch bei Weitergabe gelten), Programmcode MIT; int8-Fassung aus dem Projekt sherpa-onnx (Apache 2.0), hier nur in Teile zerlegt. Alle Stimmen sind künstlich erzeugt und stellen keine wirklichen Personen dar.
 - ONNX Runtime Web (vendor/ort): © Microsoft Corporation, MIT-Lizenz

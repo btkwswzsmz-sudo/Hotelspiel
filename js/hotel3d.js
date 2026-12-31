@@ -7,7 +7,7 @@ import { Person } from './people.js';
 import { loadCity, buildings, towers, flat, roads, daylight, sun, flatMat } from './skyline.js';
 import { SEGMENTS, ROLES, CHAR_SEX } from './data.js';
 import { guestFloors, wingFloor } from './sim.js';
-import { lookOf } from './look.js';
+import { lookOf } from './stildaten.js';
 const BADE = { f: ['Female_Adult_03', 'Sports_Female_02'], m: ['Male_Adult_14', 'Sports_Male_04', 'Male_Adult_12', 'Business_Male_06'] };
 const NACHT = ['Female_Adult_11', 'Male_Adult_12', 'Female_Adult_14', 'Male_Adult_08', 'Female_Adult_05', 'Business_Female_01', 'Male_Adult_14', 'Female_Adult_03', 'Male_Adult_03', 'Female_Adult_15'];
 export const FH = 3.5, W = 33, D = 7;

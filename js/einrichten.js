@@ -2,7 +2,7 @@
 import * as M from './sim.js';
 import { AREAS, ROOMS, TIERS, SEGMENTS } from './data.js';
 import { STILE, WAND, BODEN, STOFF, LICHT } from './stildaten.js';
-import { stil } from './look.js';
+import { stil } from './stildaten.js';
 let X; export const init = x => { X = x; };
 const kindOf = m => m.kind, base = m => m.kind === 'spiel' ? 'lounge' : m.kind === 'club' ? (m.w > 8 ? 'bar' : 'lounge') : m.kind;
 const ort = m => m.kind === 'room' ? `Zimmer ${m.no}` : m.kind === 'kitchen' ? 'Küche' : AREAS[m.area].name;

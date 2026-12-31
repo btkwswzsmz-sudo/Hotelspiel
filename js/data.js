@@ -44,8 +44,8 @@ export const TRAITS = {
   verschwiegen: ['Verschwiegen', 'schützt den Ruf im Séparée'], flirt: ['Flirtfreudig', 'sorgt für Knistern im Haus'], ehrgeizig: ['Ehrgeizig', 'lernt schneller, will mehr Gehalt'],
 };
 export const NAMES = {
-  f: ['Lena', 'Mira', 'Sophie', 'Carla', 'Jasmin', 'Nora', 'Ines', 'Vera', 'Katja', 'Elif', 'Paula', 'Greta', 'Ronja', 'Alina', 'Teresa', 'Miriam', 'Daria', 'Helena', 'Yasemin', 'Birgit'],
-  m: ['Jonas', 'Emre', 'Paul', 'Luca', 'Marek', 'Tobias', 'Felix', 'David', 'Hannes', 'Karim', 'Stefan', 'Matteo', 'Anton', 'Ruben', 'Lars', 'Viktor', 'Oskar', 'Milan', 'Björn', 'Rafael'],
+  f: ['Lena', 'Mira', 'Sophie', 'Carla', 'Jasmin', 'Nora', 'Ines', 'Vera', 'Katja', 'Elif', 'Paula', 'Greta', 'Ronja', 'Alina', 'Teresa', 'Miriam', 'Daria', 'Helena', 'Yasemin', 'Birgit', 'Lucia', 'Svenja', 'Amira', 'Franziska', 'Marlene', 'Selin', 'Judith', 'Olga', 'Emilia', 'Charlotte', 'Antonia', 'Nadja', 'Simone', 'Valentina', 'Hanna', 'Zeynep'],
+  m: ['Jonas', 'Emre', 'Paul', 'Luca', 'Marek', 'Tobias', 'Felix', 'David', 'Hannes', 'Karim', 'Stefan', 'Matteo', 'Anton', 'Ruben', 'Lars', 'Viktor', 'Oskar', 'Milan', 'Björn', 'Rafael', 'Adrian', 'Moritz', 'Cem', 'Philipp', 'Gregor', 'Leon', 'Murat', 'Sebastian', 'Enzo', 'Konrad', 'Nils', 'Julian', 'Tarek', 'Bastian', 'Vincent', 'Dominik'],
   l: ['Brandt', 'Yilmaz', 'Keller', 'Sommer', 'Nowak', 'Vogt', 'Hansen', 'Lorenz', 'Costa', 'Richter', 'Adler', 'Petrov', 'Winter', 'Seidel', 'Marini', 'Falk', 'Berger', 'Demir', 'Lindner', 'Roth', 'Ziegler', 'Engel', 'Krüger', 'Santos'],
 };
 export const CHAR_SEX = { Business_Female_01: 'f', Business_Female_03: 'f', Business_Female_04: 'f', Business_Male_02: 'm', Business_Male_03: 'm', Business_Male_04: 'm', Business_Male_06: 'm', Chef_Female_01: 'f', Construction_Male_05: 'm', Female_Adult_03: 'f', Female_Adult_05: 'f', Female_Adult_11: 'f', Female_Adult_14: 'f', Female_Adult_15: 'f', Male_Adult_03: 'm', Male_Adult_08: 'm', Male_Adult_12: 'm', Male_Adult_14: 'm', Medical_Female_01: 'f', Medical_Male_01: 'm', Pilot_Male_02: 'm', Sports_Female_02: 'f', Sports_Male_04: 'm' };

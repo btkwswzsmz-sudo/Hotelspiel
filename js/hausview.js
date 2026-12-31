@@ -68,7 +68,7 @@ export function bordell() {
 }
 const bal = v => X.bar(v, 'var(--rose)');
 async function vorstellung(p) { const { S, H } = X, D = new V.Vorstellung(S, H, p), q = await rede(p, D, { role: 'partner', sub: V.ueber(p), bars: ['Vertrauen'], kind: 'lobby', stop: 'Vertagen', plus: (D, v) => D.t = M.clamp(D.t + v * .5), wert: D => [D.t] }); if (q.kind === 'ja') X.toast(`${p.name} hat jetzt ein Zimmer in ${H.name}.`); X.sel.bd = 'leute'; X.open('bordell'); X.save(); }
-async function amt() { const { S, H } = X, p = b_amt(S, H), D = new V.Amt(S, H, p), q = await rede(p, D, { role: 'gast', sub: 'Ordnungsamt, Zimmer 214', bars: ['Eindruck'], kind: 'lobby', stop: 'Termin verschieben', wert: D => [D.t] }), b = H.bd; if (q.kind === 'ja') { M.pay(S, H, 'Gebühren', B.BD_ANTRAG); b.amt = S.day + q.tage; b.amtRel = M.clamp((b.amtRel + q.t) / 2); X.toast(`Antrag eingereicht. Antwort in ${q.tage} Tagen.`); } if (q.kind === 'nein') b.sperre = S.day + 7; X.open('bordell'); X.save(); }
+async function amt() { const { S, H } = X, p = b_amt(S, H), D = new V.Amt(S, H, p), q = await rede(p, D, { role: 'gast', sub: 'Ordnungsamt, Zimmer 214', grund: 'buero', bars: ['Eindruck'], kind: 'lobby', stop: 'Termin verschieben', wert: D => [D.t] }), b = H.bd; if (q.kind === 'ja') { M.pay(S, H, 'Gebühren', B.BD_ANTRAG); b.amt = S.day + q.tage; b.amtRel = M.clamp((b.amtRel + q.t) / 2); X.toast(`Antrag eingereicht. Antwort in ${q.tage} Tagen.`); } if (q.kind === 'nein') b.sperre = S.day + 7; X.open('bordell'); X.save(); }
 const b_amt = (S, H) => (S.amtp ??= {})[H.city] ||= wer(null, { age: M.ri(44, 63) });
 // Gespräch mit einer Person aus dem Haus. Privates hat nie Folgen für das Zimmer.
 class Reden {

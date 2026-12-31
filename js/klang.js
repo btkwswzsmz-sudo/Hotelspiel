@@ -69,9 +69,6 @@ export function stimmeFuer(p, V = stimmen()) {
 }
 let lauf = 0;
 export function stumm() { lauf++; werk?.postMessage({ k: 'halt' }); spielt.forEach(q => { try { q.onended = null; q.stop(); } catch {} }); spielt = []; offen.clear(); if (window.speechSynthesis?.speaking || window.speechSynthesis?.pending) speechSynthesis.cancel(); ducked = false; blende(); }
-// Gesprochen wird nur, was die Figur sagt. Erzähltext und Sätze des Spielers („…“, sagst du) bleiben stumm.
-const VOM_SPIELER = /^[\s,]*[a-zäöüß]+st du(?![a-zäöüß])/;
-export const teile = text => text.flatMap(x => x.split(/(„[^“]*“)/).filter((s, i, A) => !(s[0] === '„' && VOM_SPIELER.test(A[i + 1] || '')))).map(s => s.trim()).filter(s => /[A-Za-zÄÖÜäöüß]/.test(s)).map(s => ({ rede: s[0] === '„', t: s.replace(/[„“‚‘]/g, '').replace(/\u00ad/g, '').replace(/^[\s,.;:!?…-]+/, '').trim() }));
 // ---------- Eigene Stimmen ----------
 let werk = null, spielt = [], nr = 0, faktor = .8; const offen = new Map(); export const eigen = { z: 'aus', p: 0, t: '' }; let melde = () => {}; export const beiStimme = f => { melde = f; };
 export function eigeneLaden() { // Bleibt die Marke stehen, ist die Seite beim letzten Laden abgestürzt: dann nicht noch einmal von allein versuchen
@@ -92,18 +89,32 @@ export const haeppchen = t => { const L = []; for (const s of t.match(/[^.!?…]
 // Tempo, Pause danach, Wärme: Flirt klingt langsam, tief und nah
 const ART = { flirt: [.82, .5, 5], warm: [.87, .4, 4], traurig: [.86, .45, 2], muede: [.86, .4, 2], ernst: [.93, .28, 1], skeptisch: [.95, .25, 0], ruhig: [.96, .22, 1], laecheln: [.98, .2, 1], froh: [1.04, .15, 0], staunen: [1.03, .15, 0], sauer: [1.04, .15, 0] };
 function selbst(p, T, mood, reden) {
-  const me = lauf, sid = eigeneStimme(p), [tempo, pause, waerme] = ART[mood] || ART.ruhig, L = T.flatMap(q => haeppchen(sprechbar(q.t))); ctx(); if (!A) return false; A.resume?.().catch(() => {}); let zeit = 0, i = 0; ducked = true; blende();
+  const me = lauf, sid = eigeneStimme(p), [tempo, pause, waerme] = ART[mood] || ART.ruhig, L = T.flatMap(q => { const h = haeppchen(sprechbar(q.t)), z = { lachen: '<laugh>', seufzen: '<sigh>', atem: '<breath>' }[q.laut]; return (h.length ? h : ['']).map((t, i) => ({ t: i || !z ? t : (z + ' ' + t).trim(), leise: q.leise })).filter(x => x.t); }); ctx(); if (!A) return false; A.resume?.().catch(() => {}); let zeit = 0, i = 0; ducked = true; blende();
   const fertig = () => { if (me !== lauf) return; ducked = false; blende(); reden(false); }, runden = faktor > 1.5 ? 4 : faktor > 1 ? 5 : mood === 'flirt' || mood === 'warm' ? 8 : 6;
   const hol = () => { if (me !== lauf) return; if (i >= L.length) return; const k = i++, id = ++nr; offen.set(id, w => {
-    if (me !== lauf) return; if (w) { const b = A.createBuffer(1, w.length, 44100); b.copyToChannel(w, 0); const q = A.createBufferSource(), f = A.createBiquadFilter(), g = A.createGain(), n = A.createGain(); q.buffer = b; f.type = 'lowshelf'; f.frequency.value = 230; f.gain.value = waerme; g.gain.value = 1.9; n.gain.value = waerme > 3 ? .1 : .03; q.connect(f); f.connect(g); g.connect(out); g.connect(n); n.connect(stimmRaum()); zeit = Math.max(A.currentTime + .03, zeit); q.start(zeit); setTimeout(() => me === lauf && reden(true), (zeit - A.currentTime) * 1000); zeit += b.duration + pause; spielt.push(q); if (k === L.length - 1) q.onended = fertig; } else if (k === L.length - 1) setTimeout(fertig, Math.max(0, zeit - A.currentTime) * 1000);
-    hol(); }); werk.postMessage({ k: 'sag', id, t: L[k], sid, tempo, runden }); };
+    if (me !== lauf) return; if (w) { const b = A.createBuffer(1, w.length, 44100); b.copyToChannel(w, 0); const q = A.createBufferSource(), f = A.createBiquadFilter(), g = A.createGain(), n = A.createGain(); q.buffer = b; f.type = 'lowshelf'; f.frequency.value = 230; f.gain.value = waerme; g.gain.value = L[k].leise ? 1.25 : 1.9; n.gain.value = L[k].leise ? .16 : waerme > 3 ? .1 : .03; q.connect(f); f.connect(g); g.connect(out); g.connect(n); n.connect(stimmRaum()); zeit = Math.max(A.currentTime + .03, zeit); q.start(zeit); setTimeout(() => me === lauf && reden(true), (zeit - A.currentTime) * 1000); zeit += b.duration + pause; spielt.push(q); if (k === L.length - 1) q.onended = fertig; } else if (k === L.length - 1) setTimeout(fertig, Math.max(0, zeit - A.currentTime) * 1000);
+    hol(); }); werk.postMessage({ k: 'sag', id, t: L[k].t, sid, tempo: L[k].leise ? tempo * .93 : tempo, runden }); };
   hol(); return true;
 }
 let sr; const stimmRaum = () => { if (!sr) { sr = A.createConvolver(); sr.buffer = verb.buffer; sr.connect(out); } return sr; };
+// Hörbare Nähe: Seufzen, Atemholen, leises Lachen. Bei Systemstimmen entsteht das aus Rauschen im Gerät, die eigenen Stimmen können es selbst
+const LAUT = [['lachen', /\b(lacht|lachend|kichert|prustet|gluckst|schmunzelt|Lachen)\b/], ['seufzen', /\b(seufzt|seufzend|Seufzer|Seufzen|stöhnt|stöhnend|atmet (?:hörbar |lang |tief |schwer |langsam )?aus|haucht)\b/], ['atem', /\b(Atem|atmet|Luft|flüstert|raunt|murmelt|atemlos|heiser)\b/]];
+export const lautIn = t => LAUT.find(l => l[1].test(t))?.[0] || '';
+// Aus den Teilen einer Seite wird, was zu hören ist: nur die Worte der Figur und, wenn es knistert, ihr Atem dazwischen
+export function hoerbar(L, mood) {
+  const nah = mood === 'flirt' || mood === 'warm', T = []; let laut = '', n = 0;
+  for (const q of L) {
+    if (q.w === 'e') { const l = lautIn(q.t); if (l && (nah || l === 'lachen')) { laut = l; } continue; } if (q.w !== 'p') { laut = ''; continue; }
+    const l = (q.r && lautIn(q.r)) || laut || (nah && n === 0 && q.t.length % 3 === 0 ? 'atem' : ''); laut = ''; T.push({ rede: true, t: q.t.replace(/[„“‚‘]/g, '').replace(/\u00ad/g, ''), laut: (nah || l === 'lachen') && l || '', leise: /flüster|haucht|raunt|murmel|leise/.test(q.r || '') }); n++;
+  }
+  if (laut && nah) T.push({ rede: true, t: '', laut }); return T;
+}
+function hauch(t, d, v, von, bis, form = 'aus') { const s = noise(), f = A.createBiquadFilter(), h = A.createBiquadFilter(), g = A.createGain(); f.type = 'bandpass'; f.Q.value = .9; f.frequency.setValueAtTime(von, t); f.frequency.exponentialRampToValueAtTime(bis, t + d); h.type = 'highpass'; h.frequency.value = 380; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + d * (form === 'ein' ? .75 : .22)); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(f); f.connect(h); h.connect(g); g.connect(out); g.connect(stimmRaum()); s.start(t, rnd() * 2); s.stop(t + d + .05); spielt.push(s); }
+export function atem(art, sex) { if (!ctx()) return 0; A.resume?.().catch(() => {}); const t = A.currentTime + .04, k = sex === 'm' ? .8 : 1; if (art === 'lachen') { for (let i = 0; i < 4; i++) hauch(t + i * .17, .13, .5 - i * .09, 1500 * k, 900 * k); return .75; } hauch(t, .5, .28, 900 * k, 1900 * k, 'ein'); if (art === 'atem') return .6; hauch(t + .6, 1.15, .5, 1500 * k, 520 * k); return 1.8; }
 export function sprich(p, text, mood, reden = () => {}) {
-  stumm(); if (!ton.stimme) return; if (eigen.z === 'bereit') { const T = teile(text).filter(q => q.rede); if (T.length) selbst(p, T, mood, reden); return; } if (!window.speechSynthesis) return; const V = stimmen(), me = lauf, T = teile(text).filter(q => q.rede), F = stimmeFuer(p, V); if (!T.length) return;
+  stumm(); if (!ton.stimme) return; const T = hoerbar(text, mood); if (!T.length) return; if (eigen.z === 'bereit') { selbst(p, T, mood, reden); return; } if (!window.speechSynthesis) return; const V = stimmen(), me = lauf, F = stimmeFuer(p, V);
   const M = { flirt: [-.05, -.1], warm: [-.03, -.08], froh: [.06, .05], staunen: [.1, .04], sauer: [-.04, .08], ernst: [-.05, -.03], traurig: [-.06, -.12], muede: [-.07, -.14] }[mood] || [0, 0];
-  const los = i => { if (me !== lauf) return; if (i >= T.length) { ducked = false; blende(); reden(false); return; } const q = T[i], u = new SpeechSynthesisUtterance(q.t), W = F; u.lang = 'de-DE'; if (W.voice) u.voice = W.voice; u.pitch = Math.max(.5, W.pitch + (q.rede ? M[0] : 0)); u.rate = W.rate + (q.rede ? M[1] : 0); u.volume = q.rede ? 1 : .8; u.onstart = () => me === lauf && reden(q.rede); u.onend = () => los(i + 1); u.onerror = () => { if (me === lauf) { ducked = false; blende(); reden(false); } }; aktiv = u; speechSynthesis.speak(u); };
+  const los = i => { if (me !== lauf) return; if (i >= T.length) { ducked = false; blende(); reden(false); return; } const q = T[i]; if (q.laut && !q.war) { q.war = 1; const d = atem(q.laut, p.sex); return void setTimeout(() => los(i), d * 1000); } if (!q.t) return los(i + 1); const u = new SpeechSynthesisUtterance(q.t), W = F; u.lang = 'de-DE'; if (W.voice) u.voice = W.voice; u.pitch = Math.max(.5, W.pitch + (q.rede ? M[0] : 0)); u.rate = W.rate + (q.rede ? M[1] : 0); u.volume = q.leise ? .7 : 1; if (q.leise) u.rate *= .92; u.onstart = () => me === lauf && reden(q.rede); u.onend = () => los(i + 1); u.onerror = () => { if (me === lauf) { ducked = false; blende(); reden(false); } }; aktiv = u; speechSynthesis.speak(u); };
   ducked = true; blende(); setTimeout(() => los(0), 60);
 }
 let aktiv; // hält die laufende Ansage fest, sonst verwirft Safari sie

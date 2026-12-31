@@ -8,7 +8,7 @@ import { objekt, markt, kosten, anwenden, mieteHeute } from './handel.js';
 import { hotels, bordelle, maxBd, fremd, neuBd, bdDay, hausDay, profil, zieht } from './haus.js';
 import { nachhallDay, bund } from './nachhall.js';
 import { fresh } from './frisch.js';
-import { stil, passt } from './look.js';
+import { stil, passt } from './stildaten.js';
 import { STILE } from './stildaten.js';
 import { OFFERS, LATE, EVENTS2, REVIEWS2 } from './mehr.js';
 import { STORIES, FESTE, NEWS, dateOf, MONTHS } from './stories.js';
@@ -97,10 +97,12 @@ export const canOpen = h => h.areas.lobby > 0 && roomCount(h) > 0;
 export function sellHotel(S, h) { const v = h.own === 'kauf' ? Math.round(h.value * .92 - (h.raten?.rest || 0)) : h.vertrag?.lang ? 0 : Math.round(h.rent * 10); S.cash += v; S.hotels = S.hotels.filter(x => x !== h); return v; }
 
 // ---------- Personal ----------
+// Vornamen nicht doppelt vergeben: zuerst zählen Bewerber und das eigene Team, dann die Vermittlung
+function vorname(S, sex) { const von = L => new Set(L.map(p => p.name.split(' ')[0])), nah = von([...(S.apps || []), ...(S.hotels || []).flatMap(h => [...h.staff, h.manager].filter(Boolean))]), fern = von(S.pool || []), A = NAMES[sex], B = A.filter(n => !nah.has(n)), C = B.filter(n => !fern.has(n)); return pick(C.length ? C : B.length ? B : A); }
 export function makePerson(S, role, q) {
   q = q ?? rr(20, 78); const ch = role === 'manager' ? pick(['Business_Female_03', 'Business_Male_02', 'Business_Female_04', 'Business_Male_03', 'Male_Adult_03', 'Female_Adult_14']) : pick(ROLES[role].chars);
   const sex = CHAR_SEX[ch], skill = Math.round(clamp(q + rr(-12, 12), 8, 98)), stamina = Math.round(rr(30, 95)), tr = Object.keys(TRAITS);
-  const p = { id: id(S), name: pick(NAMES[sex]) + ' ' + pick(NAMES.l), sex, age: ri(25, 58), ch, role, skill, stamina, charm: Math.round(rr(20, 95)), disc: Math.round(rr(25, 95)), energy: 100, mood: Math.round(rr(65, 90)), trait: pick(tr), days: 0, off: 0, train: 0 };
+  const p = { id: id(S), name: vorname(S, sex) + ' ' + pick(NAMES.l), sex, age: ri(25, 58), ch, role, skill, stamina, charm: Math.round(rr(20, 95)), disc: Math.round(rr(25, 95)), energy: 100, mood: Math.round(rr(65, 90)), trait: pick(tr), days: 0, off: 0, train: 0 };
   p.fair = wageOf(p); p.wage = Math.round(p.fair * rr(.94, 1.1));
   if (role === 'manager') Object.assign(p, { lead: Math.round(clamp(q + rr(-20, 20), 10, 98)), honest: Math.round(rr(15, 99)), stress: 0, skim: 0, talks: 0, known: false });
   if (role === 'begleitung') { p.age = ri(25, 48); p.charm = Math.round(rr(60, 98)); }

@@ -77,3 +77,122 @@ export const GLUT = {
     'Zwischen zwei Küssen lehnt {N} die Stirn an deine. „Wenn du wüsstest“, sagt {er} rau. Du weißt es. Du spürst es ja.',
   ],
 };
+// ---------- Kopfkino: Necken, Ausmalen, Zappelnlassen ----------
+// Jede Szene ist in sich geschlossen: Was {N} sagt, wartet auf genau diese Antworten. s: ab welcher Nähe (1 Knistern, 2 nah, 3 ganz nah).
+// Es bleibt bei Worten, Blicken und Vorstellungen. [Sie|Du] richtet sich danach, ob ihr euch schon duzt.
+export const KOPF = [
+  { s: 1, t: '„Ich habe ein Problem“, sagt {N}. „Ich habe mir gerade etwas vorgestellt. [Sie kamen|Du kamst] darin vor. Und jetzt kann ich [Ihnen|dir] nicht mehr in die Augen sehen.“', a: [
+    ['„Dann [schauen Sie|schau] doch woandershin.“', '{Er} lässt den Blick sinken, sehr langsam, über Kragen, Hände, Gürtel. „Das“, sagt {er} heiser, „hat es nicht besser gemacht.“', 20],
+    ['„Wie lange kam ich darin vor?“', '„Lange genug, dass ich zweimal von vorn angefangen habe“, sagt {N} und wird rot bis unter den Kragen.', 21],
+    ['„Hatte ich in dieser Vorstellung wenigstens gute Manieren?“', '„Am Anfang“, sagt {N}. „Am Anfang [hatten Sie|hattest du] ausgezeichnete Manieren.“', 20]] },
+  { s: 1, t: '{N} legt eine Büroklammer zwischen euch. „Für jedes Mal, wenn [Sie|du] heute an etwas Unanständiges [denken|denkst], legen wir eine dazu. Ganz ehrlich.“', a: [
+    ['Wortlos die ganze Schachtel ausleeren', 'Es klimpert ziemlich lange. {N} betrachtet den Haufen, dann dich. „Das war ein einziger Vormittag, oder?“', 22],
+    ['Eine Klammer hinlegen. Dann, nach kurzem Überlegen, eine zweite.', '„Zwei“, zählt {N}. „Die erste kann ich mir denken. Von der zweiten will ich jede Einzelheit.“ {Er} rückt den Stuhl heran.', 20],
+    ['„[Fangen Sie|Fang du] an.“', '{N} greift in die Hosentasche und holt eine Handvoll heraus. „Ich habe das Spiel nicht ohne Grund erfunden.“', 21]] },
+  { s: 1, t: '„Wetten, dass ich [Sie|dich] zum Erröten bringe, ohne [Sie|dich] zu berühren?“, sagt {N} und beugt sich vor. „Drei Sätze. Ich brauche vermutlich nur zwei.“', a: [
+    ['„Die Wette gilt.“', '„Satz eins“, raunt {N}. „Ich weiß, wie sich [Ihr|dein] Hemd anhört, wenn es auf den Boden fällt.“ Satz zwei braucht {er} nicht mehr.', 22],
+    ['„Und was bekomme ich, wenn ich gewinne?“', '„Den dritten Satz“, sagt {N}. „Der ist so, dass man ihn nur flüstern kann. Und nur, wenn niemand mehr angezogen genug ist, um wegzulaufen.“', 22],
+    ['Sofort rot werden', '„Ich hatte doch noch gar nicht angefangen!“ {N} strahlt vor Begeisterung. „Mit [Ihnen|dir] wird das ein kurzer Abend. Oder ein sehr langer.“', 20]] },
+  { s: 1, t: '{N} streicht mit dem Fingernagel über den Rand {seines} Glases, einmal rundherum, bis es singt. „Alles gibt einen Ton“, sagt {er}. „Man muss nur wissen, wo man anfängt. Und Geduld haben.“', a: [
+    ['„Welchen Ton gebe ich?“', '„Das finde ich heute noch heraus.“ {N} dreht die Fingerspitze über deinem Handrücken, ganz leicht, und lauscht. „Ah“, sagt {er}. „Tief.“', 22],
+    ['„Und wenn man keine Geduld hat?“', '„Dann zerspringt es“, sagt {N} und lächelt dich an, als hätte {er} schon ein paar Gläser auf dem Gewissen.', 20],
+    ['Das Glas anhalten, die Finger auf {seinen}', 'Der Ton bricht ab. Was danach im Zimmer hängt, ist viel lauter.', 21]] },
+  { s: 1, t: '„Darf ich [Ihnen|dir] sagen, was mir an [Ihnen|dir] auffällt?“, fragt {N}. „[Sie reden|Du redest] über Fenster und Leitungen. Und dabei [streichen Sie|streichst du] die ganze Zeit über die Tischkante, als wäre sie jemand.“', a: [
+    ['Sofort damit aufhören', '„Schade“, seufzt {N}. „Ich war gerade sehr neidisch auf den Tisch.“', 21],
+    ['Weitermachen. Langsamer.', '{N} sieht deiner Hand zu und verliert den Faden, die Haltung und beinahe das Glas. „Das ist unfair“, sagt {er}. „Nicht aufhören.“', 23],
+    ['„Vielleicht übe ich.“', '„Dann“, sagt {N} und legt {seinen} Unterarm genau auf die Stelle, „[üben Sie|üb] doch am lebenden Objekt.“', 23]] },
+  { s: 1, t: '{N} hat ein Stück Schokolade in zwei Hälften gebrochen. „Eine für jetzt“, sagt {er} und schiebt sie dir zwischen die Lippen, ohne zu fragen, nur mit den Augen. „Die andere bekommt man, wenn man nicht kaut. Man muss sie schmelzen lassen.“', a: [
+    ['Nicht kauen', 'Es dauert eine Minute. {N} sieht dir dabei auf den Mund, die ganze Minute. „Ich hätte nie gedacht“, sagt {er}, „dass Süßwaren so anstrengend sind.“', 23],
+    ['Sie sofort zerbeißen und {ihn} ansehen', '„Ungeduldig“, stellt {N} fest und isst die zweite Hälfte selbst, genießerisch und mit geschlossenen Augen, nur um es dir zu zeigen.', 21],
+    ['{Seinen} Finger gleich mit erwischen', 'Beide tut ihr, als sei das ein Versehen gewesen. {N} betrachtet die Fingerspitze. „Die wasche ich heute nicht mehr.“', 23]] },
+  { s: 1, t: '„[Stellen Sie sich|Stell dir] vor, der Strom fällt aus“, sagt {N}. „Kein Licht, kein Telefon, bis morgen früh. Was wäre [Ihre|deine] erste Sorge?“', a: [
+    ['„Ob [Sie sich|du dich] im Dunkeln allein [fürchten|fürchtest].“', '„Ganz schrecklich“, sagt {N} sofort. „Ich müsste mich an etwas Warmem festhalten. Die ganze Nacht, vermutlich.“', 22],
+    ['Aufstehen und das Licht ausschalten', 'Es klickt, und ihr steht im Dunkeln. „So genau wollte ich es gar nicht wissen“, flüstert {N}. {Seine} Stimme ist auf einmal sehr viel näher.', 24],
+    ['„Die Eiswürfel. Die schmelzen dann.“', '„Dafür fiele mir etwas ein“, sagt {N} nach einer Pause. „Man müsste nur jemanden finden, dem zu warm ist.“ {Er} fächelt sich Luft zu.', 23]] },
+  { s: 1, t: 'Euch trennt nur eine halb offene Tür, und {N} zieht sich dahinter ein trockenes Hemd an. Man hört jeden Knopf. „Nicht schauen“, ruft {er}. Dann, etwas leiser: „Oder sagen wir so: Nicht erwischen lassen.“', a: [
+    ['Brav an die Decke sehen', '„[Sie zählen|Du zählst] ja die Balken“, sagt {N}, als {er} herauskommt, den Kragen noch offen. „So viel Anstand macht mich ganz unruhig.“', 20],
+    ['„Welcher Knopf war das gerade?“', '„Der vorletzte“, sagt {N} hinter der Tür. Eine lange Pause. „Jetzt mache ich ihn wieder auf. Nur damit [Sie|du] etwas zu raten [haben|hast].“', 24],
+    ['„[Brauchen Sie|Brauchst du] Hilfe?“', '„Dringend“, sagt {N}. „Aber dann wird das Hemd heute nicht mehr zugeknöpft.“', 23]] },
+  { s: 1, t: '{N} flüstert dir einen Satz ins Ohr. Du verstehst kein Wort, nur den Atem. „So“, sagt {er} und lehnt sich zurück. „Jetzt [wissen Sie|weißt du] alles.“', a: [
+    ['„Noch einmal. Ich war abgelenkt.“', 'Beim zweiten Mal streifen {seine} Lippen dein Ohr. Du verstehst wieder nichts und bist dafür sehr dankbar.', 23],
+    ['„Einverstanden“, sagen, ohne zu wissen, womit', '„Mutig“, sagt {N} mit großen Augen. „Es ging um einen Tisch, zwei Kissen und sehr viel Zeit.“', 23],
+    ['Zurückflüstern, ebenso unverständlich', '{N} hört zu, schluckt und hält sich an der Lehne fest. „Ich habe nur die Hälfte verstanden“, sagt {er}. „Die Hälfte reicht.“', 22]] },
+  { s: 1, t: '„Ich spiele manchmal ein Spiel“, sagt {N}. „Ich sehe jemanden an und errate, wie er geweckt werden will. Bei [Ihnen|dir] bin ich sicher. Nicht mit einem Wecker.“', a: [
+    ['„Sondern?“', '„Mit einer Hand“, sagt {N}. „Die irgendwo am Rücken anfängt und so tut, als wüsste sie nicht, wohin.“ {Er} trinkt einen Schluck. „Habe ich recht?“ Du brauchst selbst einen.', 23],
+    ['„Und wie weckt man [Sie|dich]?“', '„Gar nicht“, sagt {N}. „Ich schlafe schlecht neben schönen Menschen. Ich liege dann wach und habe Einfälle.“', 22],
+    ['„Um sieben, mit Kaffee.“', '„Und wer sagt, dass das eine das andere ausschließt?“, fragt {N}. „Kaffee wird auch später noch heiß getrunken. Viel später.“', 21]] },
+  { s: 2, t: '{N} hält dir die Augen zu, von hinten, mit beiden Händen. „Erzähl mir, was du gerade siehst“, sagt {er}. „Und lüg nicht. Ich merke es an deinen Wimpern.“', a: [
+    ['„Dich. Mit deutlich weniger an.“', 'Hinter dir bleibt ein Atemzug hängen. „Wie viel weniger?“, fragt {N}. Du beschreibst es, Stück für Stück, und die Hände vor deinen Augen werden immer wärmer.', 25],
+    ['„Ein Zimmer. Regen am Fenster. Niemand, der klopft.“', '„Weiter“, sagt {N} an deinem Nacken. „Was machen wir in dem Zimmer?“ Du sagst es. {Er} lässt die Hände sinken, bis sie auf deinem Bauch liegen.', 25],
+    ['„Sterne. Du drückst zu fest.“', '{N} lacht dir in den Nacken, und genau dort bleibt {er} dann auch. „Verzeihung“, murmelt es auf deiner Haut. „Ich mache es wieder gut.“', 23]] },
+  { s: 2, t: '„Regel eins“, sagt {N} und kommt so nah, dass eure Nasen sich fast berühren. „Keiner küsst den anderen. Regel zwei: Wer zuerst aufgibt, darf sich etwas wünschen lassen.“', a: [
+    ['Dich nicht rühren und nur auf {seinen} Mund schauen', '{N} hält neun Sekunden durch. Die zehnte gehört dir, und sie dauert deutlich länger als eine Sekunde.', 25],
+    ['Mit den Lippen einen Fingerbreit an {seinem} Hals entlangwandern, ohne zu berühren', '„Das ist geschummelt“, stößt {N} hervor. Du bist noch nicht einmal am Schlüsselbein. „Das ist so unfassbar geschummelt.“', 26],
+    ['Sofort aufgeben', '„Du hast es nicht einmal versucht“, sagt {N} zwischen zwei Küssen. „Das ist das schönste Kompliment, das ich dieses Jahr bekommen habe.“', 24]] },
+  { s: 2, t: '{N} zieht mit der Fingerspitze eine Linie über deinen Unterarm. „Hier ist Hamburg“, sagt {er}. Der Finger wandert. „Hier ist München.“ Er wandert weiter, unter den Ärmel. „Und da unten war ich noch nie. Lohnt sich die Reise?“', a: [
+    ['„Man sagt, im Süden sei es wärmer.“', '„Man merkt es schon“, sagt {N}. Der Finger lässt sich Zeit. Er hält in jedem Dorf.', 24],
+    ['„Nimm die Landstraße. Nicht die Autobahn.“', '„Mit allen Umwegen“, verspricht {N}. Du hättest nicht gedacht, dass eine Armbeuge so viele Sehenswürdigkeiten hat.', 25],
+    ['Den Ärmel für {ihn} hochschieben', '„Freie Fahrt“, sagt {N} leise. Danach redet eine Weile niemand mehr über Erdkunde.', 23]] },
+  { s: 2, t: '„Wenn ich jetzt gehe“, sagt {N}, schon im Mantel, „was machst du dann? Genau. Minute für Minute.“', a: [
+    ['„Die erste Minute stehe ich hinter der Tür und hoffe.“', '„Und in der zweiten?“ {N} knöpft den Mantel wieder auf. „Nein, sag nichts. In der zweiten bin ich schon wieder da.“', 24],
+    ['„Ich lege mich hin und denke an deine Hände.“', '{N} sieht auf die eigenen Hände, als hätten sie etwas verraten. „Woran genau?“ Du sagst es {ihm}. Der Mantel fällt über den Stuhl.', 26],
+    ['„Ich würde sehr kalt duschen.“', '„So eine Verschwendung“, sagt {N} und lehnt sich gegen die geschlossene Tür. „Von Wasser. Und von dir.“', 24]] },
+  { s: 2, t: '{N} knöpft dir die Manschette auf und wieder zu. Auf und wieder zu. „Ich überlege noch“, sagt {er} unschuldig. „Man soll nichts überstürzen.“', a: [
+    ['Die andere Hand ebenfalls hinhalten', '„Oh, zwei davon“, sagt {N} hingerissen. Auch die zweite Manschette erlebt den Abend ihres Lebens. Du bist inzwischen kaum noch ansprechbar.', 24],
+    ['„Ich halte das aus. Den ganzen Abend, wenn es sein muss.“', '„Das wollen wir doch einmal sehen“, sagt {N} und nimmt den nächsten Knopf, einen viel wichtigeren. Auf. Und wieder zu.', 25],
+    ['„{N}. Bitte.“', '„Bitte was?“ {Er} hebt den Blick. „Sag es ganz.“ Du sagst es ganz. Danach bleibt der Knopf offen.', 27]] },
+  { s: 2, t: 'Eine Haarsträhne ist {ihm} ins Gesicht gefallen. {N} lässt sie dort. „Ich warte, ob du dich traust“, sagt {er}. „Und danach warte ich, ob du wieder aufhörst.“', a: [
+    ['Die Strähne zurückstreichen und die Hand im Haar lassen', '{N} schließt die Augen und legt den Kopf in deine Hand wie eine Katze in die Sonne. „Das war die richtige Antwort“, brummt {er}. „Auf beide Fragen.“', 24],
+    ['Sie wegpusten', 'Ein Schauer läuft {ihm} über den Hals, du kannst dabei zusehen. „Noch einmal“, sagt {N}. „Etwas tiefer.“', 26],
+    ['Die Hände in die Taschen stecken', '„Feigling“, sagt {N} zärtlich und zieht dir eine Hand wieder heraus. {Er} legt sie sich selbst an die Wange. Dann etwas weiter hinab.', 24]] },
+  { s: 2, t: '„Erzähl mir von einem Traum, den du niemandem erzählt hast“, verlangt {N}. „Ich mache dafür die Augen zu. Dann ist es, als wärst du allein.“', a: [
+    ['Leise erzählen und nichts auslassen', '{N} hält die Augen geschlossen, aber der Atem verrät {ihn}. Als du bei der Treppe bist, tastet eine Hand nach deinem Knie. „Nicht aufhören“, sagt {er}. „Jetzt bloß nicht aufhören.“', 27],
+    ['„Du kamst darin vor. Du hattest nur eine Krawatte um.“', '„Welche Farbe?“, fragt {N}. „Rot.“ {Er} öffnet ein Auge. „Rein zufällig“, sagt {er}, „besitze ich so eine.“', 25],
+    ['„Erst deinen.“', '„Ich stehe am Fenster“, beginnt {N}, „und jemand tritt hinter mich. Ich drehe mich nicht um. Ich weiß auch so, wer es ist.“ {Er} macht die Augen auf. „Seit heute weiß ich es.“', 26]] },
+  { s: 2, t: '{N} schreibt dir mit dem Finger etwas auf den Rücken, Buchstabe für Buchstabe, durch den Stoff. „Lies vor“, sagt {er}. „Wenn du dich traust.“', a: [
+    ['„B. L. E. I. B.“', '„Alle fünf richtig“, haucht {N}. „Das nächste Wort ist länger. Dafür muss das Hemd weg, sonst wird es undeutlich.“', 26],
+    ['So tun, als hättest du nichts verstanden', '„Dann noch einmal von vorn“, sagt {N} mit gespielter Strenge. „Größer. Und viel, viel langsamer.“ Genau das war der Plan.', 25],
+    ['Dich umdrehen und auf {seine} Brust antworten', 'Du schreibst nur zwei Buchstaben. {N} hält deine Hand dort fest, wo das A aufhört. Darunter klopft es heftig.', 24]] },
+  { s: 2, t: '„Ich habe mir vorhin ausgemalt, wie du aussiehst, wenn du die Beherrschung verlierst“, sagt {N} ganz ruhig. „Ich habe verschiedene Fassungen. Willst du die harmlose hören oder die andere?“', a: [
+    ['„Die harmlose.“', '„In der harmlosen reißt nur ein Knopf ab“, sagt {N}. „Und eine Lampe fällt um.“ {Er} denkt nach. „Und die Nachbarn ziehen aus.“', 25],
+    ['„Die andere. Langsam.“', '{N} erzählt sie dir ins Ohr. Sie beginnt an der Wand und endet lange nicht. Bei der Stelle mit dem Tisch hältst du dich an {ihm} fest.', 28],
+    ['„Ich verliere nie die Beherrschung.“', '„Ach“, sagt {N} und küsst dich auf die Stelle unter dem Ohr. Du sagst etwas, das kein Wort ist. „Ach“, wiederholt {er} hochzufrieden.', 27]] },
+  { s: 2, t: 'Aus dem Radio kommt etwas Langsames. {N} steht auf, dreht dir den Rücken zu und bewegt nur die Hüften, kaum merklich, im Takt. „Du darfst zusehen“, sagt {er} über die Schulter. „Anfassen kostet einen Wunsch.“', a: [
+    ['„Dann schulde ich dir gleich mehrere.“', '„Ich schreibe mit“, sagt {N} und lehnt sich rücklings an dich, bis ihr denselben Takt habt. Einen sehr langsamen.', 26],
+    ['Sitzen bleiben und zusehen, bis {er} sich umdreht', '{N} hält es genau eine Strophe aus. „Du bist gemein“, sagt {er} und setzt sich auf deine Knie. „Du bist wirklich gemein.“', 26],
+    ['Das Radio leiser drehen', 'Jetzt hört man den Atem und die Dielen. {N} tanzt trotzdem weiter. Es ist viel schwerer auszuhalten als vorher.', 24]] },
+  { s: 2, t: '{N} hat ein Bein über deines gelegt, als wäre es dort zu Hause. „Drei Dinge, die du heute noch mit mir machen willst“, sagt {er}. „Zwei darfst du laut sagen. Das dritte zeigst du mir.“', a: [
+    ['„Dich küssen. Dich ausreden lassen. Und …“', 'Beim dritten hältst du {seinen} Blick und legst die Hand an die Innenseite {seines} Handgelenks, dann höher. „Verstanden“, sagt {N} ohne jede Stimme. „Sehr anschaulich.“', 26],
+    ['„Alle drei zeigen.“', '„So war das nicht ausgemacht“, protestiert {N} beim ersten. Beim zweiten protestiert {er} schon nicht mehr. Das dritte hebt ihr euch auf, mit sehr viel Mühe.', 27],
+    ['„Eins: dich warten lassen. Zwei: dich warten lassen.“', '„Und drei?“, fragt {N}. Du lächelst nur. „Oh nein“, sagt {er}. „Oh nein. Du meinst das ernst.“ Es klingt nicht nach Angst.', 27]] },
+  { s: 3, t: '„Sag mir, wo“, flüstert {N}, den Mund einen Hauch über deiner Schulter. „Ich rühre dich erst an, wenn du es sagst. Ich habe Zeit.“', a: [
+    ['Es sagen. Ein Wort nach dem anderen.', '{N} folgt jedem Wort wie einer Wegbeschreibung. Nach dem dritten bringst du keins mehr heraus. „Und jetzt?“, fragt {er}. „Links oder rechts?“', 29],
+    ['Auf die Stelle zeigen', '„Da“, wiederholt {N} und küsst genau daneben. „Oder da?“ Wieder daneben. Du lernst gerade, dass {er} Karten absichtlich falsch liest.', 28],
+    ['„Überall.“', '„Überall dauert länger“, warnt {N}. Es klingt wie das schönste Versprechen seit Jahren.', 28]] },
+  { s: 3, t: 'Ihr liegt nebeneinander und berührt euch nicht. Eine Handbreit Laken ist dazwischen. „Wer den Abstand zuerst schließt, hat verloren“, sagt {N} zur Zimmerdecke. {Seine} Finger zucken schon.', a: [
+    ['„Dann erzähle ich dir solange, was ich gleich mache.“', 'Du kommst bis zum zweiten Satz. „Verloren“, ruft {N} und rollt sich auf dich. „Haushoch. Mach weiter, von da, wo es besser wurde.“', 29],
+    ['Tief und hörbar ausatmen', '{N} dreht den Kopf. „Das war Absicht.“ Du atmest noch einmal. „Das war so was von Absicht“, sagt {er} und gibt sich geschlagen.', 28],
+    ['Verlieren. Sofort. Mit Freude.', 'Die Handbreit Laken wird nie wieder gesehen. „Du bist der schlechteste Verlierer, den ich kenne“, murmelt {N} glücklich an deinem Mund.', 27]] },
+  { s: 3, t: '{N} nimmt einen Eiswürfel aus dem Glas und hält ihn über dein Schlüsselbein, ohne loszulassen. Ein Tropfen fällt. „Ich frage mich“, sagt {er} mit wissenschaftlichem Ernst, „bis wohin er kommt.“', a: [
+    ['Stillhalten und zusehen', 'Er kommt weit. {N} folgt ihm erst mit den Augen, dann mit einer Fingerspitze, dann mit dem Mund. Der Eiswürfel ist längst Wasser.', 30],
+    ['„Und wer trocknet das wieder?“', '„Ich übernehme die volle Verantwortung“, sagt {N} und beginnt damit, bevor der zweite Tropfen fällt.', 28],
+    ['Zusammenzucken und lachen', '„Kalt?“, fragt {N}. „Warte. Das haben wir gleich.“ Der Atem, den {er} hinterherschickt, ist das Gegenteil von kalt.', 28]] },
+  { s: 3, t: '„Weißt du, was das Schönste ist?“ {N} hält deine beiden Hände fest, locker, ein Finger würde reichen, um freizukommen. „Der Moment, kurz bevor. Ich könnte dich stundenlang genau hier behalten.“', a: [
+    ['„Stundenlang halte ich nicht aus.“', '„Ich weiß“, sagt {N} zärtlich und tut eine ganze Weile lang fast gar nichts. Fast ist das schlimmste Wort der deutschen Sprache.', 29],
+    ['Einen Finger lösen. Nur einen. Dann doch nicht gehen.', '„Du hättest gekonnt“, sagt {N}. Du schüttelst nur den Kopf. Der Kuss danach ist die Belohnung, und er fällt großzügig aus.', 28],
+    ['„Und was kommt nach dem Moment?“', '„Das“, raunt {N}, „erzähle ich dir nicht. Das merkst du dann. An der Tapete, an den Sternen, daran, dass du meinen Namen vergisst.“', 30]] },
+  { s: 3, t: 'Im Spiegel gegenüber seid ihr beide zu sehen. {N} steht hinter dir, das Kinn auf deiner Schulter, und lässt den Spiegel nicht aus den Augen. „Schau hin“, sagt {er}. „Ich möchte, dass du siehst, was ich sehe.“', a: [
+    ['Hinsehen', 'Du siehst rote Wangen, wirres Haar und eine Hand, die sehr langsam den nächsten Knopf findet. „Genau das“, flüstert {N}. „Seit Stunden.“', 29],
+    ['Im Spiegel {seinen} Blick suchen und halten', 'Es ist, als würdet ihr einander von zwei Seiten zugleich ansehen. {N} gibt zuerst nach und versteckt das Gesicht an deinem Hals.', 28],
+    ['Die Augen schließen', '„Auch gut“, sagt {N} an deinem Ohr. „Dann erzähle ich es dir.“ Und {er} erzählt es dir, ohne ein einziges Wort zu beschönigen.', 29]] },
+  { s: 3, t: '{N} löst sich von dir, geht drei Schritte rückwärts und bleibt stehen. „Komm her“, sagt {er}. Als du kommst, geht {er} wieder drei Schritte. „Nicht so schnell. Ich will sehen, wie sehr.“', a: [
+    ['Stehen bleiben und den obersten Knopf öffnen', '{N} vergisst, dass {er} eigentlich zurückweichen wollte. „Das zählt“, bringt {er} heraus. „Das zählt sehr.“', 28],
+    ['Zwei große Schritte machen', 'Hinter {ihm} ist die Wand. {N} hat es gewusst, das sieht man am Lächeln. „Oh“, sagt {er}. „So ein Pech.“', 29],
+    ['„So sehr, dass ich gleich Bitte sage.“', '„Dann sag es“, haucht {N}. Du sagst es. {Seine} Knie geben ein klein wenig nach, und {er} hält sich an dir fest.', 30]] },
+  { s: 3, t: '„Ich will, dass du morgen in einer Besprechung sitzt“, sagt {N} an deinem Ohr, „und mitten im Satz an das hier denkst. Und dass es niemand außer dir versteht, warum du aufhörst zu reden.“', a: [
+    ['„Dann gib mir etwas, das den Satz wert ist.“', '{N} gibt sich Mühe. Viel Mühe, an drei verschiedenen Stellen. Du kannst den Satz schon jetzt nicht mehr beenden.', 30],
+    ['„Und woran denkst du morgen?“', '„An das Geräusch, das du gerade gemacht hast“, sagt {N}. Du hast gar kein Geräusch gemacht. Einen Kuss später schon.', 29],
+    ['„Ich sage morgen alle Besprechungen ab.“', '„Alle“, wiederholt {N} genießerisch und zieht die Decke über euch beide. „Das wird ein sehr teurer Morgen.“', 28]] },
+];
+// Zwischen zwei Augenblicken: erzählt, dass Zeit vergeht oder ihr ein Stück weiterrückt
+export const WEILE = ['Eine Weile sagt keiner etwas, und keiner vermisst es.', 'Draußen ist es inzwischen dunkel geworden. Keiner von euch hat auf die Uhr gesehen.', 'Zwanzig Minuten später sitzt ihr immer noch da, nur sehr viel dichter beieinander.', 'Ihr lacht über etwas, das nicht besonders lustig war. Dann hört das Lachen auf, und keiner sieht weg.', '{N} schenkt nach. Die Gläser stehen jetzt so nah nebeneinander wie ihr.', 'Ihr redet über Belangloses. Eure Knie unter dem Tisch reden über etwas anderes.', 'Einmal steht {N} auf, geht ein paar Schritte und kommt wieder. Der Platz neben dir ist danach viel kleiner.', 'Irgendwann ist die Jacke über der Lehne gelandet. {N} hat sie nicht vermisst.'];

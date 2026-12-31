@@ -9,7 +9,7 @@ Hotelsimulator für iPhone und iPad mit echten Karten von Hamburg, Berlin, Münc
 - Quellen und Lizenzen: `LIZENZEN.md`
 
 - `js/face.js`: wählt zu jeder Person eine feste Figur und die passende Ansicht aus `assets/figuren` (`js/figuren.js` ist erzeugt)
-- `js/stildaten.js`, `js/stil.js`, `js/einrichten.js`: zehn Stile je Stufe, Umfärben und Dekorieren der Räume, Auswahl mit Vorschau; `js/look.js` ohne Grafik
+- `js/stildaten.js`, `js/stil.js`, `js/einrichten.js`: zehn Stile je Stufe, Umfärben und Dekorieren der Räume, Auswahl mit Vorschau
 - `js/spielzimmer.js`, `js/gunst.js`, `js/szenen.js`, `js/leben.js`: Spielzimmer, Boutique, Feste, Kontakte (Polizei, Presse, Nachbarn), Szenen und Geschichten, Oberfläche dazu
 - `js/handel.js`: Miete und Kaufpreis verhandeln, Eigentümertypen, Vertragsarten
 - `js/club.js`: Club im zweiten Untergeschoss (Programm, Tür, Hygiene, Vermietung, Kontrollrunden) und Nachtleben im Haus (Fundstücke, Automat)
@@ -25,5 +25,6 @@ Hotelsimulator für iPhone und iPad mit echten Karten von Hamburg, Berlin, Münc
 - `js/wesen.js`: 24 Persönlichkeiten mit eigener Sprache, Vorlieben, Szenen und Flirts. Jede Person behält ihre (`p.w`), auch im Spielstand; dazu der Ton jeder Stadt (`STADT`)
 - `js/nah.js`: die letzte Strecke vor der Abblende (nur Text, Andeutung)
 - `js/detail.js`: kleine Bilder von Gegenständen passend zum Text, aus `assets/detail.webp` (selbst in Blender gebaut, 6 Spalten). Nur Gegenstände, nie Menschen. Neue Motive: `REIHE`, `NAMEN`, `SUCHE`
+- `js/blase.js`: zerlegt jeden Text in gesprochene Worte mit Sprecher und Erzählung; `stage()` in `js/main.js` zeigt daraus Sprechblasen mit Namen, blättert lange Texte um und wählt den Schauplatz (`ortIn` in `js/detail.js`, Bilder in `assets/buehne.webp`, 5 mal 4)
 - `tools/orte.py`: wählt 60 Gebäude je Stadt. Die ersten zwölf behalten ihre Nummer, weil Spielstände sie speichern
 - `js/stimme_werk.js`: zehn eigene Stimmen, im Gerät gerechnet (`assets/stimme`, erzeugt mit `tools/stimmen.py`); `js/klang.js` spielt sie ab und fällt sonst auf die Systemstimme zurück

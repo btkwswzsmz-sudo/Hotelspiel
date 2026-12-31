@@ -1,6 +1,7 @@
-const V = 'hotel-9ad5200a226c';
+const V = 'hotel-57e36cbaccf5';
 const F = [
   './',
+  'assets/buehne.webp',
   'assets/cities/berlin.bin',
   'assets/cities/duesseldorf.bin',
   'assets/cities/frankfurt.bin',
@@ -232,6 +233,7 @@ const F = [
   'icons/icon-512.png',
   'index.html',
   'js/assets.js',
+  'js/blase.js',
   'js/city3d.js',
   'js/club.js',
   'js/data.js',
@@ -252,7 +254,6 @@ const F = [
   'js/jobs.js',
   'js/klang.js',
   'js/leben.js',
-  'js/look.js',
   'js/main.js',
   'js/mehr.js',
   'js/mehr_flirt.js',

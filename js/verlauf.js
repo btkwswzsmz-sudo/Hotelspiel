@@ -1,6 +1,7 @@
 // Verlauf einer Verhandlung: Ort, Anliegen, Wendung, Preisfindung und Schluss werden jedes Mal neu zusammengesetzt.
 // Ein Gedächtnis (S.vl) sorgt dafür, dass zwei Verhandlungen hintereinander keinen einzigen Baustein teilen.
 import { fresh } from './frisch.js';
+import { WEGE_H } from './handel_texte.js';
 const rnd = Math.random, any = a => fresh(a, rnd), misch = L => L.map(x => [rnd(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]), zw = (a, b) => a + rnd() * (b - a);
 // Zieht aus einem Vorrat und sperrt das Gezogene, bis gut zwei Drittel des Vorrats dran waren
 export function zieh(S, topf, L, ok = () => true) {
@@ -302,6 +303,24 @@ export const FORM = {
     zug(D, a) { const F = D.fo, b = D.boden(); if (a[2] === 'r') return D.runden(['„Gewonnen“, sagt {N} zufrieden. „Wer zuerst redet, der zahlt, das ist eine alte Regel. Also reden wir über {P}.“'], 'froh'); F.n++; if (D.f <= b + .006 || F.n > 5) return ende(D, [any(['„Schluss“, platzt es aus {N} heraus. „Ich halte das nicht aus. {P}, und bitte, sagen Sie irgendetwas!“', '{N} wirft die Hände in die Luft. „Sie sind schlimmer als meine Therapeutin. {P}!“'])], 'staunen'); if (rnd() < .07 * F.n * (D.sym < 45 ? 1.8 : .7)) return D.letztes(['{N} steht auf und sagt nun ebenfalls nichts mehr, aber im Mantel.'], 'ernst'); stufe(D, zw(.03, .055)); D.f = Math.max(D.f, b); return { text: [W(D, any(STILLE))], mood: pick2(['skeptisch', 'ernst', 'muede']), acts: this.a(D) }; } },
   gefallen: { start(D) { D.fo = { L: misch(GEFALLEN).slice(0, 3) }; return { text: [any(['„Geld habe ich“, sagt {N}. „Was ich brauche, ist ein Gefallen. Suchen Sie sich einen aus. Einen nur. Dann werde ich billiger.“', '{N} hält drei Finger hoch. „Drei Dinge, die ich allein nicht hinbekomme. Sie nehmen mir eines ab, und wir sind uns einig.“'])], mood: 'laecheln', acts: [...D.fo.L.map((x, i) => ['fm', `${W(D, x[0])[0].toUpperCase()}${W(D, x[0]).slice(1)} (${P(x[1] + .05)} weniger${x[2] ? `, kostet einmalig ${D.geld(D.t.rent * x[2])}` : ''})`, 'g', i]), ['fm', '„Gefallen tue ich nur Freunden. Reden wir über Geld.“', 'n']] }; },
     zug(D, a) { if (a[2] === 'n') { D.senk(); return D.runden(['„Freunde“, sagt {N}. „Das kann ja noch werden. Bis dahin: {P}.“'], 'laecheln'); } const x = D.fo.L[a[3]]; D.senk(); stufe(D, x[1]); D.extra = (D.extra || 0) + x[2]; D.sym = Math.min(100, D.sym + 8); return ende(D, [x[3], '„Abgemacht. {P}.“'], 'froh'); } },
+};
+// ---------- Wo ein Gespräch gerade stattfindet: jede Szene kennt ihren Ort, ein Ortswechsel wird immer erzählt ----------
+// haus: das leere Haus selbst, tisch: braucht nur Tisch und Papier, *: geht überall. „ort|Beschriftung“ gibt dem Bild einen eigenen Namen.
+const ORTVON = new Map(), setze = (V, O) => { for (const k in V) { const z = V[k], o = O[k] || O['']; if (z.a) for (const x of [z.a, z.b]) x && ORTVON.set(x, o); else ORTVON.set(z, o); } };
+setze(RAHMEN, { geruest: 'dach|Auf dem Baugerüst', markt: 'markt', auto: 'fahrt|Im Cabrio', probe: 'saal', telefon: 'zimmer|Am Telefon', boot: 'wasser', schule: 'saal|Im Klassenzimmer', umzug: 'treppe', auktion: 'saal|Im Auktionshaus', sauna: 'werkstatt|In der Teeküche', gericht: 'flur|Auf dem Flur des Gerichts', dreh: 'strasse', zug: 'fahrt|Im Speisewagen', friseur: 'werkstatt|Beim Friseur', '': 'rohbau' });
+setze(WENDE, { verwechslung: 'tisch', falschgeld: 'tisch', schlaf: 'tisch', '': 'haus' }); setze(ANLIEGEN, { bruder: '*', test: '*', traum: 'tisch', abschied: 'tisch', zwilling: 'tisch', '': 'haus' }); setze(LETZTE, { handschlag: '*', uhrzeit: '*', '': 'tisch' }); setze(NEUMIETE, { '': '*' });
+for (const [k, L] of Object.entries({ rundgang: ['flur', 'lift', 'keller', 'rohbau|Unter dem Dach'], essen: ['essen', 'essen|Bei Kaffee und Kuchen', 'essen'], geheimnis: ['haus', 'haus', 'tisch'], schnell: ['*', '*', '*'], mieter: ['', 'buero', 'buero', 'buero'] })) WEGE_H[k].a.flat().forEach((z, i) => ORTVON.set(z, L[i] ?? 'tisch'));
+export const ortVon = z => ORTVON.get(z) ?? 'tisch';
+export const AM_TISCH = ['rohbau', 'buero', 'cafe', 'essen', 'saal', 'werkstatt'];
+export const UEBERGANG = {
+  haus: ['Eine halbe Stunde später steht ihr im Haus. {N} macht das Licht an, soweit es noch angeht.', 'Ihr geht zu Fuß hinüber zum Haus. {N} schließt auf und schiebt mit dem Fuß die Post zur Seite.', 'Ihr seid wieder im Haus. Zwei Kisten und ein altes Brett ergeben einen Tisch, und {N} breitet die Papiere darauf aus.', '„Den Rest besprechen wir dort, wo es hingehört“, sagt {N}. Wenig später hallen eure Schritte im leeren Haus.', '{N} nimmt dich mit ins Haus. Drinnen riecht es nach Staub und nach Möglichkeiten.'],
+  unten: ['Unten im großen Zimmer steht noch ein Tisch. {N} wischt ihn mit dem Ärmel ab, und ihr setzt euch.', 'Ihr geht zurück in das große Zimmer, in dem die Papiere liegen. {N} zieht zwei Stühle heran.', 'Zurück im großen Zimmer klopft {N} sich den Staub von den Händen.', '„Genug gesehen“, sagt {N}. Kurz darauf steht ihr wieder in der leeren Halle.'],
+  essen: ['{N} knurrt der Magen, und zwar hörbar. Kurz darauf sitzt ihr zwei Häuser weiter in einem kleinen Lokal.', '„Mit leerem Magen rede ich nicht über Geld“, sagt {N}. Zehn Minuten später sitzt ihr bei Tisch.', 'Ihr macht eine Pause und geht hinüber ins Lokal an der Ecke. {N} kennt dort offenbar jeden.'],
+  lift: ['„Jetzt fahren wir einmal nach oben“, sagt {N} und drückt auf den Knopf.', '{N} winkt dich zum Aufzug. „Keine Angst. Meistens fährt er.“'],
+  keller: ['{N} nimmt eine Taschenlampe vom Haken. „Den Keller zeige ich nicht jedem.“ Ihr steigt hinunter.', '„Und jetzt das Unangenehme“, sagt {N} und öffnet die Kellertür.'],
+  flur: ['{N} führt dich weiter durchs Haus.', '„Kommen Sie, ich zeige Ihnen die Zimmer“, sagt {N}. Du folgst.'],
+  dach: ['Es geht die letzte schmale Treppe hinauf, bis unter das Dach. {N} zieht den Kopf ein.', '„Ganz oben waren Sie noch nicht“, sagt {N}. Die Treppe wird mit jeder Stufe enger.'],
+  buero: ['Ihr verlegt das Gespräch in {seines} Büro. {N} räumt einen Stuhl für dich frei.'.replace('{seines}', '{sein}')],
 };
 const ri = (a, b) => a + Math.floor(rnd() * (b - a + 1)), pick2 = L => L[Math.floor(rnd() * L.length)], gr = s => s[0].toUpperCase() + s.slice(1);
 

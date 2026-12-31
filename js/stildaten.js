@@ -73,3 +73,10 @@ export const WAND = [['Weißer Putz', ['putz', '#f8f6f0']], ['Salbei', ['putz', 
 export const BODEN = [['Eiche', ['oak', '#ffffff']], ['Nussbaum', ['walnut', '#ffffff']], ['Heller Teppich', ['teppich_beige', '#ffffff']], ['Grauer Teppich', ['teppich_grau', '#ffffff']], ['Smaragdteppich', ['teppich_smaragd', '#ffffff']], ['Blauer Teppich', ['teppich_blau', '#ffffff']], ['Weißer Marmor', ['marmor', '#ffffff']], ['Schwarzer Marmor', ['nero', '#ffffff']], ['Travertin', ['travertin', '#ffffff']], ['Mosaik', ['mosaik', '#ffffff']]];
 export const STOFF = [['Creme und Sand', '#efe6d6', '#c8a878'], ['Petrol und Senf', '#1f6a72', '#d8a02c'], ['Rubin und Gold', '#9c1830', '#d8a848'], ['Smaragd und Creme', '#1f6a4c', '#efe4cc'], ['Violett und Rosé', '#5c2878', '#e090a8'], ['Schwarz und Silber', '#222024', '#c0c4cc'], ['Orange und Türkis', '#d8642a', '#2a9a9a'], ['Marine und Weiß', '#1f3a68', '#f0f0ee'], ['Cognac und Oliv', '#a4602c', '#6a7438'], ['Rosa und Mint', '#e080a0', '#90d0bc']];
 export const LICHT = [['Kerzenschein', '#ffb468'], ['Warm', '#ffe0b0'], ['Tageslicht', '#ffffff'], ['Rosé', '#ffa8b8'], ['Violett', '#d890ff'], ['Meerblau', '#90d0ff']];
+
+// Welche Einrichtung hat welcher Raum? Schlüssel: Bereich, Etage „f0“ oder einzelnes Zimmer „f0r2“.
+export const lkey = m => m.kind === 'room' ? `f${m.floor}` : m.kind === 'kitchen' ? 'kitchen' : m.area;
+export const lookOf = (h, m) => { const L = h.look; if (!L || !m.t) return undefined; const v = m.kind === 'room' ? L[`f${m.floor}r${+String(m.no).slice(-1) - 1}`] || L[`f${m.floor}`] : L[lkey(m)]; return v && v.t === m.t ? v : v && v.t !== undefined ? { s: 0 } : v; };
+export const stil = (kind, t, s = 0) => (STILE[kind] || STILE[t])?.[s] || STILE[1][0];
+// Wie gut trifft die Einrichtung den Geschmack eines Gästetyps? -1 bis 1
+export const passt = (kind, t, L, seg) => { const x = stil(kind, t, L?.t === t ? L.s : 0); return x.mag.includes(seg) ? 1 : x.k ? -.25 : 0; };

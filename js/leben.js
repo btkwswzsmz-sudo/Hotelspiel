@@ -20,11 +20,11 @@ const said = a => a && a[1][0] === '„' ? a[1] : '';
 export async function rede(p, D, o = {}) {
   if (o.funk) D = NA.funken(D, X.S, p, o.funk, o.wirk); if (o.plus || o.nur) D = regie(D, { S: X.S, p, wer: o.wer || 'g', eigen: o.nur ? null : o.eigen, nur: o.nur, plus: v => o.plus?.(D, v) });
   const fb = o.wer === 't' || p.t || p.love !== undefined || p.mood !== undefined, zw = D instanceof Baum || D instanceof Rendezvous || D.we ? { n: 9 } : { n: 0 };
-  let T = X.stage(p, o), q = D.start(), s = ''; const bar = () => o.wert && o.wert(D).forEach((v, i) => T.bar(i, v));
+  o = { weit: !!o.bars?.includes('Geduld') || !!o.grund, ...o }; let T = X.stage(p, o); if (o.grund) T.ort(o.grund + '|-'); let q = D.start(), s = ''; const bar = () => o.wert && o.wert(D).forEach((v, i) => T.bar(i, v));
   for (;;) {
     if (q.mode === 'vermitteln') { T.close(); const v = await vermittle(q); T = X.stage(p, o); s = ''; q = D.weiter(v, q.wer); continue; }
     bar(); if (o.nah) T.near(1 + o.nah(D)); const A = q.mode === 'ende' ? null : [...q.acts, ...(o.stop && !q.acts.some(a => a[0] === 'stop') ? [['stop', o.stop]] : [])];
-    const a = await T.show(q.text.filter(Boolean).map(t => g(t, p)), A?.map(a => [a[0], g(a[1], p), ...a.slice(2)]), q.mood, s); if (q.mode === 'ende') break; s = said(a); q = faerbe(D.choose(a), p, X.S, zw, fb);
+    const a = await T.show(q.text.filter(Boolean).map(t => g(t, p)), A?.map(a => [a[0], g(a[1], p), ...a.slice(2)]), q.mood, s, '', q.ort); if (q.mode === 'ende') break; s = said(a); q = faerbe(D.choose(a), p, X.S, zw, fb);
   }
   if (q.nach) { await T.show([q.nach], null, q.nachM || q.mood); } T.close(); return q;
 }
@@ -33,7 +33,7 @@ export async function flirt(p, ort, F = {}) { const b = NA.bund(X.S, p, F.bund |
 // Nach dem Abend: der Morgen danach, dann entscheidet sich, was daraus wird
 export async function danach(b, q) {
   const { S } = X; NA.bund(S, b, b.team ? 'team' : null); b.kon = S.day; if (q.kind === 'cold' || q.kind === 'warm' && (b.tel || b.v === 'verletzt')) return;
-  const D = new NA.Morgen(S, b, q.kind), r = await rede(b, D, { role: 'abend', sub: q.kind === 'hot' ? 'am nächsten Morgen' : 'zum Abschied', bars: ['Zuneigung'], kind: 'room', wert: () => [b.love], nah: () => .12 }); if (r.tel) X.toast(`${b.name.split(' ')[0]} steht jetzt in deinem Telefonbuch.`); X.save();
+  const D = new NA.Morgen(S, b, q.kind), r = await rede(b, D, { role: 'abend', sub: q.kind === 'hot' ? 'am nächsten Morgen' : 'zum Abschied', ...(q.kind === 'hot' && { grund: 'zimmer' }), bars: ['Zuneigung'], kind: 'room', wert: () => [b.love], nah: () => .12 }); if (r.tel) X.toast(`${b.name.split(' ')[0]} steht jetzt in deinem Telefonbuch.`); X.save();
 }
 
 // ---------- Telefonbuch ----------

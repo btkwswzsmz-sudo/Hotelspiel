@@ -1,5 +1,7 @@
 // Nachhall: was zwischen dir und einer Person war, wirkt weiter. Beziehungsstand, Morgen danach, Aussprache, Telefonbuch, Gefallen.
 // Ein ehrliches Nein oder „nur diese Nacht“ schadet nie. Verletzt ist nur, wer belogen, vergessen oder benutzt wurde.
+import { zieh } from './verlauf.js';
+import { MORGENDS, ERWISCHT } from './verlauf_flirt.js';
 import { fresh } from './frisch.js';
 import { newBond } from './flirt.js';
 import { MOTIVE, motiv, anrede } from './motive.js';
@@ -75,15 +77,21 @@ const MO_SPAET = [
   ['{N} liegt wach und schaut dich an, offenbar schon länger. „Du hast da eine Falte“, sagt {er} und zeichnet sie mit dem Finger nach. „Die war beim ersten Mal noch nicht da. Ich glaube, die ist von mir.“', [['„Dann mach noch eine.“', '„Lachfalten brauchen Zeit“, sagt {N}. „Ich habe welche.“ Zeit, meint {er}. Vielleicht beides.', 9], ['„Das ist ein Kissenabdruck.“', 'Ihr wartet zehn Minuten. Sie bleibt. {N} triumphiert.', 7], ['Eine bei {ihm} suchen und küssen', 'Es sind drei. {N} hält still wie jemand, der gerade Geschenke auspackt.', 9]]],
   ['Am Fußende sitzt eine Taube. Das Fenster stand offen. {N} flüstert: „Nicht bewegen. Sie hält uns für Möbel.“', [['Möbel sein', 'Ihr seid zwölf Minuten lang ein sehr glückliches Sofa.', 9], ['Ihr das Croissant anbieten', 'Sie nimmt es ganz. {N} ist beeindruckt. „So viel Selbstbewusstsein vor acht Uhr.“', 8], ['„Kennt ihr euch?“', '„Flüchtig“, sagt {N}. Die Taube geht wortlos.', 7]]],
 ];
+const MO_BUCH = ['Ins Telefonbuch eintragen', 'Die Nummer speichern', '„Die behalte ich.“', 'Das Telefon herausholen und tippen', '„Diktier. Langsam. Ich will nichts falsch machen.“'], MO_OHNE = ['Es bei diesem Abend belassen', '„Lassen wir es so schön, wie es war.“', 'Lächeln und den Zettel liegen lassen', '„Wenn wir uns wiedersehen, dann zufällig.“'];
 export class Morgen {
   constructor(S, b, kind) { this.S = S; this.b = b; this.kind = kind; this.neu = b.v === 'offen' || !b.v || b.v === 'leicht' && b.n > 3 && rnd() < .25; }
   start() {
-    const b = this.b, m = erinnert(b), T = []; if (this.kind === 'warm') return { text: [any(MO_TEL)], mood: 'laecheln', acts: [['tel', 'Ins Telefonbuch eintragen'], ['ohne', 'Es bei diesem Abend belassen']] }; if (m && b.er.tag === this.S.day && !b.er.mo) { b.er.mo = 1; T.push(anrede(any(m.mo), true)); }
-    if (!this.neu) { const q = any(MO_SPAET); this.q = q; return { text: [q[0]], mood: 'warm', acts: mische(q[1]).map(a => ['mo', a[0], a]) }; }
+    const b = this.b, m = erinnert(b), T = []; if (this.kind === 'warm') return { text: [any(MO_TEL)], mood: 'laecheln', acts: mische([['tel', any(MO_BUCH)], ['ohne', any(MO_OHNE)]]) }; if (m && b.er.tag === this.S.day && !b.er.mo) { b.er.mo = 1; T.push(anrede(any(m.mo), true)); }
+    // Erst passiert etwas, das nur zu diesem Morgen gehört, dann kommt vielleicht die Frage, wie es weitergeht
+    if (this.neu) { const i = zieh(this.S, 'mo', MORGENDS.map((_, i) => i)), q = MORGENDS[i]; return { text: [...T, q[0]], mood: 'laecheln', acts: mische(q[1]).map(a => ['mz', a[0], a]) }; }
+    if (!this.neu) { const q = any([...MO_SPAET, ...MORGENDS]); this.q = q; return { text: [q[0]], mood: 'warm', acts: mische(q[1]).map(a => ['mo', a[0], a]) }; }
+  }
+  frage(T) {
     return { text: [...T, any(MO_FRAGE)], mood: 'warm', acts: mische([['mehr'], ['leicht'], ['ruf'], ['weg']]).map(a => [a[0], any(MO_ACT[a[0]])]) };
   }
   choose(a) {
     const b = this.b, S = this.S, k = a[0], w = b.will || 'leicht'; let t, m = 'warm'; b.kon = S.day;
+    if (k === 'mz') { b.love = clamp(b.love + a[2][2] / 2); if (b.zw !== S.day && rnd() < .45) { b.zw = S.day; const i = zieh(S, 'mo', MORGENDS.map((_, i) => i)), q = MORGENDS[i]; return { text: [a[2][1], any(['Eine halbe Stunde später.', 'Dann ist es kurz still.', 'Der Kaffee ist inzwischen kalt.', 'Draußen wird es lauter, drinnen nicht.']) + ' ' + q[0]], mood: 'froh', acts: mische(q[1]).map(a => ['mz', a[0], a]) }; } return this.frage([a[2][1]]); }
     if (k === 'tel') { b.tel = 1; return { mode: 'ende', tel: 1, text: [any(['Eingetragen. {N} schaut dir dabei über die Schulter. „Mit Ausrufezeichen, bitte.“', 'Du speicherst sie. Dein Telefon fragt: „Kategorie?“ Du lässt das Feld leer und lächelst.'])], mood: 'froh' }; }
     if (k === 'ohne') return { mode: 'ende', text: [any(['Du lässt es bei diesem einen Morgen. Auch das ist eine Art, etwas schön zu lassen.', '„Der Zufall kann das besser als wir“, sagst du. {N} hebt die Tasse darauf.'])], mood: 'ruhig' };
     if (k === 'mo') { b.love = clamp(b.love + a[2][2]); t = a[2][1]; m = 'froh'; }
@@ -91,7 +99,7 @@ export class Morgen {
     if (k === 'leicht') { b.v = 'leicht'; b.trust = clamp(b.trust + 8); b.love = clamp(b.love + (w === 'mehr' ? -4 : 8)); t = any(MO_RE['leicht' + w]); m = w === 'mehr' ? 'traurig' : 'froh'; }
     if (k === 'ruf') { b.v = 'leicht'; b.ver = S.day; b.tel = 1; b.love = clamp(b.love + 3); return { mode: 'ende', tel: 1, text: [any(MO_RE.ruf)], mood: 'laecheln' }; }
     if (k === 'weg') { if (w === 'mehr') { b.v = 'verletzt'; b.warum = 'weg'; b.love = clamp(b.love - 25); } else { b.v = 'leicht'; b.love = clamp(b.love - 6); } return { mode: 'ende', text: [any(MO_RE['weg' + w])], mood: w === 'mehr' ? 'traurig' : 'skeptisch' }; }
-    if (b.tel) return { mode: 'ende', text: [t], mood: m }; return { text: [t, any(MO_TEL)], mood: m, acts: [['tel', 'Ins Telefonbuch eintragen'], ['ohne', 'Es bei dieser Nacht belassen']] };
+    if (b.tel) return { mode: 'ende', text: [t], mood: m }; return { text: [t, any(MO_TEL)], mood: m, acts: mische([['tel', any(MO_BUCH)], ['ohne', any(MO_OHNE)]]) };
   }
 }
 // ---------- Tageslauf: Versprechen und Schweigen ----------
@@ -135,12 +143,16 @@ export class Anruf {
   // x: { miete, kauf: Gefallen dieser Art ist gerade möglich }
   constructor(S, b, x = {}) { this.S = S; this.b = b; this.x = x; this.d = {}; this.n = 0; }
   gefallen() { const b = this.b, A = [], art = GEF[b.art] ? b.art : 'gast'; if (this.x.miete) A.push('miete'); if (art === 'kauf' ? this.x.kauf : true) A.push(art === 'kauf' && !this.x.kauf ? 'gast' : art); return A[0]; }
+  // Oft erwischst du {N} mitten in etwas
   start() {
+    const q = this.los(), S = this.S; if (!q.acts || q.acts[0]?.[0] === 'kl' || rnd() < .3) return q; const i = zieh(S, 'te', ERWISCHT.map((_, i) => i)), e = ERWISCHT[i]; this.vor = 1; return { ...q, text: q.text.join('').length > 170 ? [e[0]] : [q.text[0], e[0]], acts: mische(e[1]).map(a => ['pa', a[0], a]) };
+  }
+  los() {
     const S = this.S, b = this.b, s = stand(S, b) || 'offen', m = erinnert(b); if (s === 'verletzt') return klaer(b); const erst = b.ver ? ['„Du hast angerufen“, sagt {N}. „Du hast es gesagt, und du hast es getan. Weißt du, wie selten das ist?“'] : [];
     if (b.ver) { b.love = clamp(b.love + 8); b.trust = clamp(b.trust + 6); b.ver = 0; } b.kon = S.day; if (s === 'wartet') b.love = clamp(b.love - 4);
     return { text: erst.length ? erst : [m && !b.er.tl && s !== 'wartet' ? (b.er.tl = 1, anrede(any(m.tl), true)) : any(HALLO[s])], mood: s === 'wartet' ? 'skeptisch' : pickM(), acts: this.acts() };
   }
-  acts() { const d = this.d, b = this.b, S = this.S, A = []; if ((d.p || 0) < 2) A.push(['pl', any(d.p ? ['„Bleib noch kurz dran.“', '„Und sonst? Ich will noch nicht auflegen.“', '„Erzähl weiter. Irgendwas.“'] : ['„Ich wollte nur deine Stimme hören.“', '„Wie war dein Tag?“', '„Ich musste gerade an dich denken.“'])]); if (mag(S, b)) A.push(['date', S.day - (b.last || -9) < 2 ? '„Noch einmal? Heute schon wieder?“' : any(['„Ich habe ein Zimmer für uns reserviert. Welches, verrate ich nicht.“', '„Komm heute Abend zu mir. Ins Hotel. Nur wir zwei.“', '„Zieh dir etwas Schönes an. Oder etwas Bequemes. Ich hole dich ab.“'])]); if (!d.g) { const g = this.gefallen(); A.push(['gef', any(GEF[g].q), g]); } return [...A, ['aus', any(['„Schlaf gut.“', '„Ich muss los. Bis bald.“', '„Leg du zuerst auf.“'])]]; }
+  acts() { const d = this.d, b = this.b, S = this.S, A = []; if ((d.p || 0) < 2) A.push(['pl', any(d.p ? ['„Erzähl mir noch etwas, das ich nicht weiß.“', '„Leg nicht auf. Ich habe noch vier Minuten Mut.“', '„Was siehst du gerade, wenn du aus dem Fenster schaust?“', '„Noch eins. Dann lasse ich dich schlafen.“', '„Bleib noch kurz dran.“', '„Und sonst? Ich will noch nicht auflegen.“', '„Erzähl weiter. Irgendwas.“'] : ['„Ich habe keinen Grund. Das ist der Grund.“', '„Hast du kurz? Oder lang?“', '„Heute war ein Tag, an dem man jemanden anrufen muss.“', '„Rat mal, was mir gerade passiert ist.“', '„Ich wollte nur deine Stimme hören.“', '„Wie war dein Tag?“', '„Ich musste gerade an dich denken.“'])]); if (mag(S, b)) A.push(['date', S.day - (b.last || -9) < 2 ? '„Noch einmal? Heute schon wieder?“' : any(['„Hast du heute Abend schon etwas vor? Jetzt ja.“', '„Telefonieren ist schön. Mit dir im selben Raum ist schöner.“', '„Acht Uhr, Hintereingang, und bring nichts mit außer Zeit.“', '„Ich will dich sehen. Heute. Wenn du auch willst.“', '„Ich habe ein Zimmer für uns reserviert. Welches, verrate ich nicht.“', '„Komm heute Abend zu mir. Ins Hotel. Nur wir zwei.“', '„Zieh dir etwas Schönes an. Oder etwas Bequemes. Ich hole dich ab.“'])]); if (!d.g) { const g = this.gefallen(); A.push(['gef', any(GEF[g].q), g]); } return [...A, ['aus', any(['„Pass auf dich auf.“', '„Ich denke später weiter an dich. Jetzt klingelt die Rezeption.“', '„Auf bald. Das ist eine Drohung.“', 'Einen Kuss ins Telefon geben und auflegen', '„Schlaf gut.“', '„Ich muss los. Bis bald.“', '„Leg du zuerst auf.“'])]]; }
   weiter(T, mood) { return { text: T, mood, acts: this.acts() }; }
   choose(a) {
     const S = this.S, b = this.b, k = a[0]; this.n++;

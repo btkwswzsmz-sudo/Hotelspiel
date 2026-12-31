@@ -3,10 +3,12 @@ import { fresh, heard, neulich } from './frisch.js';
 import * as X2 from './mehr_flirt.js';
 import { NAECHTE, WEGE_N, DANN } from './naechte.js';
 import { stand, erinnert, waehle, merke, szene, klaer, klaere } from './nachhall.js';
+import { zieh } from './verlauf.js';
+import { ABENDE } from './verlauf_flirt.js';
 import { ANSCHLUSS, anrede } from './motive.js';
 // Begegnungen: Schritt für Schritt gesteuerte Dialoge zwischen Erwachsenen.
 // Regeln: alle Figuren sind mindestens 25, alles ist freiwillig, ein Nein gilt ohne Nachteil, vor dem Sex blendet die Szene ab.
-const F = { er: 'sie', Er: 'Sie', ihn: 'sie', Ihn: 'Sie', ihm: 'ihr', Ihm: 'Ihr', sein: 'ihr', Sein: 'Ihr', seine: 'ihre', Seine: 'Ihre', seinen: 'ihren', seiner: 'ihrer', seinem: 'ihrem', seines: 'ihres' };
+const F = { seins: 'ihres', er: 'sie', Er: 'Sie', ihn: 'sie', Ihn: 'Sie', ihm: 'ihr', Ihm: 'Ihr', sein: 'ihr', Sein: 'Ihr', seine: 'ihre', Seine: 'Ihre', seinen: 'ihren', seiner: 'ihrer', seinem: 'ihrem', seines: 'ihres' };
 export const g = (t, p) => t.replace(/\{N\}s(?![a-zäöüß])/g, /[sxzß]$/.test(p.name.split(' ')[0]) ? '{N}’' : '{N}s').replace(/\{(\w+)\}/g, (_, k) => k === 'N' ? p.name.split(' ')[0] : p.sex === 'f' ? (F[k] ?? k) : k);
 
 export const TEMPER = {
@@ -114,11 +116,12 @@ export class Scene {
     const n = M.n ??= [], w = M.w ??= [], frei = NAECHTE.filter(q => q.o.includes(place) && !n.includes(q.id)); this.nacht = frei.length && R() < .5 ? frei[Math.floor(R() * frei.length)] : null; if (this.nacht) { n.push(this.nacht.id); while (n.length > 7) n.shift(); }
     let i; do i = Math.floor(R() * WEGE_N.length); while (w.includes(i)); w.push(i); while (w.length > 4) w.shift(); this.O = this.nacht ? [R() < .5 ? 3 : 4] : WEGE_N[i]; this.oi = 0; this.schritt = 0; this.R = R; this.b = bond; this.place = place; this.ph = this.O[0]; this.sub = 0; this.heat = 14 + Math.min(20, bond.n * 5); this.trust = Math.min(80, bond.trust + (place === 'team' ? 5 : 0)); this.used = {}; this.lead = false; this.rival = rival; this.S = F?.S; this.F = F?.art ? F : null; this.st = this.S && stand(this.S, bond); this.mz = 0;
     // Kein Neuanfang: Wer euch schon kennt, beginnt nicht bei den ersten Blicken. Kommt ihr gerade aus einem Flirt, geht es genau dort weiter
-    if (this.F) { this.nacht = null; this.O = this.F.tief ? [3, 4] : (this.F.hitze || 0) > 50 ? [2, 3, 4] : [1, 2, 3, 4]; this.heat = Math.min(62, 30 + (this.F.hitze || 0) * .3); this.trust = Math.min(85, this.trust + 8); } else if (bond.n && !this.nacht) { this.O = this.O.filter((x, i) => x > 0 || i > 0); this.heat += 6; } if (this.st === 'verliebt') { this.heat += 8; this.trust = Math.min(92, this.trust + 10); } this.ph = this.O[0]; this.noDone = false; this.lead2 = false; this.log = []; }
+    if (this.F) { const eig = !['date', 'nass'].includes(this.F.art) && this.S; this.nacht = eig ? ABENDE[zieh(this.S, 'ab', ABENDE.map((_, i) => i))] : null; const h = (this.F.hitze || 0) > 50; this.O = this.F.tief ? [3, 4] : eig ? [[2, 4], [3, 4], [2, 3], [3], [2, 3, 4], [4]][zieh(this.S, 'ao', [0, 1, 2, 3, 4, 5])] : h ? [2, 3, 4] : [1, 2, 3, 4]; this.heat = Math.min(62, 30 + (this.F.hitze || 0) * .3); this.trust = Math.min(85, this.trust + 8); } else if (bond.n && !this.nacht) { this.O = this.O.filter((x, i) => x > 0 || i > 0); this.heat += 6; } if (this.st === 'verliebt') { this.heat += 8; this.trust = Math.min(92, this.trust + 10); } this.ph = this.O[0]; this.noDone = false; this.lead2 = false; this.log = []; }
   pick(a) { return fresh(a, this.R); }
   tx(t) { return g(t, this.b).replace('{X}', this.rival || ''); }
   start() {
     const b = this.b, e = this.S && erinnert(b); if (this.st === 'verletzt' && !this.F) { this.mode = 'klaer'; const k = klaer(b); return { ...k, text: k.text.map(t => this.tx(t)), mode: 'klaer' }; }
+    if (this.F && this.nacht) return this.stueck(this.R() < .4 ? [this.pick(ANSCHLUSS[this.F.art] || ANSCHLUSS.sonst)] : []);
     if (this.F) { const T = [this.pick(ANSCHLUSS[this.F.art] || ANSCHLUSS.sonst)]; T.push(this.pick(LINES[b.t][this.ph])); return this.ask(T); }
     const T = [b.n && e && !b.er.wi && b.er.tag !== this.S.day ? (b.er.wi = 1, anrede(this.pick(e.wi), true)) : this.pick(b.n ? AGAIN : PLACES[this.place])]; if (this.rival && b.n && !b.lie) return { text: [...T, this.pick(JEALOUS)].map(t => this.tx(t)), mode: 'eifer', acts: JEALOUS_ACTS.map(a => [a[0], this.tx(a[1]), a[2]]) }; if (this.nacht) return this.stueck([]); T.push(this.pick(LINES[b.t][this.ph])); return this.ask(T); }
   stueck(T) { const q = this.nacht.k[this.schritt++]; this.mode = 'nacht'; return { text: [...T.filter(Boolean), q[0]].map(t => this.tx(t)), mode: 'nacht', acts: q[1].map(o => ['w', this.tx(o[0]), ...o.slice(1)]) }; }

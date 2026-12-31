@@ -18,6 +18,9 @@ p{margin:0}
 .pin small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
 .pin::after{content:"";position:absolute;left:50%;bottom:-6px;width:12px;height:12px;background:inherit;transform:translateX(-50%) rotate(45deg)}
 .pin.own{background:var(--brass)}.pin.own small{color:#4b3410}
+.pin.mini{width:26px;height:26px;min-height:0;padding:0;border-radius:50%;font-size:0;border:7px solid transparent;background:var(--paper);background-clip:padding-box;box-shadow:none;filter:drop-shadow(0 1px 3px #0007)}
+.pin.mini small,.pin.mini::after{display:none}.pin.mini.own{background-color:var(--brass)}
+button.it.geb{display:block;width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer}
 .poi{font:600 14px "Josefin Sans";color:#fff;text-shadow:0 0 4px #000a,0 1px 2px #000c}
 .plus{pointer-events:auto;background:#fffaf7ee;color:var(--wine2);border-radius:99px;padding:8px 13px;font:700 14px Figtree;box-shadow:0 2px 10px #0006}
 .spot{pointer-events:auto;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--brass) calc(var(--p,0)*1%),#0008 0);touch-action:none}

@@ -1,6 +1,8 @@
 // Regie: gibt jedem Gespräch einen eigenen Aufbau. Vor, in und nach dem eigentlichen Thema passieren kleine Szenen, die keinem festen Muster folgen.
 // Ein Gedächtnis (S.regie) sorgt dafür, dass sich weder die Abfolge noch die Szene in nächster Zeit wiederholt.
 import { fresh } from './frisch.js';
+import { zieh } from './verlauf.js';
+import { EIGEN, ANDERS, MUSTER } from './einschub.js';
 // [Id, Art, Für wen, Miene, [Texte], [[Antwort, Reaktion, Wirkung, Miene, [[Nachsatz, Reaktion, Wirkung, Miene]…]?]…]]
 // Art: vor Anfang, stoer Störung, ort Ortswechsel, tausch die Figur fragt dich, still Schweigen, spiel, erz Erzählung, ab an der Tür. Für wen: * alle, g Geschäft, t Team, l locker (auch Flirt)
 export const STUECKE = [
@@ -138,20 +140,23 @@ const FORMEN = [[], [['vor']], [['mitte', 1]], [['mitte', 2]], [['vor'], ['mitte
 const MITTE = ['stoer', 'ort', 'tausch', 'still', 'spiel', 'erz'], rnd = Math.random;
 const merk = (L, x, n) => { L.push(x); while (L.length > n) L.shift(); };
 // w: { S, wer: g|t|l, plus(v) }; liefert ein Gespräch mit derselben Bedienung wie D (start, choose)
+// Dieselbe Absicht, jedes Mal andere Worte
+const umsagen = q => { if (q?.acts) q.acts = q.acts.map(a => { const t = a[1]; if (typeof t !== 'string') return a; let n = ANDERS[t] && fresh(ANDERS[t], rnd); if (!n) for (const [r, V] of MUSTER) { const m = t.match(r); if (m) { n = V[Math.floor(rnd() * V.length)].replaceAll('$1', m[1]); break; } } return n ? [a[0], n, ...a.slice(2)] : a; }); return q; };
 export function regie(D, w) {
   const S = w.S, R = S.regie ??= { f: [], s: [], a: [] }, frei = FORMEN.map((_, i) => i).filter(i => !R.f.slice(-7).includes(i)), form = frei[Math.floor(rnd() * frei.length)]; merk(R.f, form, 12);
-  const plan = FORMEN[form].map(x => [...x]); let n = 0, halt = null, st = null; const nimm = arten => {
+  const plan = FORMEN[form].map(x => [...x]), eigen = EIGEN[w.eigen]; if (w.nur) plan.length = 0; if (eigen) { for (const p of plan) if (p[0] === 'mitte') p[2] = rnd() < .5; const a = 1 + Math.floor(rnd() * 2); plan.push(['mitte', a, 1]); if (rnd() < .6) plan.push(['mitte', a + 1 + Math.floor(rnd() * 2), 1]); }
+  const holen = () => { const k = zieh(S, 'e' + w.eigen, eigen.map(e => e[0])), e = eigen.find(x => x[0] === k); return [e[0], 'eigen', '*', e[1], [e[2]], e[3].slice().sort(() => rnd() - .5)]; }; let n = 0, halt = null, st = null; const nimm = arten => {
     let L = STUECKE.filter(s => arten.includes(s[1]) && (s[2] === '*' || s[2].includes(w.wer)) && !(R.a.at(-1) === s[1] && arten.length > 1)); const neu = L.filter(s => !R.s.includes(s[0])); if (neu.length) L = neu; const s = fresh(L.map(s => s[0]), rnd), q = STUECKE.find(x => x[0] === s); merk(R.s, s, 22); if (arten.length > 1) merk(R.a, q[1], 3); return q;
   };
   const acts = o => o.map((x, i) => ['regie', x[0], i]), kurz = T => { T = T.filter(Boolean); while (T.length > 2 && T.join('').length > 330) T.shift(); return T; };
   const spiele = (s, vor, q) => { halt = q; st = { o: s[5] }; return { text: kurz([...vor, ...s[4]]), mood: s[3], acts: acts(s[5]) }; };
-  const nach = q => { if (!q) return q; if (q.mode === 'ende') { const p = plan.find(p => p[0] === 'ab'); if (p && q.kind !== 'abbruch' && !q.flirt && q.mood !== 'sauer' && q.mood !== 'traurig') { plan.length = 0; return spiele(nimm(['ab']), q.text.slice(0, 2), q); } return q; } if (q.mode) return q; const i = plan.findIndex(p => p[0] === 'mitte' && p[1] <= n); if (i < 0) return q; plan.splice(i, 1); return spiele(nimm(MITTE), q.text, q); };
+  const nach = q => { if (!q) return q; if (q.mode === 'ende') { const p = plan.find(p => p[0] === 'ab'); if (p && q.kind !== 'abbruch' && !q.flirt && q.mood !== 'sauer' && q.mood !== 'traurig') { plan.length = 0; return spiele(nimm(['ab']), q.text.slice(0, 2), q); } return q; } if (q.mode) return q; const i = plan.findIndex(p => p[0] === 'mitte' && p[1] <= n); if (i < 0) return q; const [, , e] = plan.splice(i, 1)[0]; return spiele(e && eigen ? holen() : nimm(MITTE), q.text, q); };
   return new Proxy(D, { get(_, k) {
     if (k === 'form') return form;
-    if (k === 'start') return () => { const q = D.start(); if (plan[0]?.[0] === 'vor' && !q.mode) { plan.shift(); return spiele(nimm(['vor']), [], q); } return q; };
-    if (k === 'weiter') return D.weiter && ((...a) => nach(D.weiter(...a)));
+    if (k === 'start') return () => { const q = umsagen(D.start()); if (plan[0]?.[0] === 'vor' && !q.mode) { plan.shift(); return spiele(nimm(['vor']), [], q); } return q; };
+    if (k === 'weiter') return D.weiter && ((...a) => nach(umsagen(D.weiter(...a))));
     if (k === 'choose') return a => {
-      if (!st) { n++; return nach(D.choose(a)); }
+      if (!st) { n++; return nach(umsagen(D.choose(a))); }
       if (a[0] === 'stop') { const q = halt; st = halt = null; return q.mode === 'ende' ? q : D.choose(a); }
       const x = st.o[a[2]]; w.plus?.(x[2]); if (x[4]) { st = { o: x[4] }; return { text: [x[1]], mood: x[3], acts: acts(x[4]) }; }
       const q = halt; st = halt = null; if (q.mode === 'ende') return { ...q, text: [x[1]], mood: x[3] }; return n ? { ...q, text: [x[1]], mood: x[3] } : { ...q, text: kurz([x[1], ...q.text]) };

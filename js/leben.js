@@ -13,6 +13,7 @@ import { regie } from './regie.js';
 import { TIERS } from './data.js';
 import { imTeam } from './assistenz.js';
 import * as NA from './nachhall.js';
+import { abendZu } from './maklerin.js';
 import { morgens } from './folge.js';
 import { Rendezvous, RAEUME, BOEGEN, BOGEN_N, raeume } from './date.js';
 let X; export const init = x => { X = x; hooks(); };
@@ -168,8 +169,10 @@ const FLUR = ['Hinter {Z} lacht jemand, dann lacht noch jemand. Das Schild wacke
 export const flur = no => X.toast(fresh(FLUR, M.rnd).replace('{Z}', `Zimmer ${no}`));
 // ---------- Immobilien ----------
 export async function verhandle(city, i, s, o, mode) {
+  // Wer gar kein weiteres Haus führen darf, erfährt das vorher und nicht erst nach der Unterschrift
+  const nein = X.voll(city, s); if (nein && await X.modal(`<h2>Gerade ist kein Platz für ein weiteres Haus</h2><p>${nein} Einen Vertrag kannst du trotzdem schon aushandeln. Er bleibt gültig, bis du einziehen darfst.</p>`, [['Trotzdem verhandeln'], ['Später']])) return;
   const { S } = X, D = new HA.Handel(S, city, s, o, mode), q = await rede(o.p, D, { role: 'gast', sub: `${HA.TYP[o.p.typ].n[o.p.sex]}, ${D.we.d}`, bars: ['Sympathie', 'Geduld'], kind: 'lobby', stop: 'Bedenkzeit nehmen', wert: D => [D.sym, D.geduld], nah: D => (D.d.flirt || 0) * .05 });
-  karte(o.p, D); X.save(); if (q.flirt) await abend(o.p, 'zimmer', D.funke); X.save(); if (q.kind === 'ja') X.toast('Der Vertrag ist unterschrieben. Jetzt fehlt nur noch der Einzug.'); X.sel.site = i; if (X.view === 'city') X.cityLabels(); X.open('site');
+  karte(o.p, D); X.save(); if (q.flirt) await abend(o.p, 'zimmer', D.funke); X.save(); if (q.kind === 'ja' && await X.einzug(city, i)) return; X.sel.site = i; if (X.view === 'city') X.cityLabels(); X.open('site');
 }
 // Ein unterschriebener Vertrag gilt, bis du einziehst oder ihn zurückgibst
 export const zurueckgeben = o => X.ask('Vertrag zurückgeben?', `${X.E(o.p.name.split(' ')[0])} zerreißt ihn dann. Über das Haus könnt ihr danach neu reden, aber der Preis beginnt wieder beim Exposé.`, [['Behalten', () => {}], ['Zurückgeben', () => { o.deal = null; o.kennt = X.S.day; X.save(); X.draw(); }]]);
@@ -177,8 +180,9 @@ export function vertragRow() {
   const { S, H, E, eur } = X, v = H.vertrag, p = H.vermieter; if (!p || H.own !== 'miete') return H.raten ? `<h3>Kaufpreis</h3><p>Noch ${eur(H.raten.rest)} offen, ${eur(H.raten.tag)} am Tag.</p>` : ''; const wart = (H.nachTag || 0) - S.day;
   return `<h3>Mietvertrag</h3><div class="per">${X.pic(p, 'gast', 'ruhig')}<span style="color:inherit"><b>${E(p.name)}</b><span>${HA.TYP[p.typ].n[p.sex]}, ${eur(H.rent)} am Tag${v?.frei > S.day ? `, mietfrei bis Tag ${v.frei}` : v?.halb > S.day ? `, halbe Miete bis Tag ${v.halb}` : ''}${v?.umsatz ? ', halbiert, dazu 7 % Umsatz' : ''}</span></span>${mini('alt', 'Verhandeln', nachverhandeln, wart > 0)}</div>${wart > 0 ? `<p class="mut">Wieder in ${wart} Tagen.</p>` : ''}`;
 }
+// Wer eine eigene Geschichte mit dir hat, hat auch einen eigenen Abend dazu. Er kommt genau einmal
 // Der Abend nach dem Geschäft. Er wird vorgemerkt: Wer mittendrin abbricht, kann ihn später fortsetzen
-async function abend(p, ort, hitze, art = 'handel') { const { S } = X; S.abend = { p, ort, hitze, art }; X.save(); await flirt(p, ort, { art, bund: 'immo', hitze }); S.abend = null; X.save(); }
+async function abend(p, ort, hitze, art = 'handel') { const { S } = X, n = (S.mkab ??= {})[p.id] ? null : abendZu(p); S.abend = { p, ort, hitze, art }; X.save(); await flirt(p, n ? 'zimmer' : ort, { art, bund: 'immo', hitze, nacht: n }); if (n) S.mkab[p.id] = 1; S.abend = null; X.save(); }
 export function abendOffen() {
   const { S } = X, a = S.abend; if (!a) return; const N = a.p.name.split(' ')[0];
   X.queue(async () => { if (S !== X.S || !S.abend) return; const i = await X.modal(`<div class="row">${X.pic(a.p, 'abend', 'flirt')}<h2>${X.E(N)} wartet noch</h2></div><p>Ihr wart gerade auf dem Weg zu einer ganz bestimmten Adresse, als der Abend unterbrochen wurde. Die Tür steht noch offen.</p>`, [['Den Abend fortsetzen'], ['Ein andermal']]); if (i) { S.abend = null; X.save(); return; } await abend(a.p, a.ort, a.hitze, a.art); if (X.view === 'city') X.open('karte'); });

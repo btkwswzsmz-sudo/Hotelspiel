@@ -35,3 +35,9 @@ Hotelsimulator für iPhone und iPad mit echten Karten von Hamburg, Berlin, Münc
 - `js/blase.js`: zerlegt jeden Text in gesprochene Worte mit Sprecher und Erzählung; `stage()` in `js/main.js` zeigt daraus Sprechblasen mit Namen, blättert lange Texte um und wählt den Schauplatz (`ortIn` in `js/detail.js`, Bilder in `assets/buehne.webp`, 5 mal 4)
 - `tools/orte.py`: wählt 60 Gebäude je Stadt. Die ersten zwölf behalten ihre Nummer, weil Spielstände sie speichern
 - `js/stimme_werk.js`: zehn eigene Stimmen, im Gerät gerechnet (`assets/stimme`, erzeugt mit `tools/stimmen.py`); `js/klang.js` spielt sie ab und fällt sonst auf die Systemstimme zurück
+
+## Maklerin und Einzug
+
+- `js/maklerin.js`: Begrüßungen, Verhandlungsszenen und sechs Geschichten in je drei Kapiteln mit eigenem Abend. Der Stand liegt an der Person (`p.mk`).
+- Nach der Unterschrift öffnet `einzug()` in `js/main.js` sofort den Einzug. Offene Verträge werden beim Start angeboten und stehen auf der Karte.
+- Test: `node tests/maklerin.test.mjs`

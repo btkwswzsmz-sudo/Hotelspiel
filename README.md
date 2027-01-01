@@ -21,6 +21,7 @@ Hotelsimulator für iPhone und iPad mit echten Karten von Hamburg, Berlin, Münc
 - `js/jobs.js`: Stellenanzeigen, Bewerbungen, Vorstellungsgespräche (Test: `tests/jobs.test.mjs`)
 - `js/casino.js`, `js/tisch.js`, `js/tisch3d.js`: Schwarzgeldcasino (Regeln, schwarze Kasse, Razzien, Mitspieler und Tischtexte; Leitung und Tische zum Mitspielen; 3D-Tische mit Kessel, Karten und Jetons; Test: `tests/casino.test.mjs`)
 - `js/haus.js`, `js/salon.js`, `js/hausview.js`: Klientel je Haus, Verkauf an Mitbewerber, Bordell als eigenes Gewerbe (Regeln, Gespräche, Ansichten; Test: `tests/haus.test.mjs`)
+- `js/name.js`: setzt deinen Namen beim Anzeigen in die Sprechblasen (Du: Vorname, Sie: je nach Wunsch). Felder: `S.player`, `S.anr`, `S.nach`. Die Texte selbst bleiben ohne Platzhalter
 - `js/folge.js`: der rote Faden. Ein Zustand (Kleidung, Lage, Kuss, Decke) läuft durch Flirt und Abend, filtert jeden Textbaustein und bestimmt das Bild (`sicht()`). `KLEIDUNG` sagt, was jede Figur trägt. Neue Texte mit Kleidung oder Bett brauchen nichts weiter, neue Begebenheiten nur einen Eintrag in `MOTIV` (Test: `tests/faden.test.mjs`)
 - Verträge: `o.deal` ist unterschrieben, `o.merkA[miete|kauf]` ist der Stand der Verhandlung, `o.kennt` ein Streit. `js/handel.js` `fortsetzen()` nimmt den Faden wieder auf
 - `tools/naehe.py`: zeichnet Bettdecke und Strumpf

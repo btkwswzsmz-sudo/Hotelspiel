@@ -273,7 +273,7 @@ function endDay(S, h) {
   const use = h.guests.length / Math.max(6, roomCount(h)); for (const k in a) if (a[k]) h.cond[k] = Math.max(5, h.cond[k] - .05 - .10 * use); h.fc = h.fc.map((c, i) => h.floors[i] ? Math.max(5, c - .04 - .11 * use) : c);
   if (h.boostDays && !--h.boostDays) h.boost = 1; h.gossip = clamp(h.gossip - 1.2 + (h.open ? profil(h).ger || 0 : 0));
   if (h.gossip > 65 && schutz(S, h, 'presse')) { h.gossip -= 22; hooks.toast(`Über ${h.name} hätte etwas in der Zeitung gestanden. ${h.gunst.presse.name} hat es im Papierkorb vergessen.`); }
-  if (h.gossip > 65 && rnd() < .3) { const f = h.licence ? 600 : 2800; pay(S, h, 'Bußgeld', f); h.rating = Math.max(1, h.rating - .12); h.gossip -= 30; hooks.toast(`Das Séparée von ${h.name} ist Stadtgespräch: ${f} € Bußgeld und ein Kratzer im Ruf.`); }
+  if (h.gossip > 65 && rnd() < .3) { const f = h.licence ? 600 : 2800; pay(S, h, 'Bußgeld', f); h.rating = Math.max(1, h.rating - .12); h.gossip -= 30; hooks.toast(`Die Gerüchte über ${h.name} sind Stadtgespräch: ${f} € Bußgeld und ein Kratzer im Ruf.`); }
   if (h.typ === 'bordell') bdDay(S, h); else { shDay(S, h); spzDay(S, h); gunstDay(S, h); clubDay(S, h); casinoDay(S, h); nachtDay(S, h); }
   if (h.manager) managerDay(S, h);
   if (h.guests.length || h.open) addXp(S, Math.min(20, h.guests.length * .4));

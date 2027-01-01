@@ -1,6 +1,6 @@
 // Regie: gibt jedem Gespräch einen eigenen Aufbau. Vor, in und nach dem eigentlichen Thema passieren kleine Szenen, die keinem festen Muster folgen.
 // Ein Gedächtnis (S.regie) sorgt dafür, dass sich weder die Abfolge noch die Szene in nächster Zeit wiederholt.
-import { fresh, nochmal } from './frisch.js';
+import { fresh } from './frisch.js';
 import { zieh } from './verlauf.js';
 import { EIGEN, ANDERS, MUSTER } from './einschub.js';
 import { wesen, MOMENT } from './wesen.js';
@@ -26,8 +26,8 @@ export const STUECKE = [
   ['v_kein', 'vor', '*', 'ernst', ['„Kein Kaffee, kein Wetter, keine Höflichkeiten“, sagt {N} schon in der Tür. „Ich bin heute ungeduldig. Fangen Sie bitte mit dem Schwierigen an.“'], [
     ['„Gut. Dann sage ich Ihnen gleich, was mir Sorgen macht.“', 'Du sagst es in zwei Sätzen. {N} nickt dreimal. „Danke. Das war mehr als in den letzten fünf Terminen zusammen.“', 9, 'warm'],
     ['„Das Schwierige sind meistens die Leute, die keinen Kaffee wollen.“', 'Ein Mundwinkel zuckt. „Gut. Einen. Schwarz.“', 5, 'laecheln'],
-    ['„Eins nach dem anderen.“', '{N} trommelt mit den Fingern auf die Armlehne. Vierachteltakt.', -3, 'skeptisch']]],
-  ['v_falsch', 'vor', 'gl', 'staunen', ['„Sie sind also der neue Klavierstimmer“, sagt {N} und zeigt auf deine Aktentasche. „Endlich.“'], [
+    ['„Eins nach dem anderen.“', '{N} trommelt mit den Fingern auf die Armlehne. Im Viervierteltakt.', -3, 'skeptisch']]],
+  ['v_falsch', 'vor', 'gl', 'staunen', ['{N} hört nur deine Schritte und schaut gar nicht erst auf. „Sind Sie der Klavierstimmer? Na endlich.“'], [
     ['Einen Ton anschlagen und wissend nicken', '„Und?“, fragt {N} andächtig. „Verstimmt“, sagst du. „Aber charmant.“ Als sich alles klärt, kann {N} dir nicht mehr böse sein.', 8, 'froh'],
     ['„Ich bin der Mensch, dem das Klavier gehört.“', '{N} wird rot bis zum Haaransatz. „Dann haben Sie mein Beileid.“', 5, 'laecheln'],
     ['„Wir haben gar kein Klavier.“', 'Ihr dreht euch beide um. Da steht eines. Niemand weiß, seit wann.', 6, 'staunen']]],
@@ -43,33 +43,33 @@ export const STUECKE = [
     ['„Haben Sie jemandem etwas zu verzeihen?“', '{N} liest die Karte zweimal. „Ungefähr vier Leuten. Das grenzt es nicht ein.“', 6, 'froh'],
     ['Den Strauß zur Seite schieben und weiterreden', '„Sie sind nicht einmal neugierig“, stellt {N} fest. Es klingt halb nach Vorwurf, halb nach Respekt.', 2, 'skeptisch'],
     ['„Nehmen Sie ihn mit. Irgendwer sollte sich heute freuen.“', '{N} hält die Nase in die Pfingstrosen und sagt eine Weile nichts Geschäftliches.', 9, 'warm']]],
-  ['s_anruf', 'stoer', '*', 'ernst', ['{Sein} Telefon vibriert über den Tisch wie ein kleines Tier. „Meine Mutter“, sagt {N} tonlos. „Wenn ich nicht drangehe, kommt sie her.“'], [
-    ['„Gehen Sie ran. Ich habe auch eine.“', 'Du hörst nur eine Seite: „Ja. Nein. Ja, ich esse.“ Danach ist {N} zehn Jahre jünger und deutlich freundlicher.', 9, 'warm'],
+  ['s_anruf', 'stoer', '*', 'ernst', ['Das Telefon von {N} vibriert über den Tisch wie ein kleines Tier. „Meine Mutter“, sagt {N} tonlos. „Wenn ich nicht drangehe, kommt sie her.“'], [
+    ['„Gehen Sie ran. Ich habe auch eine.“', '„Ja. Nein. Ja, ich esse“, sagt {N} ins Telefon. Danach ist {N} zehn Jahre jünger und deutlich freundlicher.', 9, 'warm'],
     ['„Geben Sie her.“', 'Du redest vier Minuten mit der Mutter. {N} hat jetzt Sonntag Gulasch, und du auch.', 11, 'staunen', [['„Muss ich etwas mitbringen?“', '„Hunger“, sagt {N}. „Und eine sehr gute Ausrede, falls sie nach Enkeln fragt.“', 5, 'froh'], ['„Ich esse kein Fleisch.“', '{N} wird blass. „Das sagen Sie ihr selbst.“', 2, 'staunen']]],
     ['„Wir sind mitten im Gespräch.“', '{N} drückt sie weg. Es dauert keine Minute, bis die Rezeption anruft.', -3, 'traurig']]],
-  ['s_alarm', 'stoer', '*', 'staunen', ['Irgendwo schrillt der Rauchmelder. Dann hört man eine Stimme rufen: „Es ist nur Toast!“ Und dann, etwas leiser: „Es war nur Toast.“'], [
+  ['s_alarm', 'stoer', '*', 'staunen', ['Irgendwo schrillt der Rauchmelder. „Es ist nur Toast!“, ruft der Koch von weit her. Dann wird es kurz still. „Es war nur Toast“, ruft der Koch, etwas leiser.'], [
     ['Gemeinsam nachsehen gehen', 'Ihr steht zu zweit vor einem schwarzen Viereck. {N} spricht ein paar würdige Worte. Auf dem Rückweg redet ihr plötzlich ganz anders miteinander.', 8, 'froh'],
     ['Sitzen bleiben. „Das Team schafft das.“', '„So viel Vertrauen hätte ich gern“, sagt {N}. Es riecht nach Vertrauen und ein bisschen nach Kohle.', 5, 'laecheln'],
-    ['Aufspringen und losrennen', 'Als du zurückkommst, hat {N} für dich weiter mitgeschrieben. Mit kleiner Zeichnung.', 3, 'warm']]],
+    ['Aufspringen und losrennen', 'Als du zurückkommst, hat {N} dir eine kleine Zeichnung auf den Block gemalt: ein Toast mit Feuerwehrhelm.', 3, 'warm']]],
   ['s_katze', 'stoer', '*', 'staunen', ['Eine fremde Katze spaziert herein, springt auf den Schreibtisch und setzt sich auf genau das Papier, um das es geht.'], [
     ['„Sie hat gewisse Einwände.“', '„Berechtigte“, sagt {N} und krault der Gegenseite das Kinn.', 7, 'froh'],
     ['Die Katze vorsichtig hochheben', 'Sie macht sich drei Meter lang. {N} kommt dir zu Hilfe, eure Hände treffen sich in sehr viel Fell.', 7, 'laecheln'],
-    ['Um die Katze herum weiterverhandeln', 'Ab jetzt spricht {N} jeden zweiten Satz mit der Katze. Sie bekommt die besseren Antworten.', 5, 'warm']]],
+    ['Um die Katze herum einfach weiterreden', 'Ab jetzt spricht {N} jeden zweiten Satz mit der Katze. Sie bekommt die besseren Antworten.', 5, 'warm']]],
   ['s_wette', 'stoer', '*', 'froh', ['Vor dem Fenster versucht jemand, einen Lieferwagen in eine viel zu kleine Lücke zu setzen. {N} unterbricht sich mitten im Satz. „Das schafft er nie.“'], [
-    ['„Doch. Fünf Euro.“', 'Er schafft es. Beim neunten Mal. {N} zahlt mit einer Verbeugung und einem Schein, der nach Parfüm riecht.', 8, 'froh'],
-    ['„Einverstanden. Nie.“', 'Er schafft es. Ihr applaudiert beide, das Fenster ist offen, der Fahrer verbeugt sich.', 7, 'froh'],
+    ['„Doch. Fünf Euro.“', 'Der Fahrer schafft es. Beim neunten Mal. {N} zahlt mit einer Verbeugung und einem Schein, der nach Parfüm riecht.', 8, 'froh'],
+    ['„Einverstanden. Nie.“', 'Der Fahrer schafft es. Ihr reißt das Fenster auf und applaudiert, und er verbeugt sich.', 7, 'froh'],
     ['Den Vorhang zuziehen', '„Spielverderber“, murmelt {N} und hört dir die nächsten zwei Minuten nur mit einem Ohr zu.', -4, 'skeptisch']]],
   ['o_dach', 'ort', '*', 'ruhig', ['„Hier drin fällt mir nichts Gutes ein“, sagt {N}. „Haben Sie irgendwo Luft?“'], [
-    ['Aufs Dach', 'Oben ist die Stadt laut und das Gespräch leise. {N} lehnt sich an den Schornstein. „Hier. Hier kann man ehrlich sein.“', 9, 'warm', [['„Dann fangen Sie an.“', '„Ich hatte mir vorgenommen, Sie nicht zu mögen“, sagt {N}. „Es läuft schlecht.“', 6, 'laecheln'], ['Einfach nebeneinander schauen', 'Vier Minuten Dächer. Danach klingt jede Zahl freundlicher.', 7, 'warm']]],
-    ['Durch die Küche nach hinten', '{N} klaut im Vorbeigehen eine Kirsche. Der Hof riecht nach Regen und Knoblauch. „Besser“, mit vollem Mund.', 7, 'froh'],
+    ['Aufs Dach', 'Oben ist die Stadt laut und das Gespräch leise. {N} lehnt sich an den Schornstein. „Hier. Hier kann man ehrlich sein.“', 9, 'warm', [['„Dann fangen Sie an.“', '„Ich hatte mir vorgenommen, Sie nicht zu mögen“, sagt {N}. „Es läuft schlecht.“', 6, 'laecheln'], ['Einfach nebeneinander schauen', 'Vier Minuten Dächer. Auf dem Weg zurück nach unten klingt jeder Satz freundlicher.', 7, 'warm']]],
+    ['Durch die Küche nach hinten', '{N} klaut im Vorbeigehen eine Kirsche. Der Hof riecht nach Regen und Knoblauch. „Besser“, sagt {N} mit vollem Mund.', 7, 'froh'],
     ['Das Fenster öffnen', 'Es klemmt. Ihr zieht zu zweit. Es geht auf, und zwar ganz, mit Rahmen.', 6, 'staunen']]],
   ['o_gang', 'ort', '*', 'ruhig', ['„Laufen wir ein Stück?“, fragt {N} und ist schon halb aus der Tür. „Ich denke mit den Füßen.“'], [
     ['Mitgehen und das Tempo {N} überlassen', 'Flur, Treppe, Flur. Bei der dritten Runde grüßt euch das Zimmermädchen mit „Schon wieder“. Es redet sich leichter, wenn man nicht angesehen wird.', 8, 'warm'],
     ['„Einmal um den Block. Wer zuerst müde wird, gibt nach.“', 'Ihr werdet beide nicht müde. Ihr werdet nur ehrlicher.', 7, 'froh'],
-    ['„Ich denke mit dem Sessel.“', '{N} läuft allein im Kreis, um dich herum, wie ein sehr höflicher Hai.', 0, 'laecheln']]],
+    ['„Ich denke am besten im Sitzen.“', '{N} läuft allein im Kreis, um dich herum, wie ein sehr höflicher Hai.', 0, 'laecheln']]],
   ['o_lift', 'ort', '*', 'staunen', ['Ihr wollt nur kurz nach oben. Der Aufzug will nicht. Zwischen zwei Etagen bleibt er stehen und brummt nachdenklich.'], [
     ['„Dann reden wir eben hier.“', 'Auf dem Boden sitzend, Rücken an der Wand. Ohne Tisch dazwischen fällt {N} der vorbereitete Text nicht mehr ein. Zum Glück.', 9, 'warm'],
-    ['Den Notruf drücken und einen Witz machen', '„Hausmeister“, knackt es. „Ich hab’s gehört. Der war nicht gut.“ {N} fand ihn gut.', 6, 'froh'],
+    ['Den Notruf drücken und einen Witz machen', '„Ich hab’s gehört“, sagt der Hausmeister aus dem Lautsprecher. „Der war nicht gut.“ {N} fand den Witz gut.', 6, 'froh'],
     ['Nervös auf alle Knöpfe drücken', '{N} legt dir ruhig eine Hand auf den Arm. „Atmen.“ Ihr haltet danach in jedem Stockwerk.', 4, 'laecheln']]],
   ['t_warum', 'tausch', '*', 'skeptisch', ['{N} klappt die Unterlagen zu. „Jetzt frage ich. Warum machen Sie das hier eigentlich? Bitte nicht die Antwort für die Zeitung.“'], [
     ['„Weil ich es liebe, wenn abends in allen Fenstern Licht ist.“', '{N} sieht dich eine Weile an, als hätte jemand in dir gerade auch eines angemacht.', 10, 'warm'],
@@ -84,7 +84,7 @@ export const STUECKE = [
     ['„Fragen Sie sie doch.“', '{N} ruft tatsächlich in den Flur hinaus. Drei Stimmen antworten gleichzeitig. Zwei davon schmeichelhaft.', 9, 'froh'],
     ['Zu lange nachdenken', '„Gründlich, langsam und verdächtig“, sagt {N}. Es sind immerhin auch drei.', 1, 'laecheln']]],
   ['t_seite', 'tausch', 'gl', 'ruhig', ['{N} zieht den Stuhl um den Tisch herum und setzt sich neben dich. „So. Jetzt sehen wir beide dasselbe. Was würden Sie an meiner Stelle tun?“'], [
-    ['Ehrlich beide Seiten aufzählen', 'Du redest dir selbst zwei gute Argumente weg. {N} hört das und rückt dafür einen halben Schritt näher an deine Seite. In jeder Hinsicht.', 9, 'warm'],
+    ['Ehrlich beide Seiten aufzählen', 'Du redest dir selbst zwei gute Argumente weg. {N} hört das und rückt den Stuhl dafür ein Stück näher an deinen. Mehr Zustimmung geht kaum.', 9, 'warm'],
     ['„Ich würde Ja sagen und mich dann freuen.“', '„Das ist verdächtig kurz“, findet {N}. Aber gelächelt wird trotzdem.', 4, 'laecheln'],
     ['„Ich würde mir einen besseren Stuhl suchen.“', 'Er quietscht wirklich fürchterlich. Ihr tauscht. Jetzt quietschst du.', 6, 'froh']]],
   ['h_pause', 'still', '*', 'ruhig', ['{N} hört auf zu reden. Mitten im Raum steht auf einmal eine Stille, die niemand bestellt hat.'], [
@@ -96,7 +96,7 @@ export const STUECKE = [
     ['„Und? Ein Original?“', '„Mindestens eine sehr frühe Kopie.“ Da ist es, das Lächeln.', 7, 'froh'],
     ['Wegsehen', 'Auf dem Boden liegt eine Büroklammer. Du kennst sie jetzt gut.', -4, 'skeptisch']]],
   ['p_muenze', 'spiel', '*', 'froh', ['{N} holt eine alte Münze hervor. „Wir spielen um den nächsten ehrlichen Satz. Kopf, Sie. Zahl, ich.“'], [
-    ['Werfen', 'Zahl. {N} verzieht das Gesicht. „Also gut. Ich habe schon gestern zu Hause erzählt, dass es mit uns klappt.“', 9, 'staunen'],
+    ['Werfen', 'Zahl. {N} verzieht das Gesicht. „Also gut. Ich habe gestern zu Hause erzählt, dass ich mich auf das Gespräch mit Ihnen freue.“', 9, 'staunen'],
     ['„Ich sage ihn auch so.“', 'Du sagst ihn. {N} steckt die Münze weg, sie wird nicht mehr gebraucht.', 10, 'warm'],
     ['Die Münze prüfen', 'Zweimal Zahl. „Erwischt“, sagt {N} fröhlich. „Die meisten merken es erst nach Jahren.“', 7, 'froh']]],
   ['p_schere', 'spiel', '*', 'froh', ['„Wir drehen uns im Kreis“, sagt {N} und hält eine Faust hoch. „Schere, Stein, Papier. Wer verliert, gibt in der nächsten Kleinigkeit nach.“'], [
@@ -108,7 +108,7 @@ export const STUECKE = [
     ['„Die Tauben.“', 'In diesem Moment landet eine auf dem Fensterbrett. {N} sitzt schneller auf dem Schrank, als jemand lügen kann.', 7, 'staunen'],
     ['„Ich hoffe, der dritte Satz.“', '„Das“, sagt {N} und sieht auf die Papiere, „war zu einfach.“', 9, 'flirt']]],
   ['e_gross', 'erz', '*', 'warm', ['{N} dreht einen Zuckerwürfel zwischen den Fingern. „Meine Großmutter hatte eine Pension. Sechs Zimmer, ein Bad. Wissen Sie, was sie nach jedem Gast getan hat?“'], [
-    ['„Das Bett bezogen?“', '„Den Kopf auf das Kissen gelegt. Eine Minute. Um zu hören, ob das Zimmer traurig ist.“ Danach ist der Preis von irgendetwas nicht mehr das Wichtigste im Raum.', 8, 'warm', [['„Machen wir das hier auch?“', '„Sie sollten“, sagt {N}. „Zimmer zwölf seufzt.“', 6, 'laecheln'], ['„Ich hätte sie gern gekannt.“', '„Sie hätte Sie sofort arbeiten lassen“, sagt {N}. Es ist ein Kompliment.', 8, 'warm']]],
+    ['„Das Bett bezogen?“', '„Den Kopf auf das Kissen gelegt. Eine Minute. Um zu hören, ob das Zimmer traurig ist.“ Danach sprecht ihr beide eine Weile leiser.', 8, 'warm', [['„Machen wir das hier auch?“', '„Sie sollten“, sagt {N}. „Zimmer zwölf seufzt.“', 6, 'laecheln'], ['„Ich hätte sie gern gekannt.“', '„Sie hätte Sie sofort arbeiten lassen“, sagt {N}. Es ist ein Kompliment.', 8, 'warm']]],
     ['„Den Aschenbecher gezählt?“', '„Auch“, lacht {N}. „Sie war sentimental, nicht dumm.“', 6, 'froh'],
     ['„Schöne Geschichte. Zurück zum Thema.“', 'Der Zuckerwürfel fällt in die Tasse. „Natürlich“, sagt {N}. „Das Thema.“', -7, 'traurig']]],
   ['e_dieb', 'erz', '*', 'froh', ['„Kennen Sie den Mann mit den siebzehn Bademänteln?“, fragt {N} und rückt näher. „Er hat sie übereinander angezogen. Im August.“'], [
@@ -138,6 +138,10 @@ export const STUECKE = [
 ];
 // Abfolgen: Zahl = nach wie vielen deiner Antworten die Szene kommt
 const FORMEN = [[], [['vor']], [['mitte', 1]], [['mitte', 2]], [['vor'], ['mitte', 2]], [['mitte', 1], ['mitte', 3]], [['ab']], [['vor'], ['ab']], [['mitte', 2], ['ab']], [['mitte', 3]], [['vor'], ['mitte', 1], ['mitte', 4]], [['mitte', 1], ['ab']]];
+// Antworten, die nur zur gerade geschilderten Lage passen: Hier darf keine andere Szene dazwischen
+const EIGENE = new Set(['w', 'p', 'klar', 'spiel', 'ueber', 'fk', 'weiter', 'stimmt', 'falsch']);
+// Kommt die Figur im ersten Satz gerade erst an, passt keine Vorszene davor (beim Bewerbungsgespräch ersetzt die Vorszene die Ankunft). Ist am Schluss schon jemand gegangen oder Zeit vergangen, passt kein Abschied mehr
+const ANKUNFT = /wartet schon|steht mit einem|in der Lobby|am Empfang|Schon wieder Sie|misst dein Büro|salutiert/, SCHLUSS = /Um (elf|vier|Mitternacht)|Am (nächsten|Morgen|Abend)|Tür ins Schloss|Die Tür (fällt|schließt)|Als die Tür|An der Tür|an der Tür|in der Tür|Später|Minuten später|nimmt den Mantel|geht ohne Gruß|vom Likör|Erst auf der Treppe/;
 const MITTE = ['stoer', 'ort', 'tausch', 'still', 'spiel', 'erz'], rnd = Math.random;
 const merk = (L, x, n) => { L.push(x); while (L.length > n) L.shift(); };
 // w: { S, wer: g|t|l, plus(v) }; liefert ein Gespräch mit derselben Bedienung wie D (start, choose)
@@ -146,23 +150,24 @@ const umsagen = q => { if (q?.acts) q.acts = q.acts.map(a => { const t = a[1]; i
 export function regie(D, w) {
   const S = w.S, R = S.regie ??= { f: [], s: [], a: [] }, frei = FORMEN.map((_, i) => i).filter(i => !R.f.slice(-7).includes(i)), form = frei[Math.floor(rnd() * frei.length)]; merk(R.f, form, 12);
   const plan = FORMEN[form].map(x => [...x]), eigen = EIGEN[w.eigen]; if (w.nur) plan.length = 0; if (eigen) { for (const p of plan) if (p[0] === 'mitte') p[2] = rnd() < .5; const a = 1 + Math.floor(rnd() * 2); plan.push(['mitte', a, 1]); if (rnd() < .6) plan.push(['mitte', a + 1 + Math.floor(rnd() * 2), 1]); }
-  const holen = () => { const k = zieh(S, 'e' + w.eigen, eigen.map(e => e[0])), e = eigen.find(x => x[0] === k); return [e[0], 'eigen', '*', e[1], [e[2]], e[3].slice().sort(() => rnd() - .5)]; }; let n = 0, halt = null, st = null, off = ''; const nimm = arten => {
+  const holen = () => { const k = zieh(S, 'e' + w.eigen, eigen.map(e => e[0])), e = eigen.find(x => x[0] === k); return [e[0], 'eigen', '*', e[1], [e[2]], e[3].slice().sort(() => rnd() - .5)]; }; let n = 0, halt = null, st = null, off = []; const nimm = arten => {
     let L = STUECKE.filter(s => arten.includes(s[1]) && (s[2] === '*' || s[2].includes(w.wer)) && !(R.a.at(-1) === s[1] && arten.length > 1)); const neu = L.filter(s => !R.s.includes(s[0])); if (neu.length) L = neu; const s = fresh(L.map(s => s[0]), rnd), q = STUECKE.find(x => x[0] === s); merk(R.s, s, 22); if (arten.length > 1) merk(R.a, q[1], 3); return q;
   };
   const acts = o => o.map((x, i) => ['regie', x[0], i]), kurz = T => T.filter(Boolean),
-    // Steht am Ende eine Frage, wartet sie, bis die kleine Szene vorbei ist, und wird dann erst gestellt
-    frage = q => { const t = q.text?.at(-1) || ''; return /\?“?[^„?]{0,40}$/.test(t) ? t : ''; };
-  const spiele = (s, vor, q) => { halt = q; if (vor.length > 1 && !q.mode && frage(q)) { off = vor.at(-1); vor = vor.slice(0, -1); } else off = ''; st = { o: s[5] }; return { text: kurz([...vor, ...s[4]]), mood: s[3], acts: acts(s[5]) }; };
-  const nach = q => { if (!q) return q; if (q.mode === 'ende') { const p = plan.find(p => p[0] === 'ab'); if (p && q.kind !== 'abbruch' && !q.flirt && q.mood !== 'sauer' && q.mood !== 'traurig') { plan.length = 0; return spiele(nimm(['ab']), q.text.slice(0, 2), q); } return q; } if (q.mode) return q; const i = plan.findIndex(p => p[0] === 'mitte' && p[1] <= n); if (i < 0) return q; if (frage(q) && q.text.length < 2) return q; const [, , e] = plan.splice(i, 1)[0]; const m = w.p && !w.p.wm && rnd() < .6 && MOMENT[wesen(w.p, S)?.k]; if (m) { w.p.wm = 1; return spiele(['m_' + w.p.w, 'eigen', '*', m[0], [m[1]], m[2].slice().sort(() => rnd() - .5)], q.text, q); } return spiele(e && eigen ? holen() : nimm(MITTE), q.text, q); };
+    // Was noch beantwortet werden muss, wartet, bis die kleine Szene vorbei ist, und kommt dann erst zur Sprache:
+    // eine Frage am Ende oder, wenn die Antworten zu genau dieser Lage gehören (EIGENE), alles nach der ersten Reaktion
+    halten = q => { const T = kurz(q.text || []); return q.acts?.some(a => EIGENE.has(a[0])) ? T.slice(1) : /\?“?[^„?]{0,40}$/.test(T.at(-1) || '') ? T.slice(-1) : null; };
+  const spiele = (s, vor, q) => { halt = q; vor = kurz(vor); off = vor.length && !q.mode && halten(q) || []; vor = vor.slice(0, vor.length - off.length); st = { o: s[5] }; return { text: kurz([...vor, ...s[4]]), mood: s[3], acts: acts(s[5]) }; };
+  const nach = q => { if (!q) return q; if (q.mode === 'ende') { const p = plan.find(p => p[0] === 'ab'); if (p && !SCHLUSS.test(q.text.join(' ')) && q.kind !== 'abbruch' && !q.flirt && q.mood !== 'sauer' && q.mood !== 'traurig') { plan.length = 0; return spiele(nimm(['ab']), q.text.slice(0, 2), q); } return q; } if (q.mode) return q; const i = plan.findIndex(p => p[0] === 'mitte' && p[1] <= n); if (i < 0) return q; if (halten(q) && kurz(q.text).length < 2) return q; const [, , e] = plan.splice(i, 1)[0]; const m = w.p && !w.p.wm && rnd() < .6 && MOMENT[wesen(w.p, S)?.k]; if (m) { w.p.wm = 1; return spiele(['m_' + w.p.w, 'eigen', '*', m[0], [m[1]], m[2].slice().sort(() => rnd() - .5)], q.text, q); } return spiele(e && eigen ? holen() : nimm(MITTE), q.text, q); };
   return new Proxy(D, { get(_, k) {
     if (k === 'form') return form;
-    if (k === 'start') return () => { const q = umsagen(D.start()); if (plan[0]?.[0] === 'vor' && !q.mode) { plan.shift(); return spiele(nimm(['vor']), [], q); } return q; };
+    if (k === 'start') return () => { const q = umsagen(D.start()); if (plan[0]?.[0] === 'vor' && !q.mode) { plan.shift(); if (w.wer === 't' && q.text.length > 1 && q.acts[0]?.[0] !== 'weiter') q.text = q.text.slice(1); else if (ANKUNFT.test(q.text.join(' '))) return q; return spiele(nimm(['vor']), [], q); } return q; };
     if (k === 'weiter') return D.weiter && ((...a) => nach(umsagen(D.weiter(...a))));
     if (k === 'choose') return a => {
       if (!st) { n++; return nach(umsagen(D.choose(a))); }
       if (a[0] === 'stop') { const q = halt; st = halt = null; return q.mode === 'ende' ? q : D.choose(a); }
       const x = st.o[a[2]]; w.plus?.(x[2]); if (x[4]) { st = { o: x[4] }; return { text: [x[1]], mood: x[3], acts: acts(x[4]) }; }
-      const q = halt; st = halt = null; if (q.mode === 'ende') return { ...q, text: [x[1]], mood: x[3] }; return n ? { ...q, text: [x[1], nochmal(off) || off].filter(Boolean), mood: x[3] } : { ...q, text: kurz([x[1], ...q.text]) };
+      const q = halt; st = halt = null; if (q.mode === 'ende') return { ...q, text: [x[1]], mood: x[3] }; return n ? { ...q, text: [x[1], ...off], mood: x[3] } : { ...q, text: kurz([x[1], ...q.text]) };
     };
     const v = D[k]; return typeof v === 'function' ? v.bind(D) : v;
   }, set(_, k, v) { D[k] = v; return true; } });
@@ -171,14 +176,14 @@ export function regie(D, w) {
 // ---------- Personalgespräche: kleine Szenen statt immer Satz und Antwort. Gleiche Bauweise, Wirkung auf die Stimmung ----------
 export const TEAM = {
   lob: [
-    ['laecheln', ['Du findest {N} im Lager, auf einer Kiste, mit einem Käsebrot. „Ich hab Pause!“, kommt es sofort.'], [['„Bleib sitzen. Ich wollte nur sagen, dass du gerade der Grund bist, warum es läuft.“', '{N} kaut sehr langsam weiter, damit niemand sieht, was das macht.', 9, 'warm', [['Dich daneben auf die zweite Kiste setzen', 'Du bekommst die Hälfte vom Käsebrot. Es ist das beste Personalgespräch des Monats.', 5, 'froh'], ['Gehen, bevor es peinlich wird', 'Hinter dir raschelt Papier, dann ein sehr leises „Ja!“.', 3, 'froh']]], ['„Gute Arbeit gestern.“', '„Welche davon?“, fragt {N}. Du weißt es nicht mehr genau. Ihr lacht.', 5, 'froh']]],
+    ['laecheln', ['Du findest {N} im Lager, auf einer Kiste, mit einem Käsebrot. „Ich hab Pause!“, kommt es sofort.'], [['„Bleib sitzen. Ich wollte nur sagen, dass du gerade der Grund bist, warum es läuft.“', '{N} kaut sehr langsam weiter, damit niemand sieht, wie sehr das freut.', 9, 'warm', [['Dich daneben auf die zweite Kiste setzen', 'Du bekommst die Hälfte vom Käsebrot. Es ist das beste Personalgespräch des Monats.', 5, 'froh'], ['Gehen, bevor es peinlich wird', 'Hinter dir raschelt Papier, dann ein sehr leises „Ja!“.', 3, 'froh']]], ['„Gute Arbeit gestern.“', '„Welche davon?“, fragt {N}. Du weißt es nicht mehr genau. Ihr lacht.', 5, 'froh']]],
     ['staunen', ['Du liest vor versammelter Mannschaft einen Gästebrief vor. Bei der Stelle „ein Engel mit Augenringen“ schauen alle auf {N}.'], [['Weiterlesen, bis zum Schluss', 'Applaus. {N} verbeugt sich so tief, dass etwas aus der Tasche fällt. Es ist der Generalschlüssel, der seit Tagen gesucht wird.', 10, 'froh'], ['Den Brief überreichen', 'Abends hängt er gerahmt im Spind. Leicht schief, sehr sichtbar.', 9, 'warm']]],
     ['ruhig', ['„Bevor du etwas sagst“, sagt {N}, „ich war’s. Egal was. Ich war’s bestimmt.“'], [['„Stimmt. Du warst es. Und es war großartig.“', 'Es dauert, bis das ankommt. Dann breitet es sich im ganzen Gesicht aus.', 10, 'froh'], ['„Interessant. Erzähl mir mehr.“', 'Du erfährst drei Dinge, von denen du nichts wusstest. Dann lobst du trotzdem.', 6, 'staunen']]],
   ],
   kritik: [
     ['ernst', ['Du legst wortlos ein Handtuch auf den Tisch, auf dem der Abdruck eines Bügeleisens zu sehen ist. {N} betrachtet es lange. „Moderne Kunst?“'], [['„Reden wir darüber, was da los war.“', 'Es waren vier Zimmer gleichzeitig und ein Anruf aus der Schule. Danach redet ihr über den Plan, nicht über das Handtuch.', 4, 'warm'], ['„Das ziehe ich dir ab.“', '„Dann will ich es aber behalten“, sagt {N} kühl und faltet es sauber zusammen.', -9, 'sauer'], ['„Signier es.“', '{N} signiert. Ihr einigt euch, dass die Serie bei Nummer eins endet.', 5, 'froh']]],
     ['skeptisch', ['„Ich weiß, was jetzt kommt“, sagt {N}. „Erst sagst du etwas Nettes, dann das Eigentliche, dann wieder etwas Nettes.“'], [['„Gut. Dann nur das Eigentliche.“', 'Drei Sätze, kein Zucker. {N} nickt. „Das kann ich ändern. Danke, dass du mir die Watte ersparst.“', 3, 'ernst'], ['„Du hast übrigens schöne Schuhe.“', '„Da ist es ja“, stöhnt {N}, muss aber grinsen. Das Eigentliche kommt trotzdem an.', 2, 'laecheln'], ['„Setz dich einfach hin und hör zu.“', '{N} setzt sich und hört zu. Mehr aber auch nicht.', -8, 'sauer']]],
-    ['traurig', ['„Der Gast aus der Neun hat recht“, sagt {N}, ehe du den Mund aufmachst. „Ich habe ihn vergessen. Einfach vergessen. Er saß eine Stunde da.“'], [['„Und was machst du morgen anders?“', '{N} zieht einen Zettel aus der Tasche. Es stehen schon fünf Punkte darauf.', 5, 'ruhig'], ['„Hast du es ihm gesagt?“', '„Mit Kuchen.“ Der Gast hat inzwischen verlängert.', 6, 'warm'], ['„Das darf nicht passieren.“', '„Weiß ich.“ Der Blick bleibt am Boden. Du hättest es dir sparen können.', -7, 'traurig']]],
+    ['traurig', ['„Der Gast aus der Neun hat recht“, sagt {N}, ehe du den Mund aufmachst. „Ich habe ihn vergessen. Einfach vergessen. Er saß eine Stunde da.“'], [['„Und was machst du morgen anders?“', '{N} zieht einen Zettel aus der Tasche. Es stehen schon fünf Punkte darauf.', 5, 'ruhig'], ['„Hast du dich bei ihm entschuldigt?“', '„Mit Kuchen.“ Der Gast hat inzwischen verlängert.', 6, 'warm'], ['„Das darf nicht passieren.“', '„Weiß ich.“ Der Blick bleibt am Boden. Du hättest es dir sparen können.', -7, 'traurig']]],
   ],
   ziel: [
     ['laecheln', ['{N} hat dir eine Zeichnung mitgebracht: eine Treppe mit fünf Stufen. Auf der obersten steht ein Strichmännchen mit Krone.'], [['Auf die nächste Stufe zeigen: „Was brauchst du dafür?“', '„Einen Kurs und jemanden, der mir glaubt.“ Zumindest das Zweite ist sofort erledigt.', 9, 'warm'], ['„Und wo stehe ich?“', '{N} malt dich dazu. Du hältst die Treppe fest. Sehr zutreffend.', 8, 'froh'], ['„Die Krone ist vergeben.“', '„Das ist doch keine Krone“, sagt {N} spitz. „Das ist eine Kochmütze.“', -3, 'skeptisch']]],

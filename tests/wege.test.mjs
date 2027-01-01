@@ -30,3 +30,5 @@ for (const [k, [f, w]] of Object.entries(R)) {
   console.log(k.padEnd(26), `${W.size} verschiedene Wege in ${z} Gesprächen, wie im vorigen Gespräch: Texte ${Math.round(dT / z * 100)} %, Antworten ${Math.round(dA / z * 100)} %`); assert(W.size > 200, k); assert(dT / z < .12 && dA / z < .33, k);
 }
 console.log('ok');
+// Der zweite Teil eines Anliegens kommt nie ohne den ersten
+{ const { ABLAUF } = await import('../js/verlauf.js'); for (const o of ABLAUF) assert(!o.includes('K') || o.indexOf('A') > -1 && o.indexOf('A') < o.indexOf('K'), o); }

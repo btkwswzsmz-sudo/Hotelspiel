@@ -1,4 +1,4 @@
-const V = 'hotel-6972df50ecb8';
+const V = 'hotel-2cde1c9fafd3';
 const F = [
   './',
   'assets/buehne.webp',
@@ -11,6 +11,7 @@ const F = [
   'assets/cities/salzburg.bin',
   'assets/cities/stuttgart.bin',
   'assets/cities/wien.bin',
+  'assets/decke.webp',
   'assets/detail.webp',
   'assets/figuren/fb1.webp',
   'assets/figuren/fb1_b.webp',
@@ -254,6 +255,7 @@ const F = [
   'js/face.js',
   'js/figuren.js',
   'js/flirt.js',
+  'js/folge.js',
   'js/frisch.js',
   'js/gunst.js',
   'js/handel.js',

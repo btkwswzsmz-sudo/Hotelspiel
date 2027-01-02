@@ -21,6 +21,10 @@ Hotelsimulator für iPhone und iPad mit echten Karten von Hamburg, Berlin, Münc
 - `js/jobs.js`: Stellenanzeigen, Bewerbungen, Vorstellungsgespräche (Test: `tests/jobs.test.mjs`)
 - `js/casino.js`, `js/tisch.js`, `js/tisch3d.js`: Schwarzgeldcasino (Regeln, schwarze Kasse, Razzien, Mitspieler und Tischtexte; Leitung und Tische zum Mitspielen; 3D-Tische mit Kessel, Karten und Jetons; Test: `tests/casino.test.mjs`)
 - `js/haus.js`, `js/salon.js`, `js/hausview.js`: Klientel je Haus, Verkauf an Mitbewerber, Bordell als eigenes Gewerbe (Regeln, Gespräche, Ansichten; Test: `tests/haus.test.mjs`)
+- `js/name.js`: setzt deinen Namen beim Anzeigen in die Sprechblasen (Du: Vorname, Sie: je nach Wunsch). Felder: `S.player`, `S.anr`, `S.nach`. Die Texte selbst bleiben ohne Platzhalter
+- `js/folge.js`: der rote Faden. Ein Zustand (Kleidung, Lage, Kuss, Decke) läuft durch Flirt und Abend, filtert jeden Textbaustein und bestimmt das Bild (`sicht()`). `KLEIDUNG` sagt, was jede Figur trägt. Neue Texte mit Kleidung oder Bett brauchen nichts weiter, neue Begebenheiten nur einen Eintrag in `MOTIV` (Test: `tests/faden.test.mjs`)
+- Verträge: `o.deal` ist unterschrieben, `o.merkA[miete|kauf]` ist der Stand der Verhandlung, `o.kennt` ein Streit. `js/handel.js` `fortsetzen()` nimmt den Faden wieder auf
+- `tools/naehe.py`: zeichnet Bettdecke und Strumpf
 - `js/motive.js`, `js/nachhall.js`, `js/date.js`: sinnliche Begebenheiten in Flirts, Beziehungsstand mit Morgen danach, Telefonbuch und Gefallen, private Dates mit Spielszenen und langen Geschichten (Test: `tests/nachhall.test.mjs`)
 - `js/regie.js`, `js/naechte.js`, `js/handel_texte.js`: wechselnder Aufbau aller Gespräche, besondere Nächte, Texte der Verhandlung
 - `js/verlauf.js`, `js/verlauf_flirt.js`, `js/einschub.js`: Bausteine für Verhandlung, Flirt, Abend, Morgen, Telefon und eigene Szenen je Gesprächsart. `zieh()` sperrt Gezogenes, bis gut zwei Drittel des Vorrats dran waren. `tests/wege.test.mjs` misst die Zahl der Wege
@@ -31,3 +35,14 @@ Hotelsimulator für iPhone und iPad mit echten Karten von Hamburg, Berlin, Münc
 - `js/blase.js`: zerlegt jeden Text in gesprochene Worte mit Sprecher und Erzählung; `stage()` in `js/main.js` zeigt daraus Sprechblasen mit Namen, blättert lange Texte um und wählt den Schauplatz (`ortIn` in `js/detail.js`, Bilder in `assets/buehne.webp`, 5 mal 4)
 - `tools/orte.py`: wählt 60 Gebäude je Stadt. Die ersten zwölf behalten ihre Nummer, weil Spielstände sie speichern
 - `js/stimme_werk.js`: zehn eigene Stimmen, im Gerät gerechnet (`assets/stimme`, erzeugt mit `tools/stimmen.py`); `js/klang.js` spielt sie ab und fällt sonst auf die Systemstimme zurück
+
+## Maklerin und Einzug
+
+- `js/maklerin.js`: Begrüßungen, Verhandlungsszenen und sechs Geschichten in je drei Kapiteln mit eigenem Abend. Der Stand liegt an der Person (`p.mk`).
+- Nach der Unterschrift öffnet `einzug()` in `js/main.js` sofort den Einzug. Offene Verträge werden beim Start angeboten und stehen auf der Karte.
+- Test: `node tests/maklerin.test.mjs`
+
+## Gesprächsaufbau und Strom
+
+- `js/flirt.js`: `plan()` legt den Abend vorher fest (ein Thema, steigende Nähe), `weiter()` spielt ihn ab. `js/reif.js` enthält offene Gespräche, weitere Ausgangslagen und direktere Flirtbögen. Sex wird beim Namen genannt, der Akt nie beschrieben, davor Abblende.
+- „Strom sparen“ (`hotel-strom` im Speicher, Voreinstellung an): `takt()` in `js/main.js` bestimmt die Bildrate.

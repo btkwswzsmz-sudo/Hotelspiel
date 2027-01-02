@@ -36,6 +36,8 @@ async function handeln(p) {
 export const fremdText = w => `<p><b>${X.E(w.name)}</b> gehört jetzt ${X.E(w.wer)}. Du hast es an Tag ${w.tag} verkauft.</p><p class="mut">Manche Nachfolger geben nach einem Jahr wieder auf. Dann steht das Gebäude erneut auf der Karte.</p>`;
 
 // ---------- Bordell ----------
+// Darf aus diesem Haus gerade ein Bordell werden?
+export const bdGeht = (c, s) => { const { S } = X; return B.bordelle(S).length < B.maxBd(S.level) && !SH.restricted({ city: c, site: s }); };
 export const siteRow = (s, b, preis, voll) => { const { S, eur } = X, m = B.maxBd(S.level), n = B.bordelle(S).length, zone = SH.restricted({ city: X.city, site: s }), no = m <= n ? (m ? `Mehr als ${m === 1 ? 'ein Bordell' : m + ' Bordelle'} darfst du gerade nicht führen.` : 'Ein Bordell darfst du ab Level 2 führen.') : zone ? 'Das Haus liegt im Sperrbezirk. Hier gibt es keine Erlaubnis.' : ''; return `<h3>Oder als Bordell</h3><p class="mut">Ein eigenes Gewerbe neben den Hotels: Selbstständige mieten Zimmer, du sorgst für Erlaubnis, Sicherheit und Ruf. Es zählt nicht als Hotel.</p>${no ? `<p class="bad">${no}</p>` : ''}${breit('alt', `Haus übernehmen und als Bordell führen<br><small>${eur(preis)} sofort</small>`, b, !!no || S.cash < preis)}`; };
 const TAB = { haus: 'Haus', leute: 'Leute', regeln: 'Regeln', buch: 'Bücher' };
 const stufe = (L, cur, f) => `<div class="seg wide">${L.map(([k, t]) => `<button aria-pressed="${k === cur}" ${X.act(() => { f(k); X.draw(); X.save(); })}>${t}</button>`).join('')}</div>`;

@@ -1,0 +1,26 @@
+// Die Maklerin: eigene Geschichten laufen über mehrere Treffen weiter, nichts kommt doppelt, der passende Abend folgt
+import assert from 'assert';
+import * as M from '../js/sim.js'; import * as HA from '../js/handel.js'; import * as MK from '../js/maklerin.js'; import * as N from '../js/nachhall.js'; import * as FL from '../js/flirt.js'; import { useHeard } from '../js/frisch.js'; import { ORTNAME } from '../js/detail.js'; import { steht, sicht, traegt } from '../js/folge.js'; import { zerlege } from '../js/blase.js';
+const ort = i => ({ street: 'Testweg ' + i, near: 'Dom', area: 420, floors: 5, loc: { tour: 70, transit: 50, biz: 40, fair: 30, night: 60 }, b: i, x: 0, z: 0 }), pick = L => L[Math.floor(Math.random() * L.length)];
+const sauber = (t, p) => { const s = FL.g(t, p); assert(!/undefined|NaN|[{}\[\]|]/.test(s), s); assert(!/(^|[^\p{L}])(ihn|ihm|seinem)(?!\p{L})/u.test(p.sex === 'f' && /\{(ihn|ihm|seinem)\}/.test(t) ? FL.g(t.replace(/(?<!\{)\b(ihn|ihm|seinem)\b(?!\})/g, ''), p) : ''), 'falsches Geschlecht: ' + s); assert.equal((t.match(/„/g) || []).length, (t.match(/“/g) || []).length, 'Anführungszeichen: ' + t); };
+// ---------- Aufbau der Texte ----------
+const alle = [...MK.HALLO, ...MK.DANACH, ...MK.SZENEN.flatMap(z => [...z[0], z[3], ...z[2].flatMap(a => [a[0], a[2], a[3]])])];
+for (const [id, g] of Object.entries(MK.GESCHICHTEN)) { assert.equal(g.kap.length, 3); assert.equal(g.abend.length, 3); assert(g.abend[2][2]?.k === 2, id + ': Zustand am Ende des Abends fehlt');
+  g.kap.forEach((c, i) => { assert(ORTNAME[c.o.split('|')[0]], c.o); if (i) assert(c.ruf && c.wieder, id + i); alle.push(c.ja, c.ruf, c.wieder, ...Object.values(c.aus || {}), ...c.s.flatMap(s => [s[0], ...s[1].flatMap(a => [a[0], a[1]])])); }); alle.push(...g.abend.flatMap(s => [s[0], ...s[1].flatMap(a => [a[0], a[1]])])); }
+const T = alle.filter(Boolean); assert.equal(new Set(T).size, T.length, 'Text doppelt: ' + T.find((t, i) => T.indexOf(t) !== i)); for (const t of T) for (const sex of 'fm') sauber(t, { name: 'Kim Test', sex });
+// Nichts beschreibt Kleidung, die man im Bild nicht sieht
+for (let i = 0; i < 60; i++) { const p = { name: 'K' + i, sex: i % 2 ? 'f' : 'm', age: 27 + i % 35 }, tr = traegt(p); for (const t of T) assert(steht(t, tr), `${tr.a}: ${t}`); }
+// ---------- Viele Treffen mit derselben Person ----------
+{ const S = M.newGame({ cash: 5e6 }), Z = {}; S.likes = 'alle'; useHeard(S); let arcs = new Set();
+  for (let i = 0; i < 400; i++) { const o = HA.objekt(S, 'koeln', i, ort(i)), ges = new Map(), folge = []; o.offen = true; o.p.typ = 'makler'; const A = new Set(Object.values(MK.GESCHICHTEN).flatMap(g => g.kap.flatMap(c => c.s.map(s => s[0]))));
+    for (let t = 0; t < 7; t++) { S.day++; const D = new HA.Handel(S, 'koeln', ort(i), o, 'miete'); let q = D.start(), n = 0;
+      while (q.mode !== 'ende' && n++ < 80) { for (const x of q.text.filter(Boolean)) { sauber(x, o.p); if (A.has(x)) { folge.push(x); assert(!ges.has(x), 'Kapitel doppelt'); ges.set(x, 1); assert(D.fl0 && q.ort, 'Kapitel ohne Ort'); } } const fl = q.acts.find(a => a[0] === 'fl'), kn = q.acts.filter(a => a[0] === 'kn'), L = fl ? [fl] : kn.length && Math.random() < .9 ? kn : q.acts.filter(a => !['deal', 'erst'].includes(a[0])); q = D.choose(pick(L.length ? L : q.acts)); } if (n >= 80) D.spaeter(); o.sperre = 0; if (o.deal) break; }
+    if (o.p.mk) { const g = MK.GESCHICHTEN[o.p.mk.g], soll = g.kap.flatMap(c => c.s.map(s => s[0])); arcs.add(o.p.mk.g); assert.deepEqual(folge, soll.slice(0, folge.length), 'Kapitel in falscher Reihenfolge'); Z[folge.length] = (Z[folge.length] || 0) + 1; assert(MK.abendZu(o.p) === g.abend || !folge.length); } }
+  console.log('Seiten der Geschichte je Person:', Z); assert.equal(arcs.size, 6); assert(Z[7] > 200, 'Geschichten werden nicht zu Ende erzählt'); }
+// Spielstand speichern und laden ändert nichts an der Geschichte
+{ const S = M.newGame({}), p = { typ: 'makler', mk: { g: 'quelle', k: 1, i: 0, n: 3 } }, r = JSON.parse(JSON.stringify(p)); assert.equal(MK.kapitel(S, r, null, false, false).ruf, MK.GESCHICHTEN.quelle.kap[1].ruf); assert.equal(MK.kapitel(S, { typ: 'witwe' }, null), null); }
+// ---------- Der Abend dazu ----------
+for (const [id, g] of Object.entries(MK.GESCHICHTEN)) for (let i = 0; i < 40; i++) { const S = M.newGame({}); S.likes = 'alle'; useHeard(S); const b = N.bund(S, { id: 'q' + i, name: 'Kim Test', sex: i % 2 ? 'f' : 'm', age: 35, typ: 'makler' }, 'immo'), s = new FL.Scene(M.rnd, b, 'zimmer', '', {}, { S, art: 'handel', hitze: 70, nacht: g.abend }); let q = s.start(), n = 0; const T = []; while (q.mode !== 'ende' && n++ < 60) { T.push(...q.text.filter(Boolean)); if (q.z.k > 1) assert(['gesicht', 'bett'].includes(sicht(q.z, b).art), 'Bild zu offen'); q = s.choose(pick(q.acts)); } assert(g.abend.every(k => T.includes(FL.g(k[0], b))), id + ': Abend unvollständig'); }
+// ---------- Unterschrieben heißt: Das Hotel gibt es ----------
+{ const { readFileSync } = await import('fs'), l = readFileSync(new URL('../js/leben.js', import.meta.url), 'utf8'), m = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8'); assert(/q\.kind === 'ja' && await X\.einzug/.test(l)); assert(/einzugOffen\(\); K/.test(m)); }
+console.log('ok');

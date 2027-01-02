@@ -44,7 +44,7 @@ export function acquire(S, city, idx, site, mode, name, D = null, typ = 'hotel')
   const h = { id: id(S), city, idx, site: { street: site.street, area: site.area, floors: site.floors, near: site.near, loc: site.loc, x: site.x, z: site.z }, name, own: mode, rent: mode === 'kauf' ? 0 : t.rent, value: t.buy,
     areas: { lobby: 0, rest: 0, bar: 0, garage: 0, lounge: 0, spa: 0, pool: 0, spiel: 0, casino: 0, club: 0 }, look: {}, pt: [1, 1, 1, 1, 1], pf: {}, we: 0, floors: Array(Math.max(1, site.floors - 1)).fill(0), wing: false, staff: [], guests: [], price: 1, ads: 0, rating: 3.2, nrev: 0, clean: 90,
     gossip: 0, licence: false, open: false, day: blank(), hist: [], reviews: [], boost: 1, boostDays: 0, assist: {}, load: {}, manager: null, goal: 'ausgewogen', report: null, arrivals: [], ev: 2, cond: { lobby: 100, rest: 100, bar: 100, garage: 100, lounge: 100, spa: 100, pool: 100, spiel: 100, casino: 100, club: 100 }, fc: Array(Math.max(1, site.floors - 1)).fill(100) };
-  anwenden(S, h, t, mode, D, o); if (bd) neuBd(S, h); S.hotels.push(h); return h;
+  anwenden(S, h, t, mode, D, o); o.deal = o.merk = o.kennt = null; o.merkA = {}; if (bd) neuBd(S, h); S.hotels.push(h); return h;
 }
 export const blank = () => ({ rev: {}, cost: {}, arr: 0, lost: 0 });
 export const sum = o => Object.values(o).reduce((a, b) => a + b, 0);

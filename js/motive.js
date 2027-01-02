@@ -17,7 +17,7 @@ export const MOTIVE = [
     wi: ['{N} trägt heute Hosen. „Reine Vorsicht“, sagt sie. „Beim letzten Mal hat mein Rock die Verhandlung geführt.“', 'Derselbe Rock. {N} sieht, dass du ihn erkennst, und setzt sich so langsam, dass es dafür ein Wort geben müsste. „Und? Raten wir heute wieder?“'],
     tl: ['„Rat mal, was ich heute wieder vergessen habe“, sagt {N} statt Hallo. „Kleiner Hinweis: Der Rock ist derselbe.“'] },
   { id: 'reiss', sx: 'f', k: 'der klemmende Reißverschluss', e: [
-    ['{N} dreht dir den Rücken zu und hebt das Haar zur Seite. „Er klemmt“, sagt sie über die Schulter. Der Reißverschluss steht schon zur Hälfte offen. Darunter kommt sehr viel Rücken und kein einziger Träger.', [
+    ['{N} dreht dir den Rücken zu und hebt das Haar zur Seite. „Er klemmt“, sagt sie über die Schulter. Der Reißverschluss steht schon zur Hälfte offen. Darunter kommt sehr viel Rücken.', [
       ['Ihn Zahn für Zahn schließen', 'Du brauchst eine halbe Minute für zehn Zentimeter. „[Sie sind|Du bist] gründlich“, will sie sagen. Es wird nur ein Ausatmen.', 19],
       ['„Nach oben oder nach unten?“', 'Eine lange Stille. „Das“, sagt {N}, „hat mich noch niemand gefragt. Das Kleid ist aufgeregt. Ich übrigens auch.“', 21],
       ['Kurz pusten, wo der Verschluss endet', 'Die Gänsehaut läuft von dort bis in den Nacken. „Unfair“, sagt sie heiser und bleibt genau so stehen.', 20]]],
@@ -59,7 +59,7 @@ export const MOTIVE = [
     wi: ['{N} trägt das Haar hochgesteckt, sehr korrekt. Sie beugt den Kopf zu dir. „Drei Stück“, sagt sie. „Du weißt ja, in welcher Reihenfolge.“'],
     tl: ['„Ich habe gerade eine Nadel aus dem Haar gezogen“, sagt {N}. „Nur, damit du weißt, wie spät es bei mir ist.“'] },
   { id: 'wein', sx: 'f', k: 'der Wein auf der Bluse', e: [
-    ['Das Glas kippt. Der Wein läuft über den Tisch und sehr zielsicher auf ihre weiße Bluse. {N} sieht an sich hinunter. Der Stoff klebt und gibt mehr preis, als er sollte. „Tja“, sagt sie. „Die muss dann wohl aus.“ Ihre Finger sind schon beim dritten Knopf.', [
+    ['Das Glas kippt. Der Wein läuft über den Tisch und sehr zielsicher auf ihre Bluse. {N} sieht an sich hinunter. Der Stoff klebt und gibt mehr preis, als er sollte. „Tja“, sagt sie. „Die muss dann wohl aus.“ Ihre Finger sind schon beim dritten Knopf.', [
       ['„Ich habe ein frisches Hemd dabei.“', '„Eins?“, fragt sie. „Und was [tragen Sie|trägst du] dann?“', 20],
       ['Dich umdrehen und Salz holen', 'Hinter dir raschelt es. Als du dich wieder umdrehst, trägt sie dein Jackett. Die Bluse trägt der Stuhl.', 21],
       ['„Es war ein guter Jahrgang.“', '„Schade darum“, sagt {N} und tupft sich einen Tropfen vom Schlüsselbein. Dann leckt sie sich den Finger ab. „Stimmt.“', 20]]],
@@ -115,7 +115,7 @@ export const MOTIVE = [
     wi: ['{N} trägt einen Rollkragenpullover. „Ich will heute einmal einen Satz von dir zu Ende hören“, erklärt er.'],
     tl: ['„Ich habe das Hemd von neulich an“, sagt {N}. „Der dritte Knopf ist neu. Die Erinnerung nicht.“'] },
   { id: 'regen', sx: 'm', k: 'das nasse Hemd', e: [
-    ['Draußen schüttet es, und {N} hat das Fenster geschlossen. Zu spät. Das weiße Hemd klebt an Schultern und Bauch und ist praktisch nicht mehr da. Er schüttelt sich das Wasser aus dem Haar. „Stört es [Sie|dich], wenn ich das ausziehe?“', [
+    ['Draußen schüttet es, und {N} hat das Fenster geschlossen. Zu spät. Das Hemd klebt an Schultern und Bauch und ist praktisch nicht mehr da. Er schüttelt sich das Wasser aus dem Haar. „Stört es [Sie|dich], wenn ich das ausziehe?“', [
       ['„Es wäre fahrlässig, es anzulassen.“', '„Aus gesundheitlichen Gründen“, bestätigt {N} und zieht es über den Kopf. Er friert nicht. Du eigenartigerweise schon.', 21],
       ['Ihm ein Handtuch zuwerfen. Knapp daneben.', 'Es landet hinter ihm. Er bückt sich danach, und du findest, dass du sehr gut gezielt hast.', 20],
       ['„Ich drehe mich um.“', '„Danke“, sagt er. In der dunklen Scheibe sieht man alles. Ihr wisst es beide.', 20]]],
@@ -156,18 +156,18 @@ export const MOTIVE = [
     mo: ['{N} hat am Morgen das Hemd geflickt, mit rotem Faden und sehr schief. „Damit man es sieht“, sagt er. „Ich will es sehen.“'],
     wi: ['Er trägt das Hemd mit der roten Naht. „Die Reinigung wollte es wegwerfen“, sagt {N}. „Ich habe ihnen gedroht.“'],
     tl: ['„Ich trage gerade ein Klavier“, keucht {N}. „In den dritten Stock. Nein, tue ich nicht. Aber du hast es dir vorgestellt, oder?“'] },
-  { id: 'kragen', sx: 'm', k: 'die Fliege', e: [
-    ['„[Können Sie|Kannst du] so etwas?“ {N} hält dir die Enden seiner Fliege hin. Du trittst zwischen seine Knie, weil es anders nicht geht. Er riecht nach Seife und Zeder. Seine Hände wissen nicht, wohin, und liegen dann ganz leicht an deinen Hüften. „Nur zum Festhalten“, sagt er. „Für mich.“', [
+  { id: 'kragen', sx: 'm', k: 'die schiefe Krawatte', e: [
+    ['„[Können Sie|Kannst du] so etwas?“ {N} hält dir die Enden seiner Krawatte hin. Du trittst zwischen seine Knie, weil es anders nicht geht. Er riecht nach Seife und Zeder. Seine Hände wissen nicht, wohin, und liegen dann ganz leicht an deinen Hüften. „Nur zum Festhalten“, sagt er. „Für mich.“', [
       ['Sie perfekt binden. Und nicht zurücktreten.', '„Fertig?“, fragt er. „Lange schon“, sagst du. Keine Hand bewegt sich.', 21],
       ['Sie ganz aufziehen', 'Die Seide gleitet durch den Kragen, bis zum letzten Zentimeter. „So herum“, sagt {N} heiser, „kann ich es selbst.“ Aber er hat stillgehalten.', 21],
       ['„Das wird schief, wenn [Sie so schauen|du so schaust].“', '„Wie schaue ich denn?“ Du zeigst es ihm. Es wird sehr schief.', 19]]],
-    ['Nach drei Versuchen zu zweit steht die Fliege fast senkrecht. {N} betrachtet sich im Spiegel und dann dich, im selben Spiegel. „So kann ich nirgendwohin“, sagt er. „Tragisch. Dann muss ich wohl hierbleiben.“', [
+    ['Nach drei Versuchen zu zweit hängt die Krawatte fast waagerecht. {N} betrachtet sich im Spiegel und dann dich, im selben Spiegel. „So kann ich nirgendwohin“, sagt er. „Tragisch. Dann muss ich wohl hierbleiben.“', [
       ['„Ich hätte Platz auf dem Sofa. Neben mir. Ganz nah bei mir.“', '„Das ist dreimal derselbe Platz“, sagt {N}. „Ja“, sagst du.', 21],
       ['Ihm den obersten Knopf öffnen. „Besser.“', '„Viel besser“, sagt er zum Spiegel. „[Machen Sie|Mach] ruhig weiter. Ich bin ein geduldiger Kunde.“', 20],
       ['„Wohin [wollten Sie|wolltest du] denn?“', '„In die Oper“, sagt er. „Man stirbt dort vier Stunden lang aus Liebe. Das hier geht schneller.“', 19]]]],
-    ruf: ['„Ihre Fliege sitzt noch immer schief. Darf ich?“', '„Ich stehe hier so weit weg. Vorhin war das besser.“'],
-    echo: ['{N} zupft an der schiefen Fliege und macht sie schiefer. „Paragraf vier“, sagt er. Dabei lächelt er nicht den Vertrag an, sondern dich.', 'Du liest vor, und {N} sieht nicht aufs Papier. Er sieht auf deine Hände.'],
-    mo: ['Am Morgen trägst du die Fliege, sonst nicht viel. „Jetzt“, sagt {N} vom Kissen her, „sitzt sie endlich richtig.“'],
+    ruf: ['„Ihre Krawatte sitzt noch immer schief. Darf ich?“', '„Ich stehe hier so weit weg. Vorhin war das besser.“'],
+    echo: ['{N} zupft an der schiefen Krawatte und macht sie schiefer. „Paragraf vier“, sagt er. Dabei lächelt er nicht den Vertrag an, sondern dich.', 'Du liest vor, und {N} sieht nicht aufs Papier. Er sieht auf deine Hände.'],
+    mo: ['Am Morgen trägst du die Krawatte, sonst nicht viel. „Jetzt“, sagt {N} vom Kissen her, „sitzt sie endlich richtig.“'],
     wi: ['{N} kommt mit offenem Kragen und legt dir zwei Seidenenden in die Hand. „Ich habe es den ganzen Weg über nicht versucht“, gesteht er.'],
     tl: ['„Ich stehe vor dem Spiegel“, sagt {N}. „Es ist wieder ein Knoten geworden. Kannst du nicht herkommen? Mit den Händen?“'] },
   { id: 'duft', sx: '*', k: 'das Parfüm am Handgelenk', e: [
@@ -248,6 +248,7 @@ export const anrede = (t, du) => t.replace(/\[([^\[\]|]*)\|([^\[\]|]*)\]/g, (_, 
 // Wenn aus einem Gespräch mehr wird: Der Abend fängt nicht neu an, er geht weiter. Du-Form, ihr habt euch entschieden
 export const ANSCHLUSS = {
   handel: ['Der Vertrag liegt noch auf dem Tisch. {N} löscht das Licht darüber, damit er nicht zusieht. „Endlich kein Gegenüber mehr“, sagt {er} und kommt auf deine Seite.', 'Das leere Haus hallt bei jedem Schritt. Im zweiten Stock bleibt {N} stehen, dreht sich um und lehnt sich gegen die Tür. „Hier wird es eines Tages Zimmer elf geben“, sagt {er}. „Ich finde, wir sollten es zuerst sehen.“', '{N} zieht die Vorhänge zu, einen nach dem anderen, ohne Eile. Beim letzten sieht {er} dich an. „Ab jetzt sagen wir Du“, sagt {er}. „Alles andere hat Zeit.“'],
+  miete: ['{N} schiebt den Mietvertrag in die Schublade und dreht den Schlüssel um. „Der Vermieter hat jetzt Feierabend“, sagt {er} und kommt auf deine Seite.', 'Unten in deiner Bar werden die Stühle hochgestellt. {N} nimmt den Mantel vom Haken und hängt ihn gleich wieder hin. „Ich wollte nur sehen, ob du mich gehen lässt“, sagt {er}.', '„Ich war schon hundertmal in diesem Haus“, sagt {N}. „Aber noch nie deinetwegen.“ {Er} macht das große Licht aus.'],
   amt: ['{N} legt den Dienstausweis in deine Schublade und schiebt sie zu. „Ab jetzt bin ich nur noch ich“, sagt {er}. „Das ist deutlich unvernünftiger.“', '„Das hier steht in keiner Akte“, sagt {N}. „Und da bleibt es auch.“ Dann nimmt {er} dir das Glas aus der Hand und stellt es weg, sehr sorgfältig.'],
   verkauf: ['„Ich hätte es auch ohne das hier gekauft“, sagt {N} und zieht dich am Revers näher. „Nur damit du nicht auf Ideen kommst.“', '{N} probiert den Schlüssel gleich aus. Von innen. „Funktioniert“, stellt {er} fest. „Dann können wir ja jetzt zum gemütlichen Teil kommen.“'],
   club: ['Unten wummert der Bass weiter, hier oben kommt nur der Herzschlag davon an. {N} streift die Schuhe ab. „Jetzt hört man wenigstens, was du nicht sagst.“', '{N} nimmt dich an der Hand und geht vor, durch die Tür mit der Aufschrift „Privat“. „Steht doch da“, sagt {er}.'],

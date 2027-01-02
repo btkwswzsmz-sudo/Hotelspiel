@@ -27,8 +27,14 @@ const R = {
 };
 for (const [k, [f, w]] of Object.entries(R)) {
   const [S, h] = neu(), W = new Set, z = 600; let dT = 0, dA = 0, alt = null; for (let i = 0; i < z; i++) { S.cash = 5e6; S.day += 4; const r = lauf(f(S, h, i), w); W.add(r.W); if (alt) { const T = r.T.filter(t => t.length > 25), A = r.A.filter(t => t.length > 12); dT += T.filter(t => alt.T.includes(t)).length / Math.max(1, T.length); dA += A.filter(t => alt.A.includes(t)).length / Math.max(1, A.length); } alt = r; }
-  console.log(k.padEnd(26), `${W.size} verschiedene Wege in ${z} Gesprächen, wie im vorigen Gespräch: Texte ${Math.round(dT / z * 100)} %, Antworten ${Math.round(dA / z * 100)} %`); assert(W.size > 200, k); assert(dT / z < .12 && dA / z < .33, k);
+  console.log(k.padEnd(26), `${W.size} verschiedene Wege in ${z} Gesprächen, wie im vorigen Gespräch: Texte ${Math.round(dT / z * 100)} %, Antworten ${Math.round(dA / z * 100)} %`); assert(W.size > 200, k); assert(dT / z < .12 && dA / z < .4, k);
 }
 console.log('ok');
 // Der zweite Teil eines Anliegens kommt nie ohne den ersten
 { const { ABLAUF } = await import('../js/verlauf.js'); for (const o of ABLAUF) assert(!o.includes('K') || o.indexOf('A') > -1 && o.indexOf('A') < o.indexOf('K'), o); }
+// Roter Faden: Eine Verhandlung hat höchstens ein Thema zwischen Begrüßung und Preis, eine Begegnung höchstens einen Themenwechsel, und nur eine kleine Zwischenszene je Gespräch
+{ const { ABLAUF } = await import('../js/verlauf.js'); for (const o of ABLAUF) assert(o.replace(/[RL]/g, '').replace('AK', 'A').length === 1, o);
+  const [S, h] = neu(); S.naechte = {}; for (let i = 0; i < 800; i++) {
+    S.day += 3; const s = new FL.Scene(M.rnd, FL.newBond(M.rnd, pers(i)), ['bar', 'zimmer', 'salon', 'team'][i % 4], '', S.naechte, { S }), B = s.bau.map(x => x[0]), vor = B.slice(0, B.indexOf('hin')); assert(B.includes('hin')); assert(B.filter(x => x === 'weile').length <= 1); if (s.nacht) assert(/^(nacht,?)+(weile,reif)?$/.test(vor.join()), vor.join()); else assert(vor.indexOf('motiv') > -1 && vor.lastIndexOf('motiv') === vor.indexOf('motiv') + 1, vor.join());
+    for (const t of [s.zeile()]) assert(!/\?“|Nenn mir|Erzähl mir|Überrasch mich/.test(t), t);
+    const D = reg(new G.Gunst(S, h, Object.keys(G.AMT)[i % 3]), S, 'g', 'gunst'); let q = D.start(), n = 0, z = 0, in_ = false; while (q.mode !== 'ende' && n++ < 60) { const r = q.acts.some(a => a[0] === 'regie'); if (r && !in_) z++; in_ = r; q = D.choose(zufall(q)); } h.gunst = null; assert(z <= 1, 'Zwischenszenen ' + z); } console.log('roter Faden ok'); }

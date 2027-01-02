@@ -164,7 +164,7 @@ const SPIELE = {
     c.sag({ a: '„Hinlegen“, befiehlt {N}. {Seine} Hände sind warm und haben überhaupt keinen Respekt vor deinen Verspannungen. Nach zehn Minuten weißt du deinen eigenen Namen nicht mehr. Nach zwanzig ist es dir egal.', b: '{N} rutscht rückwärts an dich heran, bis alles passt. „Jetzt habe ich Gänsehaut“, sagt {er}, „weil du so anständig bist.“', c: g > 2 ? '„Seite eins“, sagt {N} und zieht dich am Kragen herunter. „Es wird erst danach interessant.“' : '„Ob sie bleiben dürfen“, sagt {N} und zieht dich am Kragen herunter. „Sie dürfen.“' }[e]); c.auf(12);
   },
   *kochen(c) {
-    const g = yield c.frag('„Wir kochen im Dunkeln“, sagt {N} und knipst das Licht aus. Nur die blaue Gasflamme bleibt. „Du bist der Kopf, ich bin die Hände. Oder umgekehrt?“', [['„Ich bin der Kopf. Hör auf meine Stimme.“', 'k'], ['„Ich bin die Hände. Führ mich.“', 'h']], 'laecheln');
+    const g = yield c.frag('Die Küche hat längst geschlossen. Ihr schleicht euch trotzdem hinein. „Wir kochen im Dunkeln“, sagt {N} und knipst das Licht aus. Nur die blaue Gasflamme bleibt. „Du bist der Kopf, ich bin die Hände. Oder umgekehrt?“', [['„Ich bin der Kopf. Hör auf meine Stimme.“', 'k'], ['„Ich bin die Hände. Führ mich.“', 'h']], 'laecheln');
     c.sag(g === 'k' ? '„Links“, sagst du. {N} greift nach links und hat deinen Gürtel in der Hand. „Das ist kein Kochlöffel“, sagst du. „Weiter links.“ „Schade“, sagt {N}.' : '{N} steht hinter dir, das Kinn auf deiner Schulter, die Hände über deinen. „Wir schneiden jetzt eine Zwiebel“, sagt {er} dir ins Ohr. Keine Zwiebel der Welt wurde je so zärtlich geschnitten.'); c.auf(11);
     const z = yield c.frag('„Es fehlt etwas“, sagt {N} und hält dir im Dunkeln einen Löffel hin. Du triffst ihn beim zweiten Versuch. Es schmeckt nach Tomate, Glück und zu wenig.', [['„Salz.“', 's'], ['„Feuer.“', 'f'], ['„Zeit.“', 'z']], 'warm');
     c.sag({ s: '{N} salzt. Mit Zucker, wie sich herausstellt. Ihr esst es trotzdem. Es wird euer Rezept.', f: 'Du drehst die Flamme hoch, {N} gießt Cognac nach, und für zwei Sekunden seht ihr euch in hellem Orange: beide mit offenem Mund, beide ohne Augenbrauen, fast.', z: '„Zwanzig Minuten“, sagt {N}. „Was macht man zwanzig Minuten lang im Dunkeln in einer Küche?“ Die Soße brennt an. Ihr merkt es nach vierzig.' }[z]); c.auf(13);
@@ -212,12 +212,13 @@ const GRUSS = {
 };
 const WARM = ['{N} spielt mit deinem Ärmel. „Wenn ich jetzt gehe“, sagt {er}, „ärgere ich mich bis Donnerstag.“', 'Es ist spät. {N} sieht zur Tür, dann zu dir, dann wieder zur Tür. „Die ist wahrscheinlich abgeschlossen“, sagt {er} hoffnungsvoll.', '„Ich habe zufällig eine Zahnbürste dabei“, sagt {N}. „Rein zufällig. Seit Tagen.“'];
 const KUEHL = ['{N} gähnt und muss darüber lachen. „Es war so schön, dass ich es nicht überladen will“, sagt {er}. „Bringst du mich zur Tür? Langsam?“', '„Heute gehe ich noch“, sagt {N}. „Nicht, weil ich will. Weil ich mich auf nächstes Mal freuen möchte.“'];
+
 export class Rendezvous {
   constructor(S, b, k) { this.S = S; this.b = b; this.r = RAEUME[k]; this.k = k; this.w = 18 + b.love / 5; this.v = b.trust; this.T = []; this.nass = k === 'pool' || k === 'spa'; }
   // Am Becken und im Dampf trägt niemand Abendkleidung: Texte über Rock, Hemd oder Schuhe warten auf einen anderen Ort
   passt(x) { return !this.nass || !ALLTAG.test(Array.isArray(x) ? x.map(y => typeof y === 'function' ? y : JSON.stringify(y)).join() : typeof x === 'object' ? JSON.stringify(x) : String(x)); }
   aus(L) { const F = L.filter(x => this.passt(x)); return any(F.length ? F : L); }
-  sag(...t) { this.T.push(...t.filter(Boolean)); } auf(n) { this.w = cl(this.w + n * .55); } nah(n) { this.v = cl(this.v + n); } mal(x) { return typeof x === 'function' ? x(this.b.bo?.f || {}) : x; }
+  sag(...t) { this.T.push(...t.filter(Boolean)); } auf(n) { this.w = cl(this.w + n * .7); } nah(n) { this.v = cl(this.v + n); } mal(x) { return typeof x === 'function' ? x(this.b.bo?.f || {}) : x; }
   frag(t, a, m = 'laecheln') { return { t, a, m }; }
   start() { this.it = this.abend(); return this.zug(this.it.next()); }
   zug(r) {
@@ -235,10 +236,12 @@ export class Rendezvous {
   *abend() {
     const b = this.b, S = this.S, st = stand(S, b); b.dn = (b.dn || 0) + 1;
     if (b.neuW && b.weiss) { this.sag(WAHR[b.neuW][1][b.weiss[b.neuW]][2]); b.neuW = null; } else { const e = erinnert(b); this.sag(e && !b.er.wi && b.er.tag !== S.day ? (b.er.wi = 1, anrede(this.aus(e.wi), true)) : this.aus(GRUSS[st] || GRUSS.offen)); }
-    this.sag(any(this.r.auf)); const Z = mische(this.r.sz); yield* this.bild(Z[0]); yield* this.kapitel();
-    if (rnd() < .55) { const m = waehle(S, b, m => this.passt(m.e)), i = rnd() < .5 ? 0 : 1; for (const j of i ? [0, 1] : [0]) { const x = szene(m, j, true); yield* this.bild([x[0], x[1].map(q => [q[0], q[1], q[2] * 1.3])]); } merke(S, b, m, this.k); }
+    this.sag(any(this.r.auf)); const Z = mische(this.r.sz); yield* this.bild(Z[0]);
+    // Ein Abend, eine Sache nach der anderen: eure gemeinsame Geschichte oder eine kleine Begebenheit, dann das Spiel, für das ihr euch entscheidet
+    if (b.bo || rnd() < .6) yield* this.kapitel(); else {
+      const m = waehle(S, b, m => this.passt(m.e)); for (const j of [0, 1]) { const x = szene(m, j, true); yield* this.bild([x[0], x[1].map(q => [q[0], q[1], q[2] * 1.3])]); } merke(S, b, m, this.k); }
     const alt = b.sp ??= [], G = Object.keys(SPIELE).filter(k => this.passt(SPIELE[k]) && !(this.nass && k === 'kochen')), P = mische(G.filter(k => !alt.slice(this.nass ? -2 : -6).includes(k))).slice(0, 3), s = yield this.frag(any(['„Und jetzt?“, fragt {N}. „Ich bin für jeden Unsinn zu haben. Such aus.“', '{N} setzt sich im Schneidersitz vor dich hin. „Lass uns etwas spielen“, sagt {er}. „Aber kein Brettspiel. Außer, das Brett sind wir.“', '„Mir ist nach einer Dummheit“, sagt {N}. „Hast du eine da?“']), P.map(k => [SPIEL_N[k][1], k]), 'laecheln');
-    alt.push(s); while (alt.length > 8) alt.shift(); yield* SPIELE[s](this); yield* this.bild(Z[1]);
+    alt.push(s); while (alt.length > 8) alt.shift(); yield* SPIELE[s](this);
     b.love = cl(b.love + 5 + this.w / 12); b.trust = cl(Math.max(b.trust, this.v)); b.kon = S.day; const will = this.w > 42 || st === 'verliebt';
     let e = yield this.frag(this.aus(will ? WARM : KUEHL), will ? [[any(['„Bleib.“', 'Die Tür abschließen und den Schlüssel auf den Schrank legen', '„Dann geh nicht.“']), 'hot'], any([['„Heute bringe ich dich nur nach Hause. Und das sehr langsam.“', 'nur'], ['„Lass uns nebeneinander einschlafen. Nur das.“', 'schlaf']]), ['„Es war wunderschön. Bis bald?“', 'geh']] : [[any(['{Ihn} zur Tür bringen und dort noch eine halbe Stunde stehen', 'Einen Kuss an der Tür. Oder zwei']), 'nur'], ['„Komm gut nach Hause. Ruf an, wenn du da bist.“', 'geh']], 'flirt');
     if (e === 'nur') { b.trust = cl(b.trust + 6); this.sag(any(['Der Abschied dauert fast so lange wie der Abend. Auf der Treppe dreht {N} sich noch einmal um, kommt drei Stufen zurück und küsst dich, als hätte {er} etwas vergessen.', 'An der Tür legt {N} den Kopf an deine Schulter, genau an die Stelle, die offenbar dafür gemacht ist. Mehr passiert nicht. Es ist unglaublich viel.'])); }

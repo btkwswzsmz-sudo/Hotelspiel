@@ -254,7 +254,8 @@ export const NEUMIETE = {
   jubel: [['„Wissen Sie, was heute ist?“, fragt {N} und stellt eine kleine Torte auf den Tisch. Eine einzelne Kerze. „Der Tag, an dem Sie unterschrieben haben. So ungefähr.“'], 'froh', [['Dir etwas wünschen und es laut sagen: „Eine kleinere Miete“', 'frech', '„Laut gilt nicht“, sagt {N}. Dann, kauend: „Aber gehört habe ich es.“', '„Jetzt geht es nicht in Erfüllung“, sagt {N}. „Alte Regel.“'], ['Zwei Teller holen und fragen, wie es {ihm} geht', 'herz', 'Es geht {ihm} mittel. Nach dem zweiten Stück geht es besser. Von Geld redet so lange niemand.', '„Wir sind wegen der Miete hier“, sagt {N} und wird ganz sachlich.'], ['„Dann stoßen wir an. Auf die nächsten zehn.“', 'dauer', '„Zehn Jahre!“ {N} hat Sahne an der Brille und merkt es nicht.', '„Zehn was?“, fragt {N} misstrauisch.']]],
 };
 // ---------- Reihenfolge: R Rahmen, S Szene, A Spur, K Kern, W Wendung, L vor der Unterschrift ----------
-export const ABLAUF = ['RS', 'RAK', 'RW', 'RSW', 'RASK', 'SAK', 'RL', 'RAWK', 'SWL', 'RWAK', 'RSAK', 'WSL', 'RAKL', 'RWL', 'AKW', 'WAK', 'RSL', 'AWKL'];
+// Ein Gespräch, eine Sache: ankommen, ein einziges Thema, dann der Preis
+export const ABLAUF = ['RS', 'AK', 'RW', 'SL', 'RAK', 'WL', 'RSL', 'AKL', 'S', 'RWL', 'RAKL', 'W'];
 
 // ---------- Preisfindung: zwölf Arten, zu einer Zahl zu kommen ----------
 const WUNSCH = [['Der Hausmeister behält seine Stelle und seinen Sessel', .045, 4], ['Einmal im Jahr feiert {seine} Familie im Saal, und die Rechnung übernimmst du', .05, 5], ['Die alte Leuchtschrift auf dem Dach leuchtet wieder', .06, 9], ['Dein Geld kommt am vereinbarten Tag, nie einen Tag später', .035, 0], ['Der Baum im Hof darf nie gefällt werden', .03, 0], ['{N} behält einen Schlüssel, verspricht aber, vorher zu klingeln', .03, 0], ['Der hässliche Kronleuchter bleibt hängen', .04, 2], ['Auf der Karte steht für immer Großmutters Kartoffelsalat', .035, 1], ['Du übernimmst drei Katzen, die offiziell nicht existieren', .045, 3], ['Kein Zimmer bekommt die Nummer dreizehn', .025, 0], ['Der Seiteneingang wird bis zum Sommer neu gemacht', .06, 10], ['Einmal im Monat gibt es für die Nachbarn Suppe', .045, 4]];
@@ -366,7 +367,7 @@ const ri = (a, b) => a + Math.floor(rnd() * (b - a + 1)), pick2 = L => L[Math.fl
 
 // Stellt den Verlauf einer Verhandlung zusammen
 export function verlauf(D, szene) {
-  if (D.nach) { const p = { o: 'S', L: [], id: [] }; for (let i = ri(1, 3); i > 0; i--) p.L.push(szene()); p.L.sort((a, b) => ERSTE.has(b) - ERSTE.has(a)); return p; }
+  if (D.nach) { const p = { o: 'S', L: [], id: [] }; for (let i = ri(1, 4) > 3 ? 2 : 1; i > 0; i--) p.L.push(szene()); p.L.sort((a, b) => ERSTE.has(b) - ERSTE.has(a)); return p; }
   const S = D.S, o = zieh(S, 'o', ABLAUF), p = { o, L: [], id: [o] }, nimm = (t, V) => { const k = zieh(S, t, Object.keys(V)); p.id.push(t + ':' + k); return V[k]; }; let an = null;
   for (const c of o) { if (c === 'R') p.L.push(nimm('r', RAHMEN)); if (c === 'S') p.L.push(szene()); if (c === 'W') p.L.push(nimm('w', WENDE)); if (c === 'A') { an = nimm('a', ANLIEGEN); p.L.push(an.a); } if (c === 'K') p.L.push(an.b); /* nie ohne den ersten Teil */ if (c === 'L') p.l = nimm('l', LETZTE); }
   return p;

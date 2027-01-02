@@ -5,7 +5,8 @@ import { fresh, nochmal } from './frisch.js';
 export { NEIGUNG } from './handel_texte.js';
 import { NEIGUNG, WEGE_H, EINWAND, FEIL, FLIRT, FL_JA, FL_NEIN, FL_ZURUECK, FL_FORT, FL_WIEDER, FL_WEITER, NACH, NACH_OHNE } from './handel_texte.js';
 import { zieh, verlauf, form, FORM, SCHLUSS, WENDE, NEUMIETE, TREFFEN, ortVon, UEBERGANG, ABGANG, TELEFON, IM_HOTEL, ERSTE } from './verlauf.js';
-import { FLIRTWEGE, FLIRTFOLGE, AUSGANG } from './verlauf_flirt.js';
+import { FLIRTWEGE as BOEGEN, AUSGANG } from './verlauf_flirt.js';
+import { FLIRTWEGE_R } from './reif.js';
 import { ortIn } from './detail.js';
 import { KOPF, WEILE } from './nah.js';
 import { zerlege } from './blase.js';
@@ -31,6 +32,9 @@ export function markt(city, s, o) { const t = siteTerms(city, s), f = o?.z === '
 export const sanierKosten = t => Math.round(t.rent * 38 / 100) * 100;
 const ORTE = { tour: 'Sehenswürdigkeiten', transit: 'Bahnhof', biz: 'Büros', fair: 'Messe', night: 'Nachtleben' };
 
+const FLIRTWEGE = { ...BOEGEN, ...FLIRTWEGE_R };
+// Vom Thema zum Preis, damit niemand mitten in die Zahlen stolpert
+const ZUMPREIS = ['Damit ist das besprochen. Bleibt der Preis.', '„So“, sagt {N}. „Und jetzt reden wir über Geld.“', '{N} setzt sich dir gegenüber. Ab jetzt geht es um Zahlen.', '„Das wäre geklärt“, sagt {N}. „Kommen wir zum Preis.“', 'Ihr wisst jetzt, mit wem ihr es zu tun habt. Zeit für die Zahlen.', '{N} nickt langsam und wird wieder geschäftlich. „Also, der Preis.“'];
 export class Handel {
   // nach: laufender Mietvertrag wird neu verhandelt
   constructor(S, city, s, o, mode, nach = null) { this.S = S; this.s = s; this.o = o; this.p = o.p; this.mode = mode; this.nach = nach; this.t = markt(city, s, o); if (nach) this.t = { ...this.t, rent: nach.rent, deposit: 0 }; this.y = TYP[this.p.typ]; this.sym = 46 + (nach ? clamp((nach.rating - 3) * 12, -10, 18) : 0); this.geduld = 100; this.druck = 0; this.d = {}; this.n = 0; this.f = 1; this.plan = null; this.funke = 0; this.we = wesen(o.p, S); this.city = city; this.sym += this.we.stil[0]; this.zaeh = Math.max(0, ri(0, 1) + this.we.stil[2]);
@@ -56,7 +60,7 @@ export class Handel {
     return [...misch(A.map((V, i) => ['auf', any(V), i])).slice(0, rnd() < .5 ? 2 : 3), ['deal', any([`Ohne Verhandeln zusagen: ${this.zahl()}`, `„Ich nehme es, wie es ist: ${this.zahl()}.“`, `Nicht handeln, sofort zusagen: ${this.zahl()}`])]];
   }
   start() {
-    const m = this.nach ? null : this.o.merk; this.pl = verlauf(this, () => this.stoff()); this.szenen = m ? [this.stoff()] : this.pl.L; this.fl0 = 0; if (!m) { const z = this.eigeneSzene(); if (z) this.szenen.splice(Math.min(this.szenen.length, this.pl.o[0] === 'R' ? 1 : ri(0, 1)), rnd() < .5 && this.szenen.length > 2 && this.pl.o[0] !== 'A' ? 1 : 0, z); }
+    const m = this.nach ? null : this.o.merk; this.pl = verlauf(this, () => this.stoff()); this.szenen = m ? [this.stoff()] : this.pl.L; this.fl0 = 0; if (!m && !this.pl.o.includes('A') && !this.nach) { const z = this.eigeneSzene(); if (z) this.szenen[this.pl.o[0] === 'R' ? 1 : 0] = z; /* Ersetzt das Thema, kommt nie dazu */ }
     if (this.st === 'verletzt') { const k = klaer(this.b); if (m) { this.f = Math.max(m.f, 1); this.szenen = this.szenen.slice(0, 1); } return k; }
     if (m) { this.f = Math.min(m.f, this.f); this.druck = Math.max(m.druck, this.druck); this.sym = clamp(Math.max(m.sym + 4, this.sym)); this.szenen = this.szenen.slice(0, 1); if (m.fl) { this.m = motiv(m.fl.m); this.stufe = m.fl.s; this.d.genug = 1; } }
     if (this.st) return this.anknuepfen(!!m); if (m) return this.zeig([any(FEIL.wieder)], 'laecheln', () => this.weiter(), 1);
@@ -117,7 +121,7 @@ export class Handel {
     if (this.nach || this.plan || this.planNein) return []; const k = this.mode === 'kauf', A = []; if (this.o.z === 'sanier') A.push(['plan', k ? '„Ich saniere auf meine Kosten. Dafür zahle ich ein Viertel weniger.“' : '„Ich saniere auf meine Kosten. Dafür zahle ich 75 Tage keine Miete.“', 'sanier']); if (this.o.z === 'moebl') A.push(['plan', `„Ich übernehme die Einrichtung und kann sofort eröffnen. Dafür zahle ich ${k ? '10' : '22'} % mehr.“`, 'moebl']);
     A.push(['plan', k ? '„Ich zahle die Hälfte jetzt und den Rest in Raten.“' : '„Ich zahle 60 Tage die halbe Miete und danach 12 % mehr.“', 'staffel']); if (!k) A.push(['plan', '„Ich zahle nur die halbe Miete, dafür bekommen Sie 7 % von meinem Umsatz.“', 'umsatz']); return A;
   }
-  feilen() { const weg = this.gehe(null, 'haus'), q = this.plan ? this.einig(['Der Vertrag, den du mitgenommen hattest, liegt wieder auf dem Tisch. Darin steht: {P}.'], 'laecheln') : form(this).start(this); if (weg && q.text) q.text = [this.fuell(weg), ...q.text]; return { ...q, ort: this.wo }; }
+  feilen() { const weg = this.gehe(null, 'haus'), q = this.plan ? this.einig(['Der Vertrag, den du mitgenommen hattest, liegt wieder auf dem Tisch. Darin steht: {P}.'], 'laecheln') : form(this).start(this); if (q.text && q.mode !== 'ende' && (weg || this.z)) q.text = [this.fuell(weg || any(ZUMPREIS)), ...q.text]; return { ...q, ort: this.wo }; }
   feilschen() {
     this.runde = 0; const k = this.mode === 'kauf', am = k ? '' : ' am Tag', Z = [.72, .83, .93].map(f => Math.min(f + rr(-.02, .02), this.f - .02)).map(f => ['geb', any([`„Ich biete Ihnen ${this.geld(this.preis(f))}${am}.“`, `„${this.geld(this.preis(f))}${am}. Das ist mein Angebot.“`, `„Bei ${this.geld(this.preis(f))}${am} unterschreibe ich.“`]), f]).filter((z, i, L) => !L.slice(0, i).some(x => this.preis(x[2]) === this.preis(z[2]))), P = misch(this.plaene()).slice(0, this.o.z === 'gut' ? 1 : 2);
     return { text: [this.fuell(any(FEIL.frage))], mood: 'skeptisch', acts: [...Z, ...P, ['deal', `Zusagen: ${this.zahl()}`]] };
@@ -141,11 +145,10 @@ export class Handel {
   flirt(T) {
     // Eigener Handlungsbogen je Gespräch, dazwischen eine Begebenheit, auf die ihr später beide anspielt
     if (!this.folge) {
-      this.m ??= waehle(this.S, this.p); const e = [0, 1].map(i => { const x = szene(this.m, i, false); return [[x[0]], 'flirt', x[1], 1]; }), W = FLIRTWEGE[zieh(this.S, 'fw', Object.keys(FLIRTWEGE))].slice(), o = zieh(this.S, 'fo', FLIRTFOLGE);
+      this.m ??= waehle(this.S, this.p); const e = [0, 1].map(i => { const x = szene(this.m, i, false); return [[x[0]], 'flirt', x[1], 1]; }), W = FLIRTWEGE[zieh(this.S, 'fw', Object.keys(FLIRTWEGE))].slice(), o = zieh(this.S, 'fo', [0, 1, 2]);
       const K = s => { const L = KOPF.filter(k => k.s === s), k = L[zieh(this.S, 'kk' + s, L.map((_, i) => i))]; return [[anrede(k.t, s > 1)], 'flirt', k.a.map(a => [anrede(a[0], s > 1), anrede(a[1], s > 1), a[2]])]; };
-      // Eine Geschichte wird zu Ende erzählt, bevor die nächste beginnt. Zuerst siezt ihr euch noch, zum Schluss wird es sehr persönlich
-      let F = []; if (!this.p.wf) { this.p.wf = 1; F = this.we.fs.map(x => [[x[0]], 'flirt', x[1]]); }
-      const vorn = misch([e, [K(1)], F.length ? [F[0]] : [K(1)]]).slice(0, o.length > 4 ? 3 : 2); if (F.length && !vorn.some(g => g[0] === F[0])) vorn[0] = [F[0]]; const G = [...vorn, W, rnd() < .7 ? [K(2)] : [], F.length ? [F[1]] : [K(3)]].filter(g => g.length);
+      // Ein kurzer Anfang und dann eine einzige Geschichte, die zu Ende erzählt wird. Zuerst siezt ihr euch noch, zum Schluss wird es persönlich
+      let F = null; if (!this.p.wf) { this.p.wf = 1; F = this.we.fs[0]; } const G = F ? [[[[F[0]], 'flirt', F[1]]], W] : o === 0 ? [e, W] : o === 1 ? [W, [K(3)]] : [[K(1)], W];
       this.folge = G.flat(); this.neu = new Set(G.slice(1).map(g => g[0])); if (this.stufe) this.fl0 = Math.min(this.fl0, this.folge.length);
     }
     if (this.folge.slice(0, this.fl0 - 1).some(x => x[3])) merke(this.S, bund(this.S, this.p, 'immo'), this.m); const z = this.folge[this.fl0 - 1];

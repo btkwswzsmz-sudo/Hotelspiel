@@ -1,4 +1,4 @@
-const V = 'hotel-6972df50ecb8';
+const V = 'hotel-2c06f03d5f7a';
 const F = [
   './',
   'assets/buehne.webp',
@@ -275,6 +275,7 @@ const F = [
   'js/nah.js',
   'js/people.js',
   'js/regie.js',
+  'js/reif.js',
   'js/salon.js',
   'js/sim.js',
   'js/skyline.js',

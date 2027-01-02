@@ -132,7 +132,5 @@ export const NAECHTE = [
       ['„Rechts abbiegen. Dann Treppe. Dann links.“', '„Und dann?“ „Dann zeige ich dir etwas ohne Taschenlampe.“', 18, 3],
       ['„Noch einmal um den Block. Ich will das hier noch kurz behalten.“', '{Er} fährt noch dreimal um den Block. Beim dritten Mal parkt {er} einfach.', 10, 14]]]] },
 ];
-// Reihenfolgen der klassischen Abschnitte: 0 Blicke, 1 Worte, 2 Wünsche, 3 Nähe, 4 Verführung
-export const WEGE_N = [[0, 1, 2, 3, 4], [2, 1, 3, 4], [1, 1, 2, 4], [0, 2, 1, 3], [0, 3, 1, 4], [1, 0, 2, 3, 4], [2, 3, 1, 4], [0, 1, 3, 4]];
 // Übergang von der Idee der Nacht zum Ende
 export const DANN = ['Inzwischen ist eine Zimmertür hinter euch zu. Spielregeln braucht ihr keine mehr.', 'Ihr seid allein im Zimmer. Ab hier läuft die Zeit anders. Langsamer. Und viel zu schnell.', 'Die Zimmertür ist zu, und ihr sagt eine Weile nichts. Euch fehlen nicht die Worte. Ihr braucht sie nur gerade nicht.', 'Im Zimmer brennt nur eine Lampe. Ihr merkt, dass ihr beide dasselbe denkt. Man sieht es an den Händen.', 'Ihr habt ein Zimmer, ein Bett und keinen Termin mehr bis zum Frühstück.', 'Hinter euch fällt die Zimmertür ins Schloss. {N} sieht dich an, und zum ersten Mal in dieser Nacht macht keiner von euch einen Witz.'];
